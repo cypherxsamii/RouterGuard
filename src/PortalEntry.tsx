@@ -16,7 +16,7 @@ function UserPortalWelcome() {
       <Brand/>
       <div className="portal-eyebrow">PRIVATE NETWORK WORKSPACE</div>
       <h1>Your network.<br/><span>Your visibility.</span></h1>
-      <p>Explore RouterGuard in guest mode without creating an account. Guest workspace data stays in this browser session; no cloud account is created.</p>
+      <p>Explore RouterGuard in guest mode without creating an account. Guest mode does not create an account or sync account data. A few preferences may remain in this browser's local storage.</p>
       <button className="portal-primary" onClick={()=>setMode('guest')}>Continue as guest <span>→</span></button>
       <div className="portal-account">
         <strong>RouterGuard accounts</strong>
