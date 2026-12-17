@@ -40,8 +40,15 @@ jobs:
               with urllib.request.urlopen(request, timeout=30) as response:
                   payload = json.loads(response.read().decode("utf-8"))
           except HTTPError as error:
-              # The endpoint deliberately returns generic errors; never print request headers.
-              raise SystemExit(f"Migration request failed with HTTP {error.code}. Check Worker deployment and secret configuration.")
+              # Print only a short response body and non-sensitive routing headers.
+              body = error.read(512).decode("utf-8", errors="replace").replace("\\n", " ")
+              ray = error.headers.get("cf-ray", "unavailable")
+              server = error.headers.get("server", "unavailable")
+              content_type = error.headers.get("content-type", "unavailable")
+              print(f"HTTP {error.code}; server={server}; content-type={content_type}; cf-ray={ray}")
+              if body:
+                  print(f"Response body (max 512 chars): {body}")
+              raise SystemExit("Migration request was rejected; inspect the response above.")
           except (URLError, TimeoutError) as error:
               raise SystemExit(f"Could not reach the Worker migration endpoint: {type(error).__name__}")
           status = payload.get("status")
