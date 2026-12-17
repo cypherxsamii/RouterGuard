@@ -1,4 +1,4 @@
-import {Clock3,KeyRound,LockKeyhole,ShieldCheck,Undo2} from 'lucide-react';
+import {Clock3,KeyRound,LockKeyhole,ShieldCheck} from 'lucide-react';
 const plannedFields=['Plan: Basic / Advanced / Pro','Validity: hours, days, months or custom end date','Activation limit: single-use or a defined number of accounts','Status: active, expired, deactivated or revoked'];
 export default function AdminPanel(){
  return <section className="admin-console">
