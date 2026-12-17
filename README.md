@@ -33,7 +33,7 @@ npm run dev
 npm run build
 ```
 
-See [architecture](docs/ARCHITECTURE.md), [adapter development](docs/ROUTER_ADAPTERS.md), [privacy](docs/PRIVACY.md), [Windows agent quick start](docs/WINDOWS_AGENT_QUICKSTART.md), [agent security](docs/AGENT_SECURITY.md), and [Cloudflare Pages deployment](docs/DEPLOY_CLOUDFLARE_PAGES.md).
+See [architecture](docs/ARCHITECTURE.md), [adapter development](docs/ROUTER_ADAPTERS.md), [privacy](docs/PRIVACY.md), [Windows agent quick start](docs/WINDOWS_AGENT_QUICKSTART.md), [agent security](docs/AGENT_SECURITY.md), [Cloudflare Pages deployment](docs/DEPLOY_CLOUDFLARE_PAGES.md), and [admin activation keys and settings reset](docs/ADMIN_ACTIVATION_KEYS.md).
 
 ## Deployment
 
