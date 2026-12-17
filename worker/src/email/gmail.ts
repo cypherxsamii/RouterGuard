@@ -25,6 +25,43 @@ function safeHeader(value: string): string {
   return value.replace(/[\r\n]/g, "").trim();
 }
 
+function wrapBase64(value: string): string {
+  return value.match(/.{1,76}/g)?.join("\r\n") ?? "";
+}
+
+async function readImageLimited(response: Response): Promise<Uint8Array> {
+  const maxBytes = 256 * 1024;
+  const declaredLength = Number(response.headers.get("content-length") || 0);
+  if (declaredLength > maxBytes) throw new Error("RouterGuard email logo exceeds the size limit.");
+  if (!response.body) throw new Error("RouterGuard email logo response is empty.");
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("RouterGuard email logo exceeds the size limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
+}
+
 async function getAccessToken(env: GmailEnv): Promise<string> {
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -52,11 +89,17 @@ async function buildMime(
 ): Promise<string> {
   const boundary = `rg_${crypto.randomUUID().replace(/-/g, "")}`;
   const relatedBoundary = `rg_related_${crypto.randomUUID().replace(/-/g, "")}`;
-  const logoResponse = await fetch(env.ROUTERGUARD_LOGO_URL);
+  const logoUrl = new URL(env.ROUTERGUARD_LOGO_URL);
+  if (logoUrl.protocol !== "https:" || logoUrl.hostname !== "routerguard.pages.dev" || logoUrl.port || logoUrl.username || logoUrl.password) {
+    throw new Error("RouterGuard email logo must use the official HTTPS Pages asset URL.");
+  }
+  const logoResponse = await fetch(logoUrl.toString(), { signal: AbortSignal.timeout(8000) });
   if (!logoResponse.ok) throw new Error("Could not load the official RouterGuard email logo.");
-  const logoType = logoResponse.headers.get("content-type") || "image/png";
-  if (!logoType.startsWith("image/")) throw new Error("RouterGuard logo URL did not return an image.");
-  const logo = base64Bytes(new Uint8Array(await logoResponse.arrayBuffer()));
+  const logoType = (logoResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(logoType)) {
+    throw new Error("RouterGuard logo must be a supported raster image.");
+  }
+  const logo = base64Bytes(await readImageLimited(logoResponse));
   const message = [
     `From: RouterGuard <${safeHeader(env.ROUTERGUARD_FROM_EMAIL)}>`,
     `To: ${safeHeader(to)}`,
@@ -71,12 +114,12 @@ async function buildMime(
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
     "",
-    btoa(unescape(encodeURIComponent(text))),
+    wrapBase64(btoa(unescape(encodeURIComponent(text)))),
     `--${boundary}`,
     "Content-Type: text/html; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
     "",
-    btoa(unescape(encodeURIComponent(html))),
+    wrapBase64(btoa(unescape(encodeURIComponent(html)))),
     `--${boundary}--`,
     `--${relatedBoundary}`,
     `Content-Type: ${logoType}; name="routerguard-logo"`,
@@ -84,7 +127,7 @@ async function buildMime(
     'Content-ID: <routerguard-logo>',
     'Content-Disposition: inline; filename="routerguard-logo"',
     "",
-    logo,
+    wrapBase64(logo),
     `--${relatedBoundary}--`,
     ""
   ].join("\r\n");
@@ -109,7 +152,6 @@ export async function sendBrandedGmail(
     body: JSON.stringify({ raw })
   });
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(`Gmail API send failed (${response.status}): ${detail.slice(0, 300)}`);
+    throw new Error(`Gmail API send failed with HTTP ${response.status}.`);
   }
 }
