@@ -52,11 +52,17 @@ async function buildMime(
 ): Promise<string> {
   const boundary = `rg_${crypto.randomUUID().replace(/-/g, "")}`;
   const relatedBoundary = `rg_related_${crypto.randomUUID().replace(/-/g, "")}`;
-  const logoResponse = await fetch(env.ROUTERGUARD_LOGO_URL);
+  const logoUrl = new URL(env.ROUTERGUARD_LOGO_URL);
+  if (logoUrl.protocol !== "https:" || logoUrl.hostname !== "routerguard.pages.dev" || logoUrl.port || logoUrl.username || logoUrl.password) {
+    throw new Error("RouterGuard email logo must use the official HTTPS Pages asset URL.");
+  }
+  const logoResponse = await fetch(logoUrl.toString(), { signal: AbortSignal.timeout(8000) });
   if (!logoResponse.ok) throw new Error("Could not load the official RouterGuard email logo.");
-  const logoType = logoResponse.headers.get("content-type") || "image/png";
-  if (!logoType.startsWith("image/")) throw new Error("RouterGuard logo URL did not return an image.");
-  const logo = base64Bytes(new Uint8Array(await logoResponse.arrayBuffer()));
+  const logoType = (logoResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(logoType)) {
+    throw new Error("RouterGuard logo must be a supported raster image.");
+  }
+  const logo = base64Bytes(await readImageLimited(logoResponse));
   const message = [
     `From: RouterGuard <${safeHeader(env.ROUTERGUARD_FROM_EMAIL)}>`,
     `To: ${safeHeader(to)}`,
@@ -71,12 +77,12 @@ async function buildMime(
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
     "",
-    btoa(unescape(encodeURIComponent(text))),
+    wrapBase64(btoa(unescape(encodeURIComponent(text)))),
     `--${boundary}`,
     "Content-Type: text/html; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
     "",
-    btoa(unescape(encodeURIComponent(html))),
+    wrapBase64(btoa(unescape(encodeURIComponent(html)))),
     `--${boundary}--`,
     `--${relatedBoundary}`,
     `Content-Type: ${logoType}; name="routerguard-logo"`,
@@ -84,7 +90,7 @@ async function buildMime(
     'Content-ID: <routerguard-logo>',
     'Content-Disposition: inline; filename="routerguard-logo"',
     "",
-    logo,
+    wrapBase64(logo),
     `--${relatedBoundary}--`,
     ""
   ].join("\r\n");
@@ -109,7 +115,6 @@ export async function sendBrandedGmail(
     body: JSON.stringify({ raw })
   });
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(`Gmail API send failed (${response.status}): ${detail.slice(0, 300)}`);
+    throw new Error(`Gmail API send failed with HTTP ${response.status}.`);
   }
 }
