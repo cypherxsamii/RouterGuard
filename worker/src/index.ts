@@ -1,7 +1,8 @@
 import { betterAuth } from "better-auth";
 import { twoFactor } from "better-auth/plugins";
+import { sendBrandedGmail, type GmailEnv } from "./email/gmail";
 
-interface Env {
+interface Env extends GmailEnv {
   DB: D1Database;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
