@@ -1,0 +1,115 @@
+import { createPasswordResetEmail, createVerificationEmail } from "./templates";
+
+export interface GmailEnv {
+  GOOGLE_CLIENT_ID: string;
+  GOOGLE_CLIENT_SECRET: string;
+  GOOGLE_REFRESH_TOKEN: string;
+  ROUTERGUARD_FROM_EMAIL: string;
+  ROUTERGUARD_LOGO_URL: string;
+}
+
+function base64Url(value: string): string {
+  return btoa(unescape(encodeURIComponent(value)))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function base64Bytes(bytes: Uint8Array): string {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function safeHeader(value: string): string {
+  return value.replace(/[\r\n]/g, "").trim();
+}
+
+async function getAccessToken(env: GmailEnv): Promise<string> {
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      refresh_token: env.GOOGLE_REFRESH_TOKEN,
+      grant_type: "refresh_token"
+    })
+  });
+  const data = await response.json() as { access_token?: string; error?: string };
+  if (!response.ok || !data.access_token) {
+    throw new Error(`Gmail OAuth token refresh failed: ${data.error || response.status}`);
+  }
+  return data.access_token;
+}
+
+async function buildMime(
+  env: GmailEnv,
+  to: string,
+  subject: string,
+  html: string,
+  text: string
+): Promise<string> {
+  const boundary = `rg_${crypto.randomUUID().replace(/-/g, "")}`;
+  const relatedBoundary = `rg_related_${crypto.randomUUID().replace(/-/g, "")}`;
+  const logoResponse = await fetch(env.ROUTERGUARD_LOGO_URL);
+  if (!logoResponse.ok) throw new Error("Could not load the official RouterGuard email logo.");
+  const logoType = logoResponse.headers.get("content-type") || "image/png";
+  if (!logoType.startsWith("image/")) throw new Error("RouterGuard logo URL did not return an image.");
+  const logo = base64Bytes(new Uint8Array(await logoResponse.arrayBuffer()));
+  const message = [
+    `From: RouterGuard <${safeHeader(env.ROUTERGUARD_FROM_EMAIL)}>`,
+    `To: ${safeHeader(to)}`,
+    `Subject: ${safeHeader(subject)}`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/related; boundary="${relatedBoundary}"`,
+    "",
+    `--${relatedBoundary}`,
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    btoa(unescape(encodeURIComponent(text))),
+    `--${boundary}`,
+    "Content-Type: text/html; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    btoa(unescape(encodeURIComponent(html))),
+    `--${boundary}--`,
+    `--${relatedBoundary}`,
+    `Content-Type: ${logoType}; name="routerguard-logo"`,
+    "Content-Transfer-Encoding: base64",
+    'Content-ID: <routerguard-logo>',
+    'Content-Disposition: inline; filename="routerguard-logo"',
+    "",
+    logo,
+    `--${relatedBoundary}--`,
+    ""
+  ].join("\r\n");
+  return base64Url(message);
+}
+
+export async function sendBrandedGmail(
+  env: GmailEnv,
+  input: { to: string; kind: "verify" | "reset"; actionUrl: string; recipientName?: string; expiryMinutes: number }
+): Promise<void> {
+  const email = input.kind === "verify"
+    ? createVerificationEmail(input)
+    : createPasswordResetEmail(input);
+  const raw = await buildMime(env, input.to, email.subject, email.html, email.text);
+  const token = await getAccessToken(env);
+  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ raw })
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Gmail API send failed (${response.status}): ${detail.slice(0, 300)}`);
+  }
+}

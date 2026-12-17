@@ -22,10 +22,24 @@ This is a separate Cloudflare Worker API, not part of the static Pages build.
 7. Deploy the Worker and test registration, login, logout, session cookies, TOTP enrollment + verification, backup-code single-use behavior, account lockout and cross-origin CSRF protection before connecting the dashboard.
 8. Promote the first owner account to `admin` only through a controlled, authenticated operator procedure after that account has enrolled and verified TOTP. Never expose a public role-promotion endpoint.
 
-## Current limitations
+
+## Branded Gmail delivery (OAuth API)
+
+RouterGuard sends verification and password-reset messages through the Gmail API over HTTPS. It does **not** use Gmail SMTP or a Gmail App Password. This is the supported Worker-friendly approach: Google OAuth refresh credentials are stored only as encrypted Cloudflare Worker secrets, and the app requests the narrow `https://www.googleapis.com/auth/gmail.send` scope. Never put OAuth secrets or tokens in Git, Vite variables, D1, browser storage, or chat.
+
+Before enabling public signup:
+1. Create a dedicated Gmail mailbox for RouterGuard and enable Google 2-Step Verification.
+2. In Google Cloud Console, create an OAuth client for a confidential web/server application and configure its consent screen.
+3. Authorize the mailbox for the Gmail API `gmail.send` scope and obtain a refresh token through a secure OAuth authorization-code flow. Do not paste credentials into source code.
+4. Add Worker secrets with `npx wrangler secret put GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, and `ROUTERGUARD_FROM_EMAIL`.
+5. Set `ROUTERGUARD_LOGO_URL` to the official logo URL served by the deployed user Pages site. The mailer attaches it inline using Content-ID `routerguard-logo`.
+6. Deploy, then test signup verification, expired/used links, resend, password reset, Gmail delivery failures and rate limits before advertising account signup.
+
+The Gmail API sender is implemented, but it is not live until the owner configures these secrets and the real logo URL. No Gmail password or App Password is needed or accepted by this integration.
+\n## Current limitations
 
 - This is a backend foundation, not a finished account system. The dashboard is not yet connected to it.
-- Email verification and password-reset delivery are not configured because no email provider or paid service is assumed. Do not advertise production-ready signup until a secure verification/recovery delivery path is chosen.
+- Gmail API OAuth delivery is implemented but awaits owner-created Google OAuth credentials and Cloudflare Worker secrets. Do not advertise production-ready signup until Gmail delivery is configured and end-to-end tested.
 - No admin key-generation endpoints or plan entitlement enforcement are implemented yet.
 - Replace the placeholder Worker URL and Pages origin before deployment. A custom Worker route or same-origin Pages proxy may be preferable for production cookie deployment.
 - Keep D1 limited to account/auth metadata, entitlements, key hashes and audit events. Never store router passwords, packet captures, device history or traffic contents here.
