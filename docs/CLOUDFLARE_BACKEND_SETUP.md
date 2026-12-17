@@ -22,16 +22,16 @@ If the health check fails, inspect the private deployment/runtime logs before pr
 
 ## 2. Apply RouterGuard-owned D1 tables
 
-The repo includes the migration under `worker/migrations`. From a local clone, in PowerShell:
+The repo includes the migration under `worker/migrations`. You can run it without installing Git or Wrangler on your PC by using the owner-triggered GitHub Actions workflow:
 
-```powershell
-cd worker
-npm install
-npx wrangler login
-npx wrangler d1 migrations apply routerguard-auth --remote
-```
+1. In Cloudflare Dashboard, create an API token with only the permissions needed for Workers deployment and D1 edit on this account. Do not use the Global API Key.
+2. In GitHub, open **Settings → Secrets and variables → Actions** for `cypherxsamii/RouterGuard`.
+3. Add repository secret `CLOUDFLARE_API_TOKEN` with the token value.
+4. Add repository variable `CLOUDFLARE_ACCOUNT_ID` with your Cloudflare Account ID.
+5. Open **Actions → Apply RouterGuard D1 migrations → Run workflow**. Type exactly `routerguard-auth` in the confirmation field and run it.
+6. Open the workflow run and confirm Wrangler reports the migration applied to the intended remote database.
 
-Confirm the target is `routerguard-auth`. This creates RouterGuard's activation-key and audit tables; it does **not** create Better Auth's core or 2FA schema. Do not hand-write guessed Better Auth tables.
+The workflow only runs on manual dispatch and requires the exact database confirmation. It applies RouterGuard's activation-key and audit tables; it does **not** create Better Auth's core or 2FA schema. Do not hand-write guessed Better Auth tables. Keep the API token in GitHub's encrypted secret store and revoke it if no longer needed.
 
 ## 3. Set secrets and deploy
 
