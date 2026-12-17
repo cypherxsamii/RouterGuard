@@ -8,7 +8,11 @@ interface Env {
   APP_ORIGINS: string;
 }
 
-function allowedOrigins(env: Env): string[] {\n  return (env.APP_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);\n}\n\nfunction createAuth(env: Env) {
+function allowedOrigins(env: Env): string[] {
+  return (env.APP_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);
+}
+
+function createAuth(env: Env) {
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be configured with at least 32 characters.");
   }
