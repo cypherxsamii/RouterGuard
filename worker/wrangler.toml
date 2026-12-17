@@ -6,7 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [[d1_databases]]
 binding = "DB"
 database_name = "routerguard-auth"
-database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+de714650-2ee3-4cf8-8335-16d1ddf14ff0
 migrations_dir = "migrations"
 
 [vars]
