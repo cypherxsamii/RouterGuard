@@ -16,7 +16,7 @@ This is a separate Cloudflare Worker API, not part of the static Pages build.
 1. Create a Cloudflare D1 database named `routerguard-auth`.
 2. Put its ID in `wrangler.toml`; set the real Pages origin and Worker URL.
 3. Install dependencies with `npm install` inside this directory.
-4. Generate Better Auth's core + 2FA schema using the installed version: `npx auth@latest generate`. Review the generated SQL and place/apply it as a D1 migration. Do not substitute a hand-written approximation of Better Auth's schema.
+4. Generate Better Auth's core + 2FA schema using the installed version: `npx auth@1.6.0 generate`. Review the generated SQL and place/apply it as a D1 migration. Confirm it includes the configured `role` additional user field, `twoFactorEnabled`, and the `twoFactor` plugin table. Do not substitute a hand-written approximation of Better Auth's schema.
 5. Apply the RouterGuard-owned migration with `npx wrangler d1 migrations apply routerguard-auth --remote`.
 6. Set a high-entropy secret (at least 32 characters) using `npx wrangler secret put BETTER_AUTH_SECRET`. Never commit it or put it in Vite variables.
 7. Deploy the Worker and test registration, login, logout, session cookies, TOTP enrollment + verification, backup-code single-use behavior, account lockout and cross-origin CSRF protection before connecting the dashboard.
