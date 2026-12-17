@@ -1,0 +1,51 @@
+name: One-time Better Auth schema bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_worker:
+        description: "Type routerguard-api to confirm the production Worker"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bootstrap:
+    if: ${{ inputs.confirm_worker == 'routerguard-api' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call protected Better Auth migration endpoint
+        env:
+          MIGRATION_SECRET: ${{ secrets.MIGRATION_SECRET }}
+          WORKER_URL: https://routerguard.noreplylumichatai.workers.dev
+        run: |
+          set -euo pipefail
+          test -n "$MIGRATION_SECRET"
+          python - <<'PY'
+          import json
+          import os
+          import urllib.request
+          from urllib.error import HTTPError, URLError
+
+          url = os.environ["WORKER_URL"].rstrip("/") + "/internal/migrate"
+          request = urllib.request.Request(
+              url,
+              data=b"",
+              method="POST",
+              headers={"Authorization": "Bearer " + os.environ["MIGRATION_SECRET"]},
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  payload = json.loads(response.read().decode("utf-8"))
+          except HTTPError as error:
+              # The endpoint deliberately returns generic errors; never print request headers.
+              raise SystemExit(f"Migration request failed with HTTP {error.code}. Check Worker deployment and secret configuration.")
+          except (URLError, TimeoutError) as error:
+              raise SystemExit(f"Could not reach the Worker migration endpoint: {type(error).__name__}")
+          status = payload.get("status")
+          if status not in ("migrated", "up-to-date"):
+              raise SystemExit("Worker returned an unexpected migration response.")
+          print(json.dumps(payload, separators=(",", ":")))
+          PY
