@@ -30,3 +30,6 @@ Cloudflare assigns a `pages.dev` hostname only if the project name is available.
 ## Current limitations
 
 This milestone creates portal separation in the frontend build and a protected admin entry path. It does not create Cloudflare Pages projects, reserve hostnames, configure Worker/D1 resources, promote an admin account, or enable user signup. Those steps require the owner's Cloudflare account and a tested production email flow.
+
+
+The user Settings screen now includes an account security panel. Existing accounts can sign in and optionally enroll TOTP using a manually entered Google Authenticator setup key; the key is displayed locally and is never sent to a QR-code website. Backup codes are shown during enrollment for offline storage. This panel does not enable public signup or email verification; those remain deployment gates.
