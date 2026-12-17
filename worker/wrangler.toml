@@ -6,7 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [[d1_databases]]
 binding = "DB"
 database_name = "routerguard-auth"
-de714650-2ee3-4cf8-8335-16d1ddf14ff0
+database_id = "de714650-2ee3-4cf8-8335-16d1ddf14ff0"
 migrations_dir = "migrations"
 
 [vars]
