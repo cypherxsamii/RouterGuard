@@ -14,7 +14,7 @@ RouterGuard is being built as a local-first platform with a web dashboard, a Win
 - Separate Cloudflare Worker API foundation using Better Auth, D1 and TOTP.
 - Cloudflare Pages static deployment configuration and CI workflow.
 
-**Important:** This is a development foundation, not a live monitoring release. Dashboard device rows are demo data. The local agent currently reports process health and cached OS neighbor information; it does not log into a router, perform active scans, capture packets or change settings. The account API is not yet connected to the dashboard or ready for public signup.
+**Important:** This is a development foundation, not a live monitoring release. Dashboard device rows are demo data. The local agent currently reports process health and cached OS neighbor information; it does not log into a router, perform active scans, capture packets or change settings. The account API is not yet connected to the dashboard or ready for public signup. The D1 schema bootstrap is available but still requires owner-side Cloudflare configuration and verification.
 
 ## Privacy and safety
 
@@ -44,13 +44,13 @@ The same Vite app builds into two distinct Cloudflare Pages deployments. Set `VI
 
 ## Brand identity
 
-The official RouterGuard mark is stored at `public/routerguard-logo.webp` and is used by the web app and favicon. Branded verification and password-reset HTML templates are in `worker/src/email/templates.ts`. They expect the logo to be attached as an inline MIME image with Content-ID `routerguard-logo`; email delivery is not yet connected to Gmail OAuth and must not be treated as active until configured and tested.
+The official RouterGuard mark is stored at `public/routerguard-logo.webp` and is used by the web app and favicon. Branded verification and password-reset HTML templates are in `worker/src/email/templates.ts`. They expect the logo to be attached as an inline MIME image with Content-ID `routerguard-logo`; Gmail OAuth delivery is implemented in code but is not active until owner secrets are configured and end-to-end tests pass.
 
 See [brand identity and email design](docs/BRAND_IDENTITY.md).
 
 ## Deployment
 
-The initial web app is a static Vite build intended for Cloudflare Pages free-tier hosting. The API requires a separate Worker and D1 database. No paid domain or paid API is assumed. Cloudflare account authorization and deployment still require the owner.
+The initial web app is a static Vite build intended for Cloudflare Pages free-tier hosting. The API requires a separate Worker and D1 database. No paid domain or paid API is assumed. Cloudflare account authorization and deployment still require the owner. Follow the [Cloudflare backend setup runbook](docs/CLOUDFLARE_BACKEND_SETUP.md) for D1 migrations, temporary schema bootstrap, secrets, and production gates.
 
 ## Roadmap
 
