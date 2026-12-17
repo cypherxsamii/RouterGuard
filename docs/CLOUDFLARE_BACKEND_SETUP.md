@@ -46,7 +46,14 @@ The Gmail secrets are separate and can be configured later: `GOOGLE_CLIENT_ID`, 
 
 ## 4. Run the one-time Better Auth schema bootstrap
 
-This step currently requires an authenticated POST request. From PowerShell, the following prompts for the temporary secret without echoing it:
+You can run this without PowerShell using the manual GitHub Actions workflow:
+
+1. In GitHub **Settings → Secrets and variables → Actions → Secrets**, add `MIGRATION_SECRET` with the same temporary value configured as an encrypted secret on the Cloudflare Worker. Never paste it into workflow inputs or chat.
+2. Open **Actions → One-time Better Auth schema bootstrap → Run workflow**.
+3. Type exactly `routerguard-api` in the confirmation field and run it.
+4. Confirm the workflow reports `migrated` or `up-to-date`.
+
+The workflow only sends the protected POST request to the fixed production Worker URL. It does not print the secret. If you prefer to run it locally, the PowerShell method below is an alternative; it prompts without echoing the secret:
 
 ```powershell
 $workerUrl = "https://routerguard.noreplylumichatai.workers.dev"
