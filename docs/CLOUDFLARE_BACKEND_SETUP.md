@@ -7,7 +7,7 @@ This runbook keeps credentials in the owner's Cloudflare dashboard or local term
 - D1 database: `routerguard-auth`; ID is already configured in `worker/wrangler.toml`.
 - Worker URL: `https://routerguard.noreplylumichatai.workers.dev`; this is already configured as `BETTER_AUTH_URL`.
 - The current `APP_ORIGINS` values are `https://routerguard.pages.dev` and `https://routerguard-admin.pages.dev`. Treat these as expected values only; verify the actual Pages project domains and replace them if Cloudflare assigned different URLs.
-- The Better Auth schema is not confirmed present in D1 until the owner completes the bootstrap below.
+- Better Auth schema bootstrap completed successfully on 2026-12-17. The temporary migration endpoint is being removed.
 - Account signup must remain disabled until Gmail delivery, database migrations, Pages origins and end-to-end auth tests are complete.
 
 ## 1. Confirm the Worker deployment
@@ -35,52 +35,11 @@ The workflow only runs on manual dispatch and requires the exact database confir
 
 ## 3. Set secrets and deploy
 
-In **Workers & Pages → routerguard-api → Settings → Variables and Secrets**, add these as **encrypted secrets**, not plain-text variables:
+Keep `BETTER_AUTH_SECRET` as an encrypted Cloudflare Worker secret (at least 32 characters). It is required permanently. Do not reuse an account password or send it in chat.
 
-- `BETTER_AUTH_SECRET` — unique random value, at least 32 characters; keep permanently.
-- `MIGRATION_SECRET` — a different unique random value, at least 32 characters; temporary, only for the one-time schema bootstrap.
-
-Do not reuse an account password. Do not send either value in chat. After saving, deploy the Worker if Cloudflare requests it.
+The one-time Better Auth schema migration has completed. The temporary `MIGRATION_SECRET` is no longer needed and must be deleted from both Cloudflare Worker secrets and GitHub Actions repository secrets after the cleanup deployment is confirmed. The migration endpoint and its manual workflow are removed in this cleanup.
 
 The Gmail secrets are separate and can be configured later: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, and `ROUTERGUARD_FROM_EMAIL`.
-
-## 4. Run the one-time Better Auth schema bootstrap
-
-You can run this without PowerShell using the manual GitHub Actions workflow:
-
-1. In GitHub **Settings → Secrets and variables → Actions → Secrets**, add `MIGRATION_SECRET` with the same temporary value configured as an encrypted secret on the Cloudflare Worker. Never paste it into workflow inputs or chat.
-2. Open **Actions → One-time Better Auth schema bootstrap → Run workflow**.
-3. Type exactly `routerguard-api` in the confirmation field and run it.
-4. Confirm the workflow reports `migrated` or `up-to-date`.
-
-The workflow only sends the protected POST request to the fixed production Worker URL. It does not print the secret. If you prefer to run it locally, the PowerShell method below is an alternative; it prompts without echoing the secret:
-
-```powershell
-$workerUrl = "https://routerguard.noreplylumichatai.workers.dev"
-$secure = Read-Host "Enter the temporary MIGRATION_SECRET" -AsSecureString
-$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-try {
-  $migrationSecret = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
-  Invoke-RestMethod -Method Post -Uri "$workerUrl/internal/migrate" -Headers @{ Authorization = "Bearer $migrationSecret" }
-}
-finally {
-  if ($ptr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
-  Remove-Variable migrationSecret -ErrorAction SilentlyContinue
-  Remove-Variable secure -ErrorAction SilentlyContinue
-}
-```
-
-A successful response reports `migrated` or `up-to-date`. If it fails, stop and inspect private Worker logs and the D1 binding; do not repeatedly retry blindly.
-
-## 5. Immediately close the bootstrap route
-
-After successful migration:
-
-1. Delete the temporary secret from Cloudflare Worker secrets (or run `npx wrangler secret delete MIGRATION_SECRET`).
-2. Remove the `/internal/migrate` route from `worker/src/index.ts` in a reviewed code change and deploy again.
-3. Confirm `POST /internal/migrate` returns 404.
-
-Do not leave the database migration endpoint enabled during normal service operation.
 
 ## 6. Pages portals and Gmail
 
