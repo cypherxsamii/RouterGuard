@@ -13,3 +13,7 @@ migrations_dir = "migrations"
 APP_ORIGINS = "https://routerguard.pages.dev,https://routerguard-admin.pages.dev"
 BETTER_AUTH_URL = "https://routerguard.noreplylumichatai.workers.dev"
 ROUTERGUARD_LOGO_URL = "https://routerguard.pages.dev/routerguard-logo.webp"
+
+[observability.logs]
+enabled = true
+invocation_logs = true
