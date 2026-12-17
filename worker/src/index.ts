@@ -10,7 +10,7 @@ interface Env extends GmailEnv {
 }
 
 function allowedOrigins(env: Env): string[] {
-  return (env.APP_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);
+  return (env.APP_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);
 }
 
 function createAuth(env: Env) {
@@ -27,8 +27,33 @@ function createAuth(env: Env) {
     trustedOrigins: allowedOrigins(env),
     emailAndPassword: {
       enabled: true,
+      requireEmailVerification: true,
       minPasswordLength: 12,
-      maxPasswordLength: 128
+      maxPasswordLength: 128,
+      resetPasswordTokenExpiresIn: 1800,
+      sendResetPassword: async ({ user, url }) => {
+        await sendBrandedGmail(env, {
+          to: user.email,
+          kind: "reset",
+          actionUrl: url,
+          recipientName: user.name,
+          expiryMinutes: 30
+        });
+      }
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      expiresIn: 3600,
+      sendVerificationEmail: async ({ user, url }) => {
+        await sendBrandedGmail(env, {
+          to: user.email,
+          kind: "verify",
+          actionUrl: url,
+          recipientName: user.name,
+          expiryMinutes: 60
+        });
+      }
     },
     user: {
       additionalFields: {
