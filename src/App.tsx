@@ -18,7 +18,7 @@ export default function App(){
  const caps=useMemo(()=>assessCapabilities(router),[router]);const rows=demo.filter(d=>(d[0]+d[1]).toLowerCase().includes(query.toLowerCase()));
  return <div className="app">
   <aside className="side">
-   <div className="brand"><div className="logo"><ShieldCheck/></div><div><b>RouterGuard</b><small>NETWORK SECURITY</small></div></div>
+   <div className="brand"><img className="brand-image" src="/routerguard-logo.webp" alt="RouterGuard secure network logo"/><div><b>RouterGuard</b><small>NETWORK SECURITY</small></div></div>
    <div className="workspace"><i/> Local workspace <ChevronDown size={14}/></div>
    <label className="navlabel">WORKSPACE</label>
    <nav>{nav.map(([name,Icon])=><button key={name} onClick={()=>setActive(name)} className={active===name?'nav active':'nav'}><Icon size={17}/>{name}{(name==='DNS insights')&&<LockKeyhole className="nav-lock" size={12}/>}</button>)}</nav>
