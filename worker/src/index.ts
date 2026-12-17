@@ -5,10 +5,10 @@ interface Env {
   DB: D1Database;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
-  APP_ORIGIN: string;
+  APP_ORIGINS: string;
 }
 
-function createAuth(env: Env) {
+function allowedOrigins(env: Env): string[] {\n  return (env.APP_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);\n}\n\nfunction createAuth(env: Env) {
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be configured with at least 32 characters.");
   }
@@ -19,7 +19,7 @@ function createAuth(env: Env) {
     basePath: "/api/auth",
     secret: env.BETTER_AUTH_SECRET,
     database: env.DB,
-    trustedOrigins: [env.APP_ORIGIN],
+    trustedOrigins: allowedOrigins(env),
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 12,
@@ -77,12 +77,12 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
 
-    if (origin && origin !== env.APP_ORIGIN) {
+    if (origin && !allowedOrigins(env).includes(origin)) {
       return json({ error: "Origin not allowed" }, 403);
     }
 
     if (request.method === "OPTIONS") {
-      if (!origin || origin !== env.APP_ORIGIN) {
+      if (!origin || !allowedOrigins(env).includes(origin)) {
         return json({ error: "Origin not allowed" }, 403);
       }
       return new Response(null, {
