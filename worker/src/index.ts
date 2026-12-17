@@ -100,7 +100,17 @@ export default {
 
     const auth = createAuth(env);
     if (url.pathname.startsWith("/api/auth/")) {
-      return auth.handler(request);
+      const response = await auth.handler(request);
+      if (!origin) return response;
+      const headers = new Headers(response.headers);
+      headers.set("access-control-allow-origin", origin);
+      headers.set("access-control-allow-credentials", "true");
+      headers.set("vary", "Origin");
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+      });
     }
 
     if (url.pathname === "/api/admin/status" && request.method === "GET") {
