@@ -39,7 +39,7 @@ The Gmail API sender is implemented, but it is not live until the owner configur
 \n## Current limitations
 
 - This is a backend foundation, not a finished account system. The dashboard is not yet connected to it.
-- Gmail API OAuth delivery is implemented but awaits owner-created Google OAuth credentials and Cloudflare Worker secrets. Do not advertise production-ready signup until a secure verification/recovery delivery path is chosen.
+- Gmail API OAuth delivery is implemented but awaits owner-created Google OAuth credentials and Cloudflare Worker secrets. Do not advertise production-ready signup until Gmail delivery is configured and end-to-end tested.
 - No admin key-generation endpoints or plan entitlement enforcement are implemented yet.
 - Replace the placeholder Worker URL and Pages origin before deployment. A custom Worker route or same-origin Pages proxy may be preferable for production cookie deployment.
 - Keep D1 limited to account/auth metadata, entitlements, key hashes and audit events. Never store router passwords, packet captures, device history or traffic contents here.
