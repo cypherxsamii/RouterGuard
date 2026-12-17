@@ -133,7 +133,9 @@ export default {
     if (url.pathname === "/internal/migrate") {
       // Temporary, owner-triggered schema migration. Remove this route and secret
       // after the first successful migration; never expose it as a public feature.
-      if (!env.MIGRATION_SECRET) return json({ error: "Not found" }, 404, origin ?? undefined);
+      if (!env.MIGRATION_SECRET || env.MIGRATION_SECRET.length < 32) {
+        return json({ error: "Not found" }, 404, origin ?? undefined);
+      }
       if (request.method !== "POST") {
         return json({ error: "Method not allowed" }, 405, origin ?? undefined);
       }
