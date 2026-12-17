@@ -4,6 +4,7 @@ from typing import Annotated
 import psutil
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 VERSION='0.2.0'; PAIR_TTL=300; SESSION_TTL=28800
 ORIGINS=[x.strip() for x in os.getenv('ROUTERGUARD_ALLOWED_ORIGINS','http://localhost:5173,http://127.0.0.1:5173,https://routerguard.pages.dev').split(',') if x.strip()]
@@ -12,12 +13,14 @@ app.add_middleware(CORSMiddleware,allow_origins=ORIGINS,allow_credentials=False,
 pair_code=format(secrets.randbelow(100000000),'08d'); pair_expires=time.monotonic()+PAIR_TTL; sessions={}; failures={}
 class PairRequest(BaseModel):
     code: str = Field(pattern=r'^\d{8}$')
-def _check_loopback(request: Request):
-    host=request.client.host if request.client else ''
+def _is_loopback_request(request: Request) -> bool:
+    host = request.client.host if request.client else ''
     try:
-        if not ipaddress.ip_address(host).is_loopback: raise HTTPException(403,'Localhost access only')
-    except ValueError: raise HTTPException(403,'Localhost access only') from None
-    if request.url.hostname not in ('127.0.0.1','localhost','::1'): raise HTTPException(403,'Use the local agent address')
+        client_is_local = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+    return client_is_local and request.url.hostname in ('127.0.0.1', 'localhost', '::1')
+
 def _auth(authorization: Annotated[str | None, Header()] = None) -> str:
     if not authorization or not authorization.startswith('Bearer '): raise HTTPException(401,'Pair this browser with the local agent')
     token=authorization[7:].strip()
