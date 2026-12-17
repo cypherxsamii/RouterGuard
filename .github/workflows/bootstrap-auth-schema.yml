@@ -34,7 +34,11 @@ jobs:
               url,
               data=b"",
               method="POST",
-              headers={"Authorization": "Bearer " + os.environ["MIGRATION_SECRET"]},
+              headers={
+                  "Authorization": "Bearer " + os.environ["MIGRATION_SECRET"],
+                  "User-Agent": "RouterGuard-Schema-Bootstrap/1.0",
+                  "Accept": "application/json",
+              },
           )
           try:
               with urllib.request.urlopen(request, timeout=30) as response:
