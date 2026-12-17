@@ -2,7 +2,7 @@
 
 **Privacy-first, adaptive network monitoring and router security.**
 
-RouterGuard is being built as a local-first platform with a web dashboard, a Windows/Linux companion agent, and modular router adapters. It exposes only features genuinely supported by connected hardware, firmware, management protocol and user permissions.
+RouterGuard is being built as a local-first platform with a web dashboard, a Windows/Linux companion agent, a secure account API, and modular router adapters. It exposes only features genuinely supported by connected hardware, firmware, management protocol and user permissions.
 
 ## Current milestone: foundation
 
@@ -11,9 +11,10 @@ RouterGuard is being built as a local-first platform with a web dashboard, a Win
 - Feature compatibility matrix: available, setup needed, unsupported and not verified.
 - Conservative Huawei GPON/ONT and generic router adapter profiles.
 - Windows local-agent FastAPI starter, bound to `127.0.0.1`.
+- Separate Cloudflare Worker API foundation using Better Auth, D1 and TOTP.
 - Cloudflare Pages static deployment configuration and CI workflow.
 
-**Important:** This is a development foundation, not a live monitoring release. Dashboard device rows are demo data. The agent currently reports process health only; it does not log into a router, scan the network, capture packets or change settings.
+**Important:** This is a development foundation, not a live monitoring release. Dashboard device rows are demo data. The local agent currently reports process health and cached OS neighbor information; it does not log into a router, perform active scans, capture packets or change settings. The account API is not yet connected to the dashboard or ready for public signup.
 
 ## Privacy and safety
 
@@ -33,20 +34,22 @@ npm run dev
 npm run build
 ```
 
+The account API is a separate project in `worker/`; see [secure auth backend](docs/SECURE_AUTH_BACKEND.md) and [Worker instructions](worker/README.md).
+
 See [architecture](docs/ARCHITECTURE.md), [adapter development](docs/ROUTER_ADAPTERS.md), [privacy](docs/PRIVACY.md), [Windows agent quick start](docs/WINDOWS_AGENT_QUICKSTART.md), [agent security](docs/AGENT_SECURITY.md), [Cloudflare Pages deployment](docs/DEPLOY_CLOUDFLARE_PAGES.md), and [admin activation keys and settings reset](docs/ADMIN_ACTIVATION_KEYS.md).
 
 ## Deployment
 
-The initial web app is a static Vite build intended for Cloudflare Pages free-tier hosting. No custom domain, D1 database, telemetry service or paid API is required for this milestone. Deployment is not yet configured.
+The initial web app is a static Vite build intended for Cloudflare Pages free-tier hosting. The API requires a separate Worker and D1 database. No paid domain or paid API is assumed. Cloudflare account authorization and deployment still require the owner.
 
 ## Roadmap
 
 1. Complete and verify the dashboard build.
-2. Add authenticated local-agent pairing with short-lived sessions.
-3. Verify read-only discovery for exact router model/firmware.
-4. Expand vendor adapters with tests and explicit setup guides.
-5. Add opt-in local telemetry, retention controls and safe capture workflows.
-6. Add optional Cloudflare deployment without uploading private network data.
+2. Finish secure account signup, login, verified TOTP enrollment and recovery.
+3. Enforce server-side roles, plan entitlements and activation-key lifecycle.
+4. Verify read-only discovery for exact router model/firmware.
+5. Expand vendor adapters with tests and explicit setup guides.
+6. Add opt-in local telemetry, retention controls and safe capture workflows.
 
 ## License
 
