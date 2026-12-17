@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type FormEvent} from 'react';
 import {Check,Copy,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucide-react';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
@@ -39,7 +39,7 @@ export default function AccountSecurity(){
  }
  useEffect(()=>{if(!API_BASE){setPhase('signed-out');setNotice('Account API is not configured for this deployment.');return;}refreshSession().catch(e=>{setPhase('signed-out');setNotice(e instanceof Error?e.message:'Account service unavailable.');});},[]);
 
- async function signIn(event:React.FormEvent<HTMLFormElement>){
+ async function signIn(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
    const result=unwrap(await authRequest('sign-in/email',{email,password,rememberMe:true}));
@@ -49,13 +49,13 @@ export default function AccountSecurity(){
   }catch(e){setError(e instanceof Error?e.message:'Sign in failed.');}
   finally{setBusy(false);}
  }
- async function verifyChallenge(event:React.FormEvent<HTMLFormElement>){
+ async function verifyChallenge(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{await authRequest('two-factor/verify-totp',{code,trustDevice:false});setCode('');await refreshSession();}
   catch(e){setError(e instanceof Error?e.message:'Verification failed.');}
   finally{setBusy(false);}
  }
- async function beginEnrollment(event:React.FormEvent<HTMLFormElement>){
+ async function beginEnrollment(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');setNotice('');
   try{
    const result=unwrap(await authRequest('two-factor/enable',{password,method:'totp',issuer:'RouterGuard'}));
@@ -66,7 +66,7 @@ export default function AccountSecurity(){
   }catch(e){setError(e instanceof Error?e.message:'Could not start authenticator setup.');}
   finally{setBusy(false);}
  }
- async function confirmEnrollment(event:React.FormEvent<HTMLFormElement>){
+ async function confirmEnrollment(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
    await authRequest('two-factor/verify-totp',{code,trustDevice:false});
@@ -74,7 +74,7 @@ export default function AccountSecurity(){
   }catch(e){setError(e instanceof Error?e.message:'Authenticator code was not accepted.');}
   finally{setBusy(false);}
  }
- async function disableAuthenticator(event:React.FormEvent<HTMLFormElement>){
+ async function disableAuthenticator(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
    await authRequest('two-factor/disable',{password});
