@@ -4,6 +4,7 @@ import {assessCapabilities} from './adapters/registry';
 import AgentPanel from './AgentPanel';
 import PlanCenter from './PlanCenter';
 import DefaultSettings from './DefaultSettings';
+import AccountSecurity from './AccountSecurity';
 import type {RouterIdentity,Capability} from './types';
 
 const seed:RouterIdentity={manufacturer:'Huawei',model:'HG8546M',firmware:'AC7.A / V3R017C10S102',confidence:'probable'};
@@ -29,7 +30,7 @@ export default function App(){
     <div className="heading"><div><label>NETWORK COMMAND CENTER</label><h1>{active==='Overview'?'Network overview':active}</h1><p>Monitor your network with transparent, privacy-first insights.</p></div><button className="outline" onClick={()=>setModal(true)}><Router size={16}/> Configure router</button></div>
     <div className="warning"><AlertTriangle/><div><b>Demo workspace — no live router connection</b><p>Device rows and activity are illustrative. RouterGuard has not logged into or changed your router.</p></div><button onClick={()=>setModal(true)}>Review setup</button></div>
     {active==='Plans & access'?<PlanCenter/>:
-     active==='Settings'?<DefaultSettings/>:
+     active==='Settings'?<><DefaultSettings/><AccountSecurity/></>:
           active==='DNS insights'?<LockedPage title="DNS & website controls" tier="Advanced" description="Domain visibility and blocking require a supported DNS resolver or gateway policy integration." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>:
      active==='Security'?<LockedPage title="Advanced security operations" tier="Pro" description="Basic security notices are part of Free. Advanced inspection and prevention tools are available in Pro where supported." features={['Packet capture and protocol analysis','IDS/IPS integrations','Advanced firewall policies and owner-approved response']}/>:
      <div>
