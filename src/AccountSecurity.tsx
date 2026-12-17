@@ -58,7 +58,7 @@ export default function AccountSecurity(){
  async function beginEnrollment(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');setNotice('');
   try{
-   const result=unwrap(await authRequest('two-factor/enable',{password,method:'totp',issuer:'RouterGuard'}));
+   const result=unwrap(await authRequest('two-factor/enable',{password,issuer:'RouterGuard'}));
    const uri=String(result.totpURI||'');const codes=Array.isArray(result.backupCodes)?result.backupCodes.map(String):[];
    const key=getManualSecret(uri);
    if(!key) throw new Error('The authenticator setup response did not include a valid TOTP secret.');
