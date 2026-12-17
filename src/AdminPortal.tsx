@@ -4,7 +4,7 @@ import AdminPanel from './AdminPanel';
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
 type Phase='checking'|'login'|'mfa'|'denied'|'dashboard';
 
-async function api(path:string,body?:Record<string,string>) {
+async function api(path:string,body?:Record<string,unknown>) {
   const response=await fetch(`${API_BASE}${path}`,{
     method:body?'POST':'GET',
     credentials:'include',
@@ -43,7 +43,7 @@ export default function AdminPortal(){
   async function verifyMfa(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError('');
     try{
-      await api('/api/auth/two-factor/verify-totp',{code,trustDevice:'false'});
+      await api('/api/auth/two-factor/verify-totp',{code,trustDevice:false});
       await checkAdmin();
     }catch(e){setError(e instanceof Error?e.message:'MFA verification failed.');}
     finally{setBusy(false);}
