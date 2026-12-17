@@ -19,6 +19,14 @@ Cloudflare assigns a `pages.dev` hostname only if the project name is available.
 - Account sign-in/signup is intentionally not enabled until verified-email delivery, password reset, and end-to-end account tests are implemented.
 - Do not store router credentials, packet captures, DNS history or traffic history in D1.
 
+## User authenticator security (optional)
+
+- Google Authenticator or another standard TOTP authenticator is an opt-in security setting for normal user accounts.
+- User signup and login must work with email/password without authenticator enrollment. Users may enable TOTP later from Account Security; enabling it requires password confirmation and successful verification of the first authenticator code.
+- Once a user enables TOTP, subsequent password sign-ins require the authenticator code. Users can turn it off only after re-authenticating with their password; recovery codes must be provided and safely stored by the user.
+- The Better Auth two-factor plugin supports enrollment, verification, disabling and backup codes. The current portal milestone does not yet include the user's Account Security settings screen, so optional TOTP is supported by the auth backend but is not yet exposed as a finished user-facing control.
+- Administrator accounts are different: TOTP enrollment is mandatory, and the server refuses admin access unless the authenticated account has the server-side admin role and verified TOTP enabled.
+
 ## Admin portal
 
 - The admin build uses a separate entry screen and does not expose the admin navigation item in the user workspace.
