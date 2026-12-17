@@ -25,7 +25,7 @@ export default function AccountSecurity(){
  const [phase,setPhase]=useState<Phase>('checking');
  const [user,setUser]=useState<SessionUser|null>(null);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');
- const [code,setCode]=useState('');const [secret,setSecret]=useState('');
+ const [code,setCode]=useState('');const [secret,setSecret]=useState('');const [backupMode,setBackupMode]=useState(false);
  const [backupCodes,setBackupCodes]=useState<string[]>([]);
  const [notice,setNotice]=useState('Checking account session…');const [error,setError]=useState('');
  const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);
@@ -51,7 +51,7 @@ export default function AccountSecurity(){
  }
  async function verifyChallenge(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
-  try{await authRequest('two-factor/verify-totp',{code,trustDevice:false});setCode('');await refreshSession();}
+  try{await authRequest(backupMode?'two-factor/verify-backup-code':'two-factor/verify-totp',backupMode?{code}:{code,trustDevice:false});setCode('');setBackupMode(false);await refreshSession();}
   catch(e){setError(e instanceof Error?e.message:'Verification failed.');}
   finally{setBusy(false);}
  }
@@ -106,8 +106,8 @@ export default function AccountSecurity(){
   </div>:null}
   {phase==='challenge'?<form className="account-security-form" onSubmit={verifyChallenge}>
    <p className="account-security-muted">Two-step verification is enabled on this account. Your account session will not be created until verification succeeds.</p>
-   <label>Authenticator code<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" minLength={6} maxLength={6} required/></label>
-   <button className="account-security-primary" disabled={busy||code.length!==6}>{busy?'Verifying…':'Verify code'}</button>
+   <label>{backupMode?'One-time backup code':'Authenticator code'}<input value={code} onChange={e=>setCode(backupMode?e.target.value.slice(0,32):e.target.value.replace(/\D/g,'').slice(0,6))} inputMode={backupMode?'text':'numeric'} autoComplete="one-time-code" placeholder={backupMode?'Enter a recovery code':'6-digit code'} minLength={backupMode?8:6} maxLength={backupMode?32:6} required/></label>
+   <button className="account-security-primary" disabled={busy||(backupMode?code.length<8:code.length!==6)}>{busy?'Verifying…':'Verify code'}</button><button type="button" className="account-security-secondary" onClick={()=>{setBackupMode(v=>!v);setCode('');}}>{backupMode?'Use authenticator code':'Use a backup code instead'}</button>
   </form>:null}
   {phase==='signed-in'?<div className="account-security-content">
    <div className="account-security-user"><div><b>{user?.email||'Signed-in account'}</b><small>Authenticated RouterGuard account</small></div><button type="button" onClick={signOut} disabled={busy}>Sign out</button></div>
