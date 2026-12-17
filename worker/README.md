@@ -1,6 +1,6 @@
 # RouterGuard API foundation
 
-This is a separate Cloudflare Worker API, not part of the static Pages build. Better Auth's schema is created against the bound D1 database through a temporary, owner-secret-gated migration endpoint; no guessed Better Auth SQL is committed.
+This is a separate Cloudflare Worker API, not part of the static Pages build. Better Auth schema was initialized against the bound D1 database using Better Auth’s native migration API. The one-time migration endpoint and temporary secret have been removed.
 
 ## Security model
 
@@ -24,9 +24,8 @@ This is a separate Cloudflare Worker API, not part of the static Pages build. Be
 2. Confirm the D1 database binding points to `routerguard-auth`.
 3. Apply the RouterGuard-owned migration with `npx wrangler d1 migrations apply routerguard-auth --remote`. This creates only RouterGuard's activation-key and audit tables; it does not create Better Auth tables.
 4. Set `BETTER_AUTH_SECRET` as a Cloudflare Worker secret (at least 32 characters). Never commit it or put it in Vite variables.
-5. Set a separate, temporary `MIGRATION_SECRET` (at least 32 characters), deploy, then make one authenticated **POST** request to `/internal/migrate` with header `Authorization: Bearer <MIGRATION_SECRET>`. The Worker uses Better Auth v1.6's `getMigrations(auth.options)` against the bound D1 database to create its exact core + 2FA schema, including the configured `role` field and `twoFactorEnabled`.
-6. Confirm the migration response is `migrated` or `up-to-date`, then immediately delete the temporary secret and remove the `/internal/migrate` route in a follow-up code change/deployment. Never leave a schema-migration endpoint enabled for normal operation.
-7. Create separate user/admin Pages projects. Set `VITE_PORTAL=user` and `VITE_PORTAL=admin` respectively, and set `VITE_API_BASE_URL=https://routerguard.noreplylumichatai.workers.dev` in both. Update Worker `APP_ORIGINS` to the exact origins actually assigned to those projects.
+5. The Better Auth core + 2FA schema bootstrap has completed. The temporary `/internal/migrate` endpoint and `MIGRATION_SECRET` are being retired; do not recreate or expose a public schema-migration endpoint.
+6. Create separate user/admin Pages projects. Set `VITE_PORTAL=user` and `VITE_PORTAL=admin` respectively, and set `VITE_API_BASE_URL=https://routerguard.noreplylumichatai.workers.dev` in both. Update Worker `APP_ORIGINS` to the exact origins actually assigned to those projects.
 8. Test registration, login, logout, session cookies, TOTP enrollment + verification, backup-code single-use behavior, account lockout and cross-origin CSRF protection before connecting/advertising account features.
 9. Promote the first owner account to `admin` only through a controlled, authenticated operator procedure after that account has enrolled and verified TOTP. Never expose a public role-promotion endpoint.
 
