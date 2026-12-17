@@ -1,6 +1,6 @@
 # RouterGuard API foundation
 
-This is a separate Cloudflare Worker API, not part of the static Pages build.
+This is a separate Cloudflare Worker API, not part of the static Pages build. Better Auth's schema is created against the bound D1 database through a temporary, owner-secret-gated migration endpoint; no guessed Better Auth SQL is committed.
 
 ## Security model
 
@@ -16,11 +16,12 @@ This is a separate Cloudflare Worker API, not part of the static Pages build.
 1. Create a Cloudflare D1 database named `routerguard-auth`.
 2. Put its ID in `wrangler.toml`; set the real Pages origin and Worker URL.
 3. Install dependencies with `npm install` inside this directory.
-4. Generate Better Auth's core + 2FA schema using the installed version: `npx auth@1.6.0 generate`. Review the generated SQL and place/apply it as a D1 migration. Confirm it includes the configured `role` additional user field, `twoFactorEnabled`, and the `twoFactor` plugin table. Do not substitute a hand-written approximation of Better Auth's schema.
-5. Apply the RouterGuard-owned migration with `npx wrangler d1 migrations apply routerguard-auth --remote`.
-6. Set a high-entropy secret (at least 32 characters) using `npx wrangler secret put BETTER_AUTH_SECRET`. Never commit it or put it in Vite variables.
-7. Deploy the Worker and test registration, login, logout, session cookies, TOTP enrollment + verification, backup-code single-use behavior, account lockout and cross-origin CSRF protection before connecting the dashboard.
-8. Promote the first owner account to `admin` only through a controlled, authenticated operator procedure after that account has enrolled and verified TOTP. Never expose a public role-promotion endpoint.
+4. Apply the RouterGuard-owned migration with `npx wrangler d1 migrations apply routerguard-auth --remote`. This creates only RouterGuard's activation-key and audit tables; it does not create Better Auth tables.
+5. Set a high-entropy secret (at least 32 characters) using `npx wrangler secret put BETTER_AUTH_SECRET`. Never commit it or put it in Vite variables.
+6. Set a separate, temporary high-entropy migration secret using `npx wrangler secret put MIGRATION_SECRET`. Deploy the Worker, then make one authenticated **POST** request to `/internal/migrate` with header `Authorization: Bearer <MIGRATION_SECRET>`. The Worker uses Better Auth v1.6's `getMigrations(auth.options)` against the bound D1 database to create its exact core + 2FA schema, including the configured `role` field and `twoFactorEnabled`. This is an owner-only bootstrap endpoint, not a public feature. Do not put the secret in browser code, Git, or chat.
+7. Confirm the migration response is `migrated` or `up-to-date`, then immediately remove the temporary secret with `npx wrangler secret delete MIGRATION_SECRET` and remove the `/internal/migrate` route in a follow-up code change/deployment. Never leave a schema-migration endpoint enabled for normal operation.
+8. Test registration, login, logout, session cookies, TOTP enrollment + verification, backup-code single-use behavior, account lockout and cross-origin CSRF protection before connecting the dashboard.
+9. Promote the first owner account to `admin` only through a controlled, authenticated operator procedure after that account has enrolled and verified TOTP. Never expose a public role-promotion endpoint.
 
 
 ## Branded Gmail delivery (OAuth API)
