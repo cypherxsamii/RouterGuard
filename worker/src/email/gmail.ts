@@ -25,6 +25,43 @@ function safeHeader(value: string): string {
   return value.replace(/[\r\n]/g, "").trim();
 }
 
+function wrapBase64(value: string): string {
+  return value.match(/.{1,76}/g)?.join("\r\n") ?? "";
+}
+
+async function readImageLimited(response: Response): Promise<Uint8Array> {
+  const maxBytes = 256 * 1024;
+  const declaredLength = Number(response.headers.get("content-length") || 0);
+  if (declaredLength > maxBytes) throw new Error("RouterGuard email logo exceeds the size limit.");
+  if (!response.body) throw new Error("RouterGuard email logo response is empty.");
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("RouterGuard email logo exceeds the size limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
+}
+
 async function getAccessToken(env: GmailEnv): Promise<string> {
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
