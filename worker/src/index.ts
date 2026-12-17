@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { twoFactor } from "better-auth/plugins";
+import { getMigrations } from "better-auth/db/migration";
 import { sendBrandedGmail, type GmailEnv } from "./email/gmail";
 
 interface Env extends GmailEnv {
@@ -7,6 +8,7 @@ interface Env extends GmailEnv {
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
   APP_ORIGINS: string;
+  MIGRATION_SECRET?: string;
 }
 
 function allowedOrigins(env: Env): string[] {
@@ -126,6 +128,34 @@ export default {
           "vary": "Origin"
         }
       });
+    }
+
+    if (url.pathname === "/internal/migrate") {
+      // Temporary, owner-triggered schema migration. Remove this route and secret
+      // after the first successful migration; never expose it as a public feature.
+      if (!env.MIGRATION_SECRET) return json({ error: "Not found" }, 404, origin ?? undefined);
+      if (request.method !== "POST") {
+        return json({ error: "Method not allowed" }, 405, origin ?? undefined);
+      }
+      if (request.headers.get("Authorization") !== `Bearer ${env.MIGRATION_SECRET}`) {
+        return json({ error: "Unauthorized" }, 401, origin ?? undefined);
+      }
+      try {
+        const migrationAuth = createAuth(env);
+        const migrations = await getMigrations(migrationAuth.options);
+        if (migrations.toBeCreated.length === 0 && migrations.toBeAdded.length === 0) {
+          return json({ status: "up-to-date", created: [], updated: [] }, 200, origin ?? undefined);
+        }
+        await migrations.runMigrations();
+        return json({
+          status: "migrated",
+          created: migrations.toBeCreated.map((item) => item.table),
+          updated: migrations.toBeAdded.map((item) => item.table)
+        }, 200, origin ?? undefined);
+      } catch {
+        // Avoid returning database details or migration SQL to the caller.
+        return json({ error: "Migration failed; inspect private Worker logs." }, 500, origin ?? undefined);
+      }
     }
 
     const auth = createAuth(env);
