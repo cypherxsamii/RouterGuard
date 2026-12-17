@@ -40,3 +40,14 @@ Cloudflare's Git integration creates production deployments from the configured 
 - [Cloudflare Pages Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/)
 - [Cloudflare Pages build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/)
 - [Vite static deployment guide](https://vite.dev/guide/static-deploy.html)
+
+## Separate user and admin portals
+
+Create two Pages projects from this repository:
+
+- User site: project `routerguard`, build command `npm run build`, output `dist`, environment variable `VITE_PORTAL=user`.
+- Admin site: project `routerguard-admin`, same build/output, environment variable `VITE_PORTAL=admin`.
+
+For both projects set `VITE_API_BASE_URL` to the deployed RouterGuard Worker URL. The project names are suggestions; Cloudflare `pages.dev` names are available only if not already claimed. Set the exact final hostnames in the Worker `APP_ORIGINS` comma-separated allowlist and redeploy the Worker. Do not treat a separate hostname as the authorization boundary: the Worker checks the session, server role and MFA.
+
+The default local build uses the user portal. To preview the admin build, set `VITE_PORTAL=admin` in the build environment. Account signup is intentionally disabled until verified email and password recovery are implemented.

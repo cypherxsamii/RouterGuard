@@ -10,5 +10,5 @@ database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
 [vars]
-APP_ORIGIN = "https://routerguard.pages.dev"
+APP_ORIGINS = "https://routerguard.pages.dev,https://routerguard-admin.pages.dev"
 BETTER_AUTH_URL = "https://routerguard-api.REPLACE_WITH_ACCOUNT.workers.dev"

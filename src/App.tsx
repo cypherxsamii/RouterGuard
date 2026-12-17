@@ -4,11 +4,10 @@ import {assessCapabilities} from './adapters/registry';
 import AgentPanel from './AgentPanel';
 import PlanCenter from './PlanCenter';
 import DefaultSettings from './DefaultSettings';
-import AdminPanel from './AdminPanel';
 import type {RouterIdentity,Capability} from './types';
 
 const seed:RouterIdentity={manufacturer:'Huawei',model:'HG8546M',firmware:'AC7.A / V3R017C10S102',confidence:'probable'};
-const nav=[['Overview',LayoutDashboard],['Devices',Network],['Live traffic',Activity],['DNS insights',Globe],['Security',Shield],['Router compatibility',Router],['Plans & access',LockKeyhole],['Admin panel',ShieldCheck],['Settings',Settings]] as const;
+const nav=[['Overview',LayoutDashboard],['Devices',Network],['Live traffic',Activity],['DNS insights',Globe],['Security',Shield],['Router compatibility',Router],['Plans & access',LockKeyhole],['Settings',Settings]] as const;
 const demo=[['ThinkPad T450','192.168.1.104','A4:5E:60:••:••:21','This device'],['Android device','192.168.1.108','8C:••:••:••:4B:92','Mobile'],['Smart TV','192.168.1.112','34:••:••:••:91:07','Media']];
 const contactUrl='https://github.com/cypherxsamii/RouterGuard/issues/new?title=RouterGuard%20feature%20inquiry';
 function Pill({state}:{state:Capability['state']}){return <span className={'pill '+state}>{({available:'Available',requires_setup:'Setup needed',unsupported:'Unsupported',unknown:'Not verified'} as const)[state]}</span>}
@@ -31,8 +30,7 @@ export default function App(){
     <div className="warning"><AlertTriangle/><div><b>Demo workspace — no live router connection</b><p>Device rows and activity are illustrative. RouterGuard has not logged into or changed your router.</p></div><button onClick={()=>setModal(true)}>Review setup</button></div>
     {active==='Plans & access'?<PlanCenter/>:
      active==='Settings'?<DefaultSettings/>:
-     active==='Admin panel'?<AdminPanel/>:
-     active==='DNS insights'?<LockedPage title="DNS & website controls" tier="Advanced" description="Domain visibility and blocking require a supported DNS resolver or gateway policy integration." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>:
+          active==='DNS insights'?<LockedPage title="DNS & website controls" tier="Advanced" description="Domain visibility and blocking require a supported DNS resolver or gateway policy integration." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>:
      active==='Security'?<LockedPage title="Advanced security operations" tier="Pro" description="Basic security notices are part of Free. Advanced inspection and prevention tools are available in Pro where supported." features={['Packet capture and protocol analysis','IDS/IPS integrations','Advanced firewall policies and owner-approved response']}/>:
      <div>
       <div className="stats">

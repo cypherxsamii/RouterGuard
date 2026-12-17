@@ -1,0 +1,76 @@
+import {useEffect,useState} from 'react';
+import AdminPanel from './AdminPanel';
+
+const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
+type Phase='checking'|'login'|'mfa'|'denied'|'dashboard';
+
+async function api(path:string,body?:Record<string,unknown>) {
+  const response=await fetch(`${API_BASE}${path}`,{
+    method:body?'POST':'GET',
+    credentials:'include',
+    headers:body?{'content-type':'application/json'}:undefined,
+    body:body?JSON.stringify(body):undefined
+  });
+  const data=await response.json().catch(()=>({error:'Unexpected server response'}));
+  if(!response.ok) throw new Error(data.error || data.message || `Request failed (${response.status})`);
+  return data;
+}
+
+export default function AdminPortal(){
+  const [phase,setPhase]=useState<Phase>('checking');
+  const [email,setEmail]=useState('');
+  const [password,setPassword]=useState('');
+  const [code,setCode]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [notice,setNotice]=useState('Checking secure admin session…');
+
+  async function checkAdmin(){
+    try { await api('/api/admin/status'); setPhase('dashboard'); setNotice(''); }
+    catch(e){ setPhase('login'); setNotice(e instanceof Error?e.message:'Admin sign-in required.'); }
+  }
+  useEffect(()=>{void checkAdmin();},[]);
+
+  async function signIn(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError('');
+    try{
+      const result=await api('/api/auth/sign-in/email',{email,password});
+      if(result.twoFactorRedirect){setPhase('mfa');setNotice('Enter the current code from your authenticator app.');}
+      else {await checkAdmin();}
+    }catch(e){setError(e instanceof Error?e.message:'Sign-in failed.');}
+    finally{setBusy(false);}
+  }
+  async function verifyMfa(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();setBusy(true);setError('');
+    try{
+      await api('/api/auth/two-factor/verify-totp',{code,trustDevice:false});
+      await checkAdmin();
+    }catch(e){setError(e instanceof Error?e.message:'MFA verification failed.');}
+    finally{setBusy(false);}
+  }
+  async function signOut(){
+    try{await api('/api/auth/sign-out',{});}catch{/* session may already be expired */}
+    setPhase('login');setPassword('');setCode('');setNotice('You have been signed out.');
+  }
+
+  if(phase==='dashboard') return <div className="admin-portal-shell">
+    <header className="admin-portal-header"><div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>ADMINISTRATION</span></div></div><div><span className="admin-secure-tag">SERVER VERIFIED · MFA</span><button onClick={signOut}>Sign out</button></div></header>
+    <main className="admin-portal-main"><div className="admin-portal-title"><div><label>RESTRICTED CONTROL CENTER</label><h1>Administration</h1><p>Privileged controls are shown only after the API confirms admin role and MFA.</p></div></div><AdminPanel/></main>
+  </div>;
+
+  return <div className="portal-screen admin-login-screen">
+    <div className="portal-card admin-login-card">
+      <div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>ADMINISTRATION</span></div></div>
+      <div className="portal-eyebrow">RESTRICTED ACCESS</div>
+      <h1>{phase==='mfa'?'Verify your identity':'Admin sign in'}</h1>
+      <p>Admin access requires an authorized account and authenticator-based multi-factor verification.</p>
+      {phase==='checking'?<div className="admin-checking">{notice}</div>:phase==='mfa'?
+        <form onSubmit={verifyMfa} className="portal-form"><label>Authenticator code<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" required minLength={6} maxLength={6}/></label><button className="portal-primary" disabled={busy||code.length!==6}>{busy?'Verifying…':'Verify and continue'}</button><button type="button" className="portal-text-button" onClick={()=>{setPhase('login');setCode('');setError('');}}>Back to sign in</button></form>:
+        <form onSubmit={signIn} className="portal-form"><label>Admin email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label><button className="portal-primary" disabled={busy}>{busy?'Signing in…':'Continue securely'}</button></form>}
+      {error&&<div className="portal-error" role="alert">{error}</div>}
+      {notice&&phase!=='checking'&&<div className="portal-notice">{notice}</div>}
+      <div className="portal-foot"><span><i/> Protected by server-side role checks</span><span>MFA required</span></div>
+      {!API_BASE&&<div className="portal-notice">API URL is not configured for this deployment. Set VITE_API_BASE_URL before enabling admin sign-in.</div>}
+    </div>
+  </div>;
+}

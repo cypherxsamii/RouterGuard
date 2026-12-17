@@ -5,7 +5,11 @@ interface Env {
   DB: D1Database;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
-  APP_ORIGIN: string;
+  APP_ORIGINS: string;
+}
+
+function allowedOrigins(env: Env): string[] {
+  return (env.APP_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);
 }
 
 function createAuth(env: Env) {
@@ -19,7 +23,7 @@ function createAuth(env: Env) {
     basePath: "/api/auth",
     secret: env.BETTER_AUTH_SECRET,
     database: env.DB,
-    trustedOrigins: [env.APP_ORIGIN],
+    trustedOrigins: allowedOrigins(env),
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 12,
@@ -77,12 +81,12 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
 
-    if (origin && origin !== env.APP_ORIGIN) {
+    if (origin && !allowedOrigins(env).includes(origin)) {
       return json({ error: "Origin not allowed" }, 403);
     }
 
     if (request.method === "OPTIONS") {
-      if (!origin || origin !== env.APP_ORIGIN) {
+      if (!origin || !allowedOrigins(env).includes(origin)) {
         return json({ error: "Origin not allowed" }, 403);
       }
       return new Response(null, {
@@ -100,7 +104,17 @@ export default {
 
     const auth = createAuth(env);
     if (url.pathname.startsWith("/api/auth/")) {
-      return auth.handler(request);
+      const response = await auth.handler(request);
+      if (!origin) return response;
+      const headers = new Headers(response.headers);
+      headers.set("access-control-allow-origin", origin);
+      headers.set("access-control-allow-credentials", "true");
+      headers.set("vary", "Origin");
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+      });
     }
 
     if (url.pathname === "/api/admin/status" && request.method === "GET") {
