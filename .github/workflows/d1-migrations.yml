@@ -1,0 +1,37 @@
+name: Apply RouterGuard D1 migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_database:
+        description: "Type routerguard-auth to confirm the remote target database"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  apply-d1-migrations:
+    if: ${{ inputs.confirm_database == 'routerguard-auth' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Worker dependencies
+        run: npm install
+      - name: Apply migrations to the explicitly confirmed remote D1 database
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx wrangler d1 migrations apply routerguard-auth --remote
