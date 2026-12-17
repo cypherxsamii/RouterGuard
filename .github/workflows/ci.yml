@@ -22,4 +22,5 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r agent/requirements.txt
-      - run: python -m compileall -q agent/app
+      - run: python -m compileall -q agent/app agent/tests
+      - run: PYTHONPATH=agent python -m unittest discover -s agent/tests -v
