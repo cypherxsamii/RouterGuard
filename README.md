@@ -38,6 +38,12 @@ The account API is a separate project in `worker/`; see [secure auth backend](do
 
 See [architecture](docs/ARCHITECTURE.md), [adapter development](docs/ROUTER_ADAPTERS.md), [privacy](docs/PRIVACY.md), [Windows agent quick start](docs/WINDOWS_AGENT_QUICKSTART.md), [agent security](docs/AGENT_SECURITY.md), [Cloudflare Pages deployment](docs/DEPLOY_CLOUDFLARE_PAGES.md), and [admin activation keys and settings reset](docs/ADMIN_ACTIVATION_KEYS.md).
 
+## Brand identity
+
+The official RouterGuard mark is stored at `public/routerguard-logo.webp` and is used by the web app and favicon. Branded verification and password-reset HTML templates are in `worker/src/email/templates.ts`. They expect the logo to be attached as an inline MIME image with Content-ID `routerguard-logo`; email delivery is not yet connected to Gmail OAuth and must not be treated as active until configured and tested.
+
+See [brand identity and email design](docs/BRAND_IDENTITY.md).
+
 ## Deployment
 
 The initial web app is a static Vite build intended for Cloudflare Pages free-tier hosting. The API requires a separate Worker and D1 database. No paid domain or paid API is assumed. Cloudflare account authorization and deployment still require the owner.
