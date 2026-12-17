@@ -11,4 +11,4 @@ migrations_dir = "migrations"
 
 [vars]
 APP_ORIGINS = "https://routerguard.pages.dev,https://routerguard-admin.pages.dev"
-BETTER_AUTH_URL = "https://routerguard-api.REPLACE_WITH_ACCOUNT.workers.dev"
+BETTER_AUTH_URL = "https://routerguard-api.REPLACE_WITH_ACCOUNT.workers.dev"\nROUTERGUARD_LOGO_URL = "https://routerguard.pages.dev/routerguard-logo.webp"
