@@ -402,7 +402,7 @@ export default {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) return json({ error: "Authentication required" }, 401, origin ?? undefined);
       const account = session.user as typeof session.user & { role?: string; twoFactorEnabled?: boolean };
-      if ((adminKeyRoute || adminAccountRoute) && (account.role !== "admin" || !account.twoFactorEnabled)) {
+      if ((adminKeyRoute || adminAccountRoute || adminEmailTestRoute) && (account.role !== "admin" || !account.twoFactorEnabled)) {
         return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
       }
       const now = new Date().toISOString();
