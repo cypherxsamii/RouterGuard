@@ -262,9 +262,9 @@ export default {
         try {
           const authResult = await response.clone().json().catch(() => ({})) as { twoFactorRedirect?: boolean };
           const detail = signInContext + (authResult.twoFactorRedirect ? " Additional authenticator verification was requested; this alert records the accepted password step, not proof that the MFA challenge was completed." : "");
-          await notifySecurity(env, [loginAccountEmail], "RouterGuard sign-in activity", authResult.twoFactorRedirect ? "Sign-in verification started" : "New sign-in to your RouterGuard account", detail);
           const loginUser = await auth.api.getSession({ headers: request.headers });
           await recordSecurityEvent(env,{accountId:loginUser?.user.id,email:loginAccountEmail,eventType:authResult.twoFactorRedirect?"sign_in.password_accepted":"sign_in.completed",ipAddress:publicIp,location:approximateLocation,userAgent});
+          await notifySecurity(env, [loginAccountEmail], "RouterGuard sign-in activity", authResult.twoFactorRedirect ? "Sign-in verification started" : "New sign-in to your RouterGuard account", detail);
         } catch (error) {
           console.error("Sign-in security notification delivery failed.", error instanceof Error ? error.message : "unknown error");
         }
@@ -275,8 +275,8 @@ export default {
           if (signedIn?.user?.email) {
             const account = signedIn.user as typeof signedIn.user & { role?: string };
             const recipients = account.role === "admin" ? [signedIn.user.email, ADMIN_SECURITY_EMAIL] : [signedIn.user.email];
-            await notifySecurity(env, recipients, "RouterGuard MFA sign-in completed", "Authenticator verification completed", signInContext);
             await recordSecurityEvent(env,{accountId:signedIn.user.id,email:signedIn.user.email,eventType:"mfa.sign_in.completed",ipAddress:publicIp,location:approximateLocation,userAgent});
+            await notifySecurity(env, recipients, "RouterGuard MFA sign-in completed", "Authenticator verification completed", signInContext);
           }
         } catch (error) {
           console.error("MFA sign-in notification delivery failed.", error instanceof Error ? error.message : "unknown error");
@@ -288,10 +288,10 @@ export default {
           const afterEnabled = Boolean(afterSession?.user && (afterSession.user as typeof afterSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
           const event = !beforeEnabled && afterEnabled ? "enabled" : beforeEnabled && !afterEnabled ? "disabled" : null;
           if (event) {
+            await recordSecurityEvent(env,{accountId:beforeSession.user.id,email:beforeSession.user.email,eventType:"authenticator."+event,ipAddress:publicIp,location:approximateLocation,userAgent});
             await notifySecurity(env, [beforeSession.user.email, ADMIN_SECURITY_EMAIL],
               "RouterGuard two-factor authentication " + event, "Two-factor authentication " + event,
               "Authenticator-based two-factor authentication was " + event + " for account " + beforeSession.user.email + ". " + signInContext);
-            await recordSecurityEvent(env,{accountId:beforeSession.user.id,email:beforeSession.user.email,eventType:"authenticator."+event,ipAddress:publicIp,location:approximateLocation,userAgent});
           }
         } catch (error) {
           console.error("Security notification delivery failed after completed 2FA change.", error instanceof Error ? error.message : "unknown error");
@@ -305,10 +305,10 @@ export default {
           const imageChanged = Object.prototype.hasOwnProperty.call(requestedProfile, "image") && requestedProfile.image !== oldImage;
           const changes = [nameChanged ? "display name" : "", imageChanged ? "profile photo" : ""].filter(Boolean);
           if (changes.length) {
+            await recordSecurityEvent(env,{accountId:profileChangeSession.user.id,email:profileChangeSession.user.email,eventType:"profile.updated",ipAddress:publicIp,location:approximateLocation,userAgent});
             await notifySecurity(env, [profileChangeSession.user.email, ADMIN_SECURITY_EMAIL],
               "RouterGuard profile updated", "Account profile updated",
               "The " + changes.join(" and ") + " for RouterGuard account " + profileChangeSession.user.email + " was updated. " + signInContext);
-            await recordSecurityEvent(env,{accountId:profileChangeSession.user.id,email:profileChangeSession.user.email,eventType:"profile.updated",ipAddress:publicIp,location:approximateLocation,userAgent});
           }
         } catch (error) {
           console.error("Profile-change security notification delivery failed.", error instanceof Error ? error.message : "unknown error");
@@ -316,8 +316,8 @@ export default {
       }
       if (response.ok && passwordChangeSession?.user?.email && passwordChangePath) {
         try {
-          await notifySecurity(env, [passwordChangeSession.user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked. " + signInContext);
           await recordSecurityEvent(env,{accountId:passwordChangeSession.user.id,email:passwordChangeSession.user.email,eventType:"password.changed",ipAddress:publicIp,location:approximateLocation,userAgent});
+          await notifySecurity(env, [passwordChangeSession.user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked. " + signInContext);
         }
         catch (error) { console.error("Password-change notification delivery failed.", error instanceof Error ? error.message : "unknown error"); }
       }
@@ -379,8 +379,12 @@ export default {
         const controlAgent = request.headers.get("user-agent") || "Unavailable";
         await recordSecurityEvent(env,{accountId:userId,email:target.email,eventType:"account."+action,ipAddress:controlIp,location:controlLocation,userAgent:controlAgent});
         if (target.email) {
-          await notifySecurity(env,[target.email,ADMIN_SECURITY_EMAIL],"RouterGuard account access "+action,"Account access "+action,
-            "An administrator "+action+" access for RouterGuard account "+target.email+". Reason: "+(reason||"No reason supplied.")+". Approximate location: "+controlLocation+". Public IP: "+controlIp+". Device/browser: "+controlAgent+".");
+          try {
+            await notifySecurity(env,[target.email,ADMIN_SECURITY_EMAIL],"RouterGuard account access "+action,"Account access "+action,
+              "An administrator "+action+" access for RouterGuard account "+target.email+". Reason: "+(reason||"No reason supplied.")+". Approximate location: "+controlLocation+". Public IP: "+controlIp+". Device/browser: "+controlAgent+".");
+          } catch (error) {
+            console.error("Account access notification delivery failed.", error instanceof Error ? error.message : "unknown error");
+          }
         }
         return json({ status: action === "disable" ? "disabled" : "active" },200,origin ?? undefined);
       }
