@@ -226,9 +226,9 @@
 .admin-login-screen .portal-notice,.admin-login-screen .admin-checking{background:#122923;border-color:#285444;color:#b9d9cc}
 .admin-login-screen .portal-error{background:#2b1d27;border-color:#71414c;color:#f0b1bb}
 .admin-login-screen.admin-light{background:#f3f7f8;color:#172334}
-.admin-login-screen.admin-light .admin-login-card{background:linear-gradient(145deg,#fff,#f2faf7);border-color:#cfe5da}
-.admin-login-screen.admin-light .portal-brand strong,.admin-login-screen.admin-light .admin-login-card h1{color:#172f2a}
-.admin-login-screen.admin-light .portal-brand span,.admin-login-screen.admin-light .admin-login-card>p{color:#526b66}
+.admin-login-screen.admin-login-screen.admin-light .admin-login-card{background:linear-gradient(145deg,#fff,#f2faf7);border-color:#cfe5da}
+.admin-login-screen.admin-light .portal-brand strong,.admin-login-screen.admin-login-screen.admin-light .admin-login-card h1{color:#172f2a}
+.admin-login-screen.admin-light .portal-brand span,.admin-login-screen.admin-login-screen.admin-light .admin-login-card>p{color:#526b66}
 .admin-login-screen.admin-light .portal-form label{color:#334d47}
 .admin-login-screen.admin-light .portal-form input{background:#fff;border-color:#cbded7;color:#172f2a}
 .admin-login-screen.admin-light .portal-foot{border-color:#d8e8e1;color:#526b66}
@@ -303,23 +303,23 @@
 .admin-login-screen .portal-notice{border:1px solid #315b4b;background:#102821;color:#c4e4d7}
 .admin-login-screen .portal-error{border:1px solid #71414c;background:#2b1d27;color:#f0b1bb}
 .admin-login-screen.admin-light{background:radial-gradient(ellipse at 18% 48%,#dff3e9 0%,#f2f8f6 45%,#f4f7fb 80%);color:#172f2a}
-.admin-light .admin-login-grid{opacity:.22;background-image:linear-gradient(#3b8d7020 1px,transparent 1px),linear-gradient(90deg,#3b8d7020 1px,transparent 1px)}
-.admin-light .admin-login-layout{background:#fff;border-color:#cfe3d9;box-shadow:0 30px 90px #2346381c}
-.admin-light .admin-login-story{background:linear-gradient(145deg,#e8f7ef,#f6fbf8 78%);border-color:#d7e9e0}
-.admin-light .admin-login-story-copy h1{color:#17372e}
-.admin-light .admin-login-story-copy>p,.admin-light .admin-login-points small{color:#526d63}
-.admin-light .admin-login-points b{color:#244b3d}
-.admin-light .admin-login-story-foot{border-color:#d5e7de;color:#607c70}
-.admin-light .admin-login-panel{background:linear-gradient(155deg,#fff,#f6fbf8)}
-.admin-light .admin-login-panel h2{color:#17372e}
-.admin-light .admin-login-panel>p{color:#526d63}
-.admin-light .admin-login-panel-head{color:#18765d}
-.admin-light .admin-login-panel-head small{color:#71877e}
-.admin-light .admin-login-panel .portal-form label{color:#334d43}
-.admin-light .admin-login-panel .portal-form input{background:#fff;border-color:#cbded4;color:#17372e}
-.admin-light .admin-login-panel .portal-text-button{color:#18765d}
-.admin-light .admin-login-panel .admin-login-assurance{border-color:#dcebe3;color:#60786e}
-.admin-light .admin-login-screen .admin-theme-toggle{background:#f2f8f5;border-color:#cbded4;color:#315b4a}
-.admin-light .admin-login-screen .portal-notice,.admin-light .admin-login-screen .admin-checking{background:#edf8f2;border-color:#c6e7d6;color:#245b48}
+.admin-login-screen.admin-light .admin-login-grid{opacity:.22;background-image:linear-gradient(#3b8d7020 1px,transparent 1px),linear-gradient(90deg,#3b8d7020 1px,transparent 1px)}
+.admin-login-screen.admin-light .admin-login-layout{background:#fff;border-color:#cfe3d9;box-shadow:0 30px 90px #2346381c}
+.admin-login-screen.admin-light .admin-login-story{background:linear-gradient(145deg,#e8f7ef,#f6fbf8 78%);border-color:#d7e9e0}
+.admin-login-screen.admin-light .admin-login-story-copy h1{color:#17372e}
+.admin-login-screen.admin-light .admin-login-story-copy>p,.admin-login-screen.admin-light .admin-login-points small{color:#526d63}
+.admin-login-screen.admin-light .admin-login-points b{color:#244b3d}
+.admin-login-screen.admin-light .admin-login-story-foot{border-color:#d5e7de;color:#607c70}
+.admin-login-screen.admin-light .admin-login-panel{background:linear-gradient(155deg,#fff,#f6fbf8)}
+.admin-login-screen.admin-light .admin-login-panel h2{color:#17372e}
+.admin-login-screen.admin-light .admin-login-panel>p{color:#526d63}
+.admin-login-screen.admin-light .admin-login-panel-head{color:#18765d}
+.admin-login-screen.admin-light .admin-login-panel-head small{color:#71877e}
+.admin-login-screen.admin-light .admin-login-panel .portal-form label{color:#334d43}
+.admin-login-screen.admin-light .admin-login-panel .portal-form input{background:#fff;border-color:#cbded4;color:#17372e}
+.admin-login-screen.admin-light .admin-login-panel .portal-text-button{color:#18765d}
+.admin-login-screen.admin-light .admin-login-panel .admin-login-assurance{border-color:#dcebe3;color:#60786e}
+.admin-login-screen.admin-light .admin-login-screen .admin-theme-toggle{background:#f2f8f5;border-color:#cbded4;color:#315b4a}
+.admin-login-screen.admin-light .admin-login-screen .portal-notice,.admin-login-screen.admin-light .admin-login-screen .admin-checking{background:#edf8f2;border-color:#c6e7d6;color:#245b48}
 @media(max-width:780px){.admin-login-screen{padding:18px}.admin-login-layout{grid-template-columns:1fr;max-width:560px}.admin-login-story{min-height:340px;padding:26px}.admin-login-story-copy{padding:38px 0 28px}.admin-login-story-copy h1{font-size:38px}.admin-login-points{gap:12px;margin-top:24px}.admin-login-panel{padding:30px 26px}.admin-login-brand-row .portal-brand strong{font-size:16px}}
 @media(max-width:430px){.admin-login-story-foot{font-size:8px}.admin-login-brand-row{align-items:flex-start}.admin-login-brand-row .admin-theme-toggle span{display:none}.admin-login-panel h2{font-size:29px}}
