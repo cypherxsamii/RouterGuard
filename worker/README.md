@@ -31,6 +31,8 @@ This is a separate Cloudflare Worker API, not part of the static Pages build. Be
 
 ## Branded Gmail delivery (OAuth API)
 
+Email verification uses a branded six-digit OTP email. Codes expire after five minutes, allow three verification attempts, are stored as hashes, and are rate-limited to three send/check requests per minute by Better Auth. Resend rotates the code. The HTML email clearly instructs recipients to check their inbox and, if missing, their Junk or Spam folder. The current signup screen collects the password before sending the verification code; moving password creation to a post-verification step remains a separate workflow change.
+
 RouterGuard sends verification and password-reset messages through the Gmail API over HTTPS. It does **not** use Gmail SMTP or a Gmail App Password. Google OAuth refresh credentials belong only in encrypted Cloudflare Worker secrets. The app requests the narrow `https://www.googleapis.com/auth/gmail.send` scope.
 
 Before enabling public signup:
