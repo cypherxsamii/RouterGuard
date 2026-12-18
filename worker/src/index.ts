@@ -341,6 +341,7 @@ export default {
       if ((adminKeyRoute || adminManagementRoute) && (account.role !== "admin" || !account.twoFactorEnabled)) {
         return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
       }
+      const now = new Date().toISOString();
       if (url.pathname === "/api/admin/users" && request.method === "GET") {
         const rows = await env.DB.prepare(
           "SELECT u.id, u.name, u.email, u.email_verified AS emailVerified, u.created_at AS createdAt, COALESCE(c.status,'active') AS status, c.reason AS reason FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin' ORDER BY u.created_at DESC LIMIT 200"
@@ -378,8 +379,6 @@ export default {
       if (userKeyRoute && !account.emailVerified) {
         return json({ error: "Verify your email before using activation keys" }, 403, origin ?? undefined);
       }
-      const now = new Date().toISOString();
-
       if (url.pathname === "/api/admin/activation-keys" && request.method === "GET") {
         const rows = await env.DB.prepare(
           "SELECT id, plan, status, expires_at AS expiresAt, max_activations AS maxActivations, activation_count AS activationCount, created_at AS createdAt, revoked_at AS revokedAt, revoke_reason AS revokeReason FROM activation_keys ORDER BY created_at DESC LIMIT 100"
