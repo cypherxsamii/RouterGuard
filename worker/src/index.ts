@@ -23,26 +23,6 @@ async function notifySecurity(env: Env, recipients: string[], subject: string, h
   })));
 }
 
-async function recordSecurityEvent(env: Env, event: {
-  accountId?: string | null;
-  email?: string | null;
-  eventType: string;
-  ipAddress?: string | null;
-  location?: string | null;
-  userAgent?: string | null;
-}) {
-  try {
-    await env.DB.prepare(
-      "INSERT INTO security_events (id,account_id,email,event_type,ip_address,approximate_location,user_agent) VALUES (?,?,?,?,?,?,?)"
-    ).bind(
-      crypto.randomUUID(), event.accountId ?? null, event.email ?? null, event.eventType,
-      event.ipAddress ?? null, event.location ?? null, event.userAgent ?? null
-    ).run();
-  } catch (error) {
-    console.error("Security event could not be stored. Apply the latest D1 migrations.", error instanceof Error ? error.message : "unknown error");
-  }
-}
-
 function createAuth(env: Env) {
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be configured with at least 32 characters.");
@@ -187,18 +167,20 @@ export default {
       });
     }
 
+    if (url.pathname === "/api/network/context" && request.method === "GET") {
+      // Return the caller's current public IP for browser-local settings scoping.
+      // This value is never written to D1 or an activity log by this route.
+      return json({ publicIp: request.headers.get("cf-connecting-ip") || null }, 200, origin ?? undefined);
+    }
+
     const auth = createAuth(env);
     if (url.pathname === "/api/account/set-password" && request.method === "POST") {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session || !session.user.emailVerified) return json({ error: "Verified account session required" }, 401, origin ?? undefined);
-      try {
-        const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
-        if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
-      } catch (error) {
-        console.error("Account access status check unavailable. Apply the latest D1 migrations.", error instanceof Error ? error.message : "unknown error");
-      }
       let body: { newPassword?: unknown };
       try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+      const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
+      if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
       const password = typeof body.newPassword === "string" ? body.newPassword : "";
       if (password.length < 12 || password.length > 128 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) return json({ error: "Password must be 12–128 characters and include uppercase, lowercase, a number, and a special character." }, 400, origin ?? undefined);
       await auth.api.setPassword({ body: { newPassword: password }, headers: request.headers });
@@ -220,29 +202,15 @@ export default {
         try { const body = await request.clone().json() as { trustDevice?: unknown }; isMfaChallenge = url.pathname.endsWith("verify-backup-code") || body.trustDevice === false; } catch { /* Invalid payload is handled by Better Auth. */ }
       }
       if (loginPath && loginAccountEmail) {
-        try {
-          const access = await env.DB.prepare(
-            "SELECT c.status FROM account_access_controls c JOIN user u ON u.id=c.account_id WHERE lower(u.email)=? LIMIT 1"
-          ).bind(loginAccountEmail).first<{ status: string }>();
+        const access = await env.DB.prepare("SELECT c.status FROM account_access_controls c JOIN user u ON u.id=c.account_id WHERE lower(u.email)=? LIMIT 1").bind(loginAccountEmail).first<{status:string}>();
+        if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
+      } else if (url.pathname !== "/api/auth/sign-out") {
+        const current = await auth.api.getSession({ headers: request.headers });
+        if (current?.user) {
+          const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(current.user.id).first<{status:string}>();
           if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
-        } catch (error) {
-          console.error("Account access status check unavailable. Apply the latest D1 migrations.", error instanceof Error ? error.message : "unknown error");
         }
       }
-      if (!loginPath && url.pathname !== "/api/auth/sign-out") {
-        try {
-          const current = await auth.api.getSession({ headers: request.headers });
-          if (current?.user) {
-            const access = await env.DB.prepare(
-              "SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1"
-            ).bind(current.user.id).first<{ status: string }>();
-            if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
-          }
-        } catch (error) {
-          console.error("Account access status check unavailable. Apply the latest D1 migrations.", error instanceof Error ? error.message : "unknown error");
-        }
-      }
-
       const requestCf = (request as Request & { cf?: { city?: string; region?: string; country?: string; timezone?: string } }).cf;
       const publicIp = request.headers.get("cf-connecting-ip") || "Unavailable";
       const approximateLocation = [requestCf?.city, requestCf?.region, requestCf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
@@ -262,9 +230,7 @@ export default {
         try {
           const authResult = await response.clone().json().catch(() => ({})) as { twoFactorRedirect?: boolean };
           const detail = signInContext + (authResult.twoFactorRedirect ? " Additional authenticator verification was requested; this alert records the accepted password step, not proof that the MFA challenge was completed." : "");
-          const loginUser = await auth.api.getSession({ headers: request.headers });
-          await recordSecurityEvent(env,{accountId:loginUser?.user.id,email:loginAccountEmail,eventType:authResult.twoFactorRedirect?"sign_in.password_accepted":"sign_in.completed",ipAddress:publicIp,location:approximateLocation,userAgent});
-          await notifySecurity(env, [loginAccountEmail], "RouterGuard sign-in activity", authResult.twoFactorRedirect ? "Sign-in verification started" : "New sign-in to your RouterGuard account", detail);
+                    await notifySecurity(env, [loginAccountEmail], "RouterGuard sign-in activity", authResult.twoFactorRedirect ? "Sign-in verification started" : "New sign-in to your RouterGuard account", detail);
         } catch (error) {
           console.error("Sign-in security notification delivery failed.", error instanceof Error ? error.message : "unknown error");
         }
@@ -275,8 +241,7 @@ export default {
           if (signedIn?.user?.email) {
             const account = signedIn.user as typeof signedIn.user & { role?: string };
             const recipients = account.role === "admin" ? [signedIn.user.email, ADMIN_SECURITY_EMAIL] : [signedIn.user.email];
-            await recordSecurityEvent(env,{accountId:signedIn.user.id,email:signedIn.user.email,eventType:"mfa.sign_in.completed",ipAddress:publicIp,location:approximateLocation,userAgent});
-            await notifySecurity(env, recipients, "RouterGuard MFA sign-in completed", "Authenticator verification completed", signInContext);
+                        await notifySecurity(env, recipients, "RouterGuard MFA sign-in completed", "Authenticator verification completed", signInContext);
           }
         } catch (error) {
           console.error("MFA sign-in notification delivery failed.", error instanceof Error ? error.message : "unknown error");
@@ -288,8 +253,7 @@ export default {
           const afterEnabled = Boolean(afterSession?.user && (afterSession.user as typeof afterSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
           const event = !beforeEnabled && afterEnabled ? "enabled" : beforeEnabled && !afterEnabled ? "disabled" : null;
           if (event) {
-            await recordSecurityEvent(env,{accountId:beforeSession.user.id,email:beforeSession.user.email,eventType:"authenticator."+event,ipAddress:publicIp,location:approximateLocation,userAgent});
-            await notifySecurity(env, [beforeSession.user.email, ADMIN_SECURITY_EMAIL],
+                        await notifySecurity(env, [beforeSession.user.email, ADMIN_SECURITY_EMAIL],
               "RouterGuard two-factor authentication " + event, "Two-factor authentication " + event,
               "Authenticator-based two-factor authentication was " + event + " for account " + beforeSession.user.email + ". " + signInContext);
           }
@@ -305,8 +269,7 @@ export default {
           const imageChanged = Object.prototype.hasOwnProperty.call(requestedProfile, "image") && requestedProfile.image !== oldImage;
           const changes = [nameChanged ? "display name" : "", imageChanged ? "profile photo" : ""].filter(Boolean);
           if (changes.length) {
-            await recordSecurityEvent(env,{accountId:profileChangeSession.user.id,email:profileChangeSession.user.email,eventType:"profile.updated",ipAddress:publicIp,location:approximateLocation,userAgent});
-            await notifySecurity(env, [profileChangeSession.user.email, ADMIN_SECURITY_EMAIL],
+                        await notifySecurity(env, [profileChangeSession.user.email, ADMIN_SECURITY_EMAIL],
               "RouterGuard profile updated", "Account profile updated",
               "The " + changes.join(" and ") + " for RouterGuard account " + profileChangeSession.user.email + " was updated. " + signInContext);
           }
@@ -316,8 +279,7 @@ export default {
       }
       if (response.ok && passwordChangeSession?.user?.email && passwordChangePath) {
         try {
-          await recordSecurityEvent(env,{accountId:passwordChangeSession.user.id,email:passwordChangeSession.user.email,eventType:"password.changed",ipAddress:publicIp,location:approximateLocation,userAgent});
-          await notifySecurity(env, [passwordChangeSession.user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked. " + signInContext);
+                    await notifySecurity(env, [passwordChangeSession.user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked. " + signInContext);
         }
         catch (error) { console.error("Password-change notification delivery failed.", error instanceof Error ? error.message : "unknown error"); }
       }
@@ -336,74 +298,51 @@ export default {
 
     // All privileged key-management routes require a verified admin session and TOTP.
     const adminKeyRoute = url.pathname.startsWith("/api/admin/activation-keys");
-    const adminUsersRoute = url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/");
-    const adminSecurityEventsRoute = url.pathname === "/api/admin/security-events";
-    const adminManagementRoute = adminUsersRoute || adminSecurityEventsRoute;
+    const adminAccountRoute = url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/");
     const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/account/entitlement";
-    if (adminKeyRoute || adminManagementRoute || userKeyRoute) {
+    if (adminKeyRoute || adminAccountRoute || userKeyRoute) {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) return json({ error: "Authentication required" }, 401, origin ?? undefined);
       const account = session.user as typeof session.user & { role?: string; twoFactorEnabled?: boolean };
-      if ((adminKeyRoute || adminManagementRoute) && (account.role !== "admin" || !account.twoFactorEnabled)) {
+      if ((adminKeyRoute || adminAccountRoute) && (account.role !== "admin" || !account.twoFactorEnabled)) {
         return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
       }
       const now = new Date().toISOString();
-      if (url.pathname === "/api/admin/users" && request.method === "GET") {
-        const rows = await env.DB.prepare(
-          "SELECT u.id, u.name, u.email, u.emailVerified AS emailVerified, u.createdAt AS createdAt, COALESCE(c.status,'active') AS status, c.reason AS reason FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin' ORDER BY u.createdAt DESC LIMIT 200"
-        ).all();
-        return json({ users: rows.results ?? [] }, 200, origin ?? undefined);
-      }
-      const userControlMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/(disable|enable)$/i);
-      if (userControlMatch && request.method === "POST") {
-        let body: { reason?: unknown } = {};
-        try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
-        const userId = userControlMatch[1];
-        const action = userControlMatch[2].toLowerCase();
-        const target = await env.DB.prepare("SELECT id,email,role FROM user WHERE id=? LIMIT 1").bind(userId).first<{id:string;email:string;role?:string}>();
-        if (!target || target.role === "admin") return json({ error: "User not found or administrator accounts cannot be changed here." }, 404, origin ?? undefined);
-        const reason = typeof body.reason === "string" ? body.reason.trim().slice(0,240) : "";
-        if (action === "disable" && !reason) return json({ error: "A reason is required to disable an account." }, 400, origin ?? undefined);
-        if (action === "disable") {
-          await env.DB.prepare("INSERT INTO account_access_controls (account_id,status,reason,updated_by,updated_at) VALUES (?,'disabled',?,?,?) ON CONFLICT(account_id) DO UPDATE SET status='disabled',reason=excluded.reason,updated_by=excluded.updated_by,updated_at=excluded.updated_at")
-            .bind(userId,reason,session.user.id,now).run();
-        } else {
-          await env.DB.prepare("INSERT INTO account_access_controls (account_id,status,reason,updated_by,updated_at) VALUES (?,'active',NULL,?,?) ON CONFLICT(account_id) DO UPDATE SET status='active',reason=NULL,updated_by=excluded.updated_by,updated_at=excluded.updated_at")
-            .bind(userId,session.user.id,now).run();
-        }
-        await env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,reason) VALUES (?,?,?,?,?)")
-          .bind(crypto.randomUUID(),session.user.id,"account."+action,userId,reason || null).run();
-        const controlCf = (request as Request & {cf?:{city?:string;region?:string;country?:string}}).cf;
-        const controlLocation = [controlCf?.city,controlCf?.region,controlCf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
-        const controlIp = request.headers.get("cf-connecting-ip") || "Unavailable";
-        const controlAgent = request.headers.get("user-agent") || "Unavailable";
-        await recordSecurityEvent(env,{accountId:userId,email:target.email,eventType:"account."+action,ipAddress:controlIp,location:controlLocation,userAgent:controlAgent});
-        if (target.email) {
-          try {
-            await notifySecurity(env,[target.email,ADMIN_SECURITY_EMAIL],"RouterGuard account access "+action,"Account access "+action,
-              "An administrator "+action+" access for RouterGuard account "+target.email+". Reason: "+(reason||"No reason supplied.")+". Approximate location: "+controlLocation+". Public IP: "+controlIp+". Device/browser: "+controlAgent+".");
-          } catch (error) {
-            console.error("Account access notification delivery failed.", error instanceof Error ? error.message : "unknown error");
-          }
-        }
-        return json({ status: action === "disable" ? "disabled" : "active" },200,origin ?? undefined);
-      }
-      if (url.pathname === "/api/admin/security-events" && request.method === "GET") {
-        const rows = await env.DB.prepare(
-          "SELECT id,account_id AS accountId,email,event_type AS eventType,ip_address AS ipAddress,approximate_location AS location,user_agent AS userAgent,created_at AS createdAt FROM security_events ORDER BY created_at DESC LIMIT 100"
-        ).all();
-        return json({ events: rows.results ?? [] },200,origin ?? undefined);
+      if (userKeyRoute) {
+        const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
+        if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
       }
       if (userKeyRoute && !account.emailVerified) {
         return json({ error: "Verify your email before using activation keys" }, 403, origin ?? undefined);
       }
-      if (userKeyRoute) {
-        try {
-          const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
-          if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
-        } catch (error) {
-          console.error("Account access status check unavailable. Apply the latest D1 migrations.", error instanceof Error ? error.message : "unknown error");
+      if (adminAccountRoute && url.pathname === "/api/admin/users" && request.method === "GET") {
+        const rows = await env.DB.prepare(
+          "SELECT u.id, u.name, u.email, u.emailVerified, u.createdAt, COALESCE(c.status,'active') AS status, c.reason FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin' ORDER BY u.createdAt DESC LIMIT 200"
+        ).all();
+        return json({ users: rows.results ?? [] }, 200, origin ?? undefined);
+      }
+      const accountAccessParts = url.pathname.split("/");
+      const accountAccessMatch = accountAccessParts.length === 6 && ["disable", "enable"].includes(accountAccessParts[5]) ? { id: accountAccessParts[4], action: accountAccessParts[5] } : null;
+      if (adminAccountRoute && accountAccessMatch && request.method === "POST") {
+        const targetId = decodeURIComponent(accountAccessMatch.id);
+        const action = accountAccessMatch.action;
+        const target = await env.DB.prepare("SELECT id, role FROM user WHERE id=? LIMIT 1").bind(targetId).first<{id:string;role?:string}>();
+        if (!target) return json({ error: "Account not found." }, 404, origin ?? undefined);
+        if (target.role === "admin" || target.id === session.user.id) return json({ error: "Administrator accounts cannot be changed here." }, 403, origin ?? undefined);
+        let reason: string | null = null;
+        if (action === "disable") {
+          let body: {reason?:unknown};
+          try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+          reason = typeof body.reason === "string" ? body.reason.trim().slice(0,240) : "";
+          if (!reason) return json({ error: "A reason is required to disable an account." }, 400, origin ?? undefined);
         }
+        await env.DB.prepare(
+          "INSERT INTO account_access_controls (account_id,status,reason,updated_by,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET status=excluded.status, reason=excluded.reason, updated_by=excluded.updated_by, updated_at=excluded.updated_at"
+        ).bind(targetId, action === "disable" ? "disabled" : "active", reason, session.user.id, now).run();
+        if (action === "disable") {
+          await env.DB.prepare("DELETE FROM session WHERE userId=?").bind(targetId).run();
+        }
+        return json({ status: action === "disable" ? "disabled" : "active" }, 200, origin ?? undefined);
       }
       if (url.pathname === "/api/admin/activation-keys" && request.method === "GET") {
         const rows = await env.DB.prepare(
@@ -429,12 +368,8 @@ export default {
         const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
         const id = crypto.randomUUID();
         const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
-        await env.DB.batch([
-          env.DB.prepare("INSERT INTO activation_keys (id,key_hash,plan,status,expires_at,max_activations,created_by) VALUES (?,?,?,'active',?,?,?)")
-            .bind(id,keyHash,plan,expiresAt,maxActivations,session.user.id),
-          env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,metadata_json) VALUES (?,?, 'activation_key.created', ?, ?)")
-            .bind(crypto.randomUUID(),session.user.id,id,JSON.stringify({ plan, days, maxActivations, expiresAt }))
-        ]);
+        await env.DB.prepare("INSERT INTO activation_keys (id,key_hash,plan,status,expires_at,max_activations,created_by) VALUES (?,?,?,'active',?,?,?)")
+          .bind(id,keyHash,plan,expiresAt,maxActivations,session.user.id).run();
         return json({ key: rawKey, id, plan, expiresAt, maxActivations, warning: "Copy this key now. It cannot be displayed again." }, 201, origin ?? undefined);
       }
 
@@ -448,8 +383,6 @@ export default {
         const changed = await env.DB.prepare("UPDATE activation_keys SET status='revoked', revoked_at=?, revoke_reason=? WHERE id=? AND status IN ('active','deactivated')")
           .bind(now,reason,keyId).run();
         if (!changed.meta.changes) return json({ error: "Key not found or already revoked." }, 404, origin ?? undefined);
-        await env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,reason) VALUES (?,?, 'activation_key.revoked', ?, ?)")
-          .bind(crypto.randomUUID(),session.user.id,keyId,reason).run();
         return json({ status: "revoked" }, 200, origin ?? undefined);
       }
 
@@ -476,8 +409,6 @@ export default {
           await env.DB.prepare("UPDATE activation_keys SET activation_count=MAX(0,activation_count-1) WHERE id=?").bind(key.id).run();
           return json({ error: "This key could not be activated for this account." }, 409, origin ?? undefined);
         }
-        await env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,metadata_json) VALUES (?,?, 'activation_key.redeemed', ?, ?)")
-          .bind(crypto.randomUUID(),session.user.id,key.id,JSON.stringify({ plan:key.plan })).run();
         return json({ status:"activated",plan:key.plan,expiresAt:key.expiresAt },201,origin ?? undefined);
       }
 
