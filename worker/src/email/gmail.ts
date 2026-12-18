@@ -138,26 +138,39 @@ export async function sendSecurityAlert(
   env: GmailEnv,
   input: { to: string; subject: string; heading: string; detail: string; eventTime: string }
 ): Promise<void> {
-  const safe = (value: string) => value.replace(/[&<>"']/g, (c) => ({
+  const safe = (value: string) => value.replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  })[c] ?? c);
+  })[character] ?? character);
   const heading = safe(input.heading);
   const detail = safe(input.detail);
   const eventTime = safe(input.eventTime);
-  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#071426;color:#e8f1fb;padding:28px">
-    <main style="max-width:560px;margin:auto;background:#0d1c31;border:1px solid #203b5b;border-radius:14px;padding:28px">
-    <h2 style="color:#57dfc1">RouterGuard security alert</h2><h1>${heading}</h1><p>${detail}</p>
-    <p style="color:#9bb0c8;font-size:13px">Time: ${eventTime} (UTC)</p>
-    <p style="color:#9bb0c8;font-size:12px">If you did not perform this action, secure your account immediately.</p></main></body></html>`;
-  const text = `RouterGuard security alert\n\n${input.heading}\n${input.detail}\nTime: ${input.eventTime} UTC\n\nIf you did not perform this action, secure your account immediately.`;
+  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+    '<body style="margin:0;padding:32px 12px;background:#071426;font-family:Arial,Helvetica,sans-serif;color:#e8f1fb">' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center">' +
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#0d1c31;border:1px solid #203b5b;border-radius:18px;overflow:hidden">' +
+    '<tr><td style="padding:28px 32px;background:linear-gradient(120deg,#092c57,#064d68 58%,#087c75)"><table role="presentation"><tr>' +
+    '<td style="padding-right:14px"><img src="cid:routerguard-logo" width="76" height="76" alt="RouterGuard" style="display:block;width:76px;height:76px;object-fit:contain"></td>' +
+    '<td><div style="font-size:23px;font-weight:700;color:#fff">RouterGuard</div><div style="font-size:10px;letter-spacing:2.4px;color:#b7f4e7">SMART NETWORK SECURITY</div></td>' +
+    '</tr></table></td></tr><tr><td style="padding:36px 34px 18px">' +
+    '<div style="font-size:11px;letter-spacing:2px;color:#57dfc1;font-weight:700">ACCOUNT SECURITY ALERT</div>' +
+    '<h1 style="font-size:27px;line-height:1.25;color:#f3f8ff;margin:12px 0 16px">' + heading + '</h1>' +
+    '<p style="font-size:15px;line-height:1.75;color:#aebfd4">' + detail + '</p>' +
+    '<table role="presentation" width="100%" style="background:#10243b;border:1px solid #25425f;border-radius:10px;margin:20px 0"><tr><td style="padding:16px 18px">' +
+    '<div style="font-size:10px;letter-spacing:1.5px;color:#8fa6c0">EVENT TIME · UTC</div><div style="font-size:14px;color:#e8f1fb;margin-top:7px">' + eventTime + '</div>' +
+    '</td></tr></table><p style="font-size:13px;line-height:1.7;color:#d5e2ef">If you did not perform this action, reset your password and review your account security immediately.</p>' +
+    '<p style="font-size:12px;line-height:1.7;color:#8298b2">This alert never contains passwords, authenticator codes, backup codes, or recovery links.</p></td></tr>' +
+    '<tr><td style="padding:22px 34px 28px;border-top:1px solid #1e3550"><p style="font-size:11px;color:#7f96b0">RouterGuard · Privacy-first network visibility and router security</p>' +
+    '<p style="font-size:10px;color:#617b98">Automated security message. Please do not reply.</p></td></tr></table>' +
+    '<p style="font-size:10px;color:#5f7895">© RouterGuard · Secure your network. Protect your privacy.</p></td></tr></table></body></html>';
+  const text = "RouterGuard — " + input.heading + "\n\n" + input.detail + "\n\nEvent time: " + input.eventTime + " UTC\n\nIf this was not you, secure your account immediately. This alert never contains credentials or recovery codes.";
   const raw = await buildMime(env, input.to, input.subject, html, text);
   const token = await getAccessToken(env);
   const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
     method: "POST",
-    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
     body: JSON.stringify({ raw })
   });
-  if (!response.ok) throw new Error(`Gmail API send failed with HTTP ${response.status}.`);
+  if (!response.ok) throw new Error("Gmail API send failed with HTTP " + response.status + ".");
 }
 
 export async function sendBrandedGmail(
