@@ -2,10 +2,12 @@ import {useEffect,useState} from 'react';
 import AdminPanel from './AdminPanel';
 import {Eye,EyeOff,Sun,Moon,ShieldCheck,LockKeyhole} from 'lucide-react';
 
-const API_BASE=(import.meta.env.VITE_API_BASE_URL || 'https://routerguard.noreplylumichatai.workers.dev').replace(/\/$/,'');
+import {getApiBase} from './apiBase';
+const API_BASE=getApiBase();
 type Phase='checking'|'login'|'mfa'|'dashboard';
 
 async function api(path:string,body?:Record<string,unknown>) {
+  if(!API_BASE) throw new Error('This preview needs an explicitly configured account API.');
   const response=await fetch(`${API_BASE}${path}`,{
     method:body?'POST':'GET',
     credentials:'include',
@@ -34,6 +36,7 @@ export default function AdminPortal(){
   const [notice,setNotice]=useState('');
 
   async function checkAdmin(){
+    if(!API_BASE){setPhase('login');setNotice('This preview is isolated. Configure its API URL before testing account access.');return;}
     try { await api('/api/admin/status'); setPhase('dashboard'); setNotice(''); }
     catch{ setPhase('login'); setNotice('Sign in with an authorized administrator account.'); }
   }
@@ -46,7 +49,7 @@ export default function AdminPortal(){
       setPassword('');
       if(result.twoFactorRedirect){setPhase('mfa');setCode('');setBackupMode(false);setNotice('Enter the current authenticator code. You can also use a one-time recovery code.');}
       else {await checkAdmin();}
-    }catch{setError('We could not sign you in. Check your details and try again.');}
+    }catch(e){setError(e instanceof Error&&e.message.length<=220?e.message:'We could not sign you in. Check your details and try again.');}
     finally{setBusy(false);}
   }
   async function verifyMfa(event:React.FormEvent<HTMLFormElement>){

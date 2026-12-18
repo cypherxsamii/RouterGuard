@@ -1,61 +1,53 @@
-# RouterGuard API
+# RouterGuard account service
 
-The Cloudflare Worker provides the account and privileged activation-key API used by the separate RouterGuard User and Admin Pages projects.
+The Cloudflare Worker provides the secure account API used by the RouterGuard website.
 
-## Implemented
+## Account features
 
-- Better Auth email/password authentication, verified-email requirement, secure sessions, TOTP MFA, backup codes and failed-challenge lockout.
-- Signup flow with six-digit email OTP, followed by password creation after verification.
-- Account profile name/photo updates, password changes, and authenticator enable/disable controls in the User Panel.
-- Branded HTML email templates for verification, password reset and security alerts.
-- Security alert emails for sign-in/MFA activity, password changes, authenticator changes, and profile name/photo changes. Where Cloudflare provides the data, alerts include approximate city/region/country, public IP and device/browser. This context is sent in the email and is not written to a separate security-history table.
-- Admin access requires the server-controlled `admin` role and enrolled TOTP MFA.
-- Admin activation-key create/list/revoke endpoints; key hashes, not raw keys, are stored in D1.
-- Admin account enable/disable controls backed by a single current-state row per account in the existing D1 database. Disabling blocks sign-in and protected API access and revokes active sessions; administrator accounts cannot be disabled from this panel.
+- Email-verified registration using a six-digit one-time code, followed by first-time password setup.
+- Secure email/password sign-in, session management, authenticator-based two-step verification, one-time recovery codes and failed-challenge lockout.
+- Profile display-name and picture updates, password changes, and security settings.
+- Branded HTML email templates for verification, password recovery and account-security notifications.
+- Security notifications for sign-in, password, authenticator and profile changes. Where Cloudflare provides the data, messages can include public IP, approximate network location and device/browser context. This context is sent by email and is not retained as a separate activity history.
 - Account entitlement lookup and activation-key redemption.
 
-## Data storage approach
+## Data storage
 
-RouterGuard uses its existing Cloudflare D1 database because Better Auth needs persistent storage for account credentials, password hashes, verified-email state, sessions and MFA data. Activation-key hashes, activation counts and entitlement records are also stored because key redemption and plan checks depend on them.
+RouterGuard uses its existing Cloudflare D1 database for account credentials, password hashes, verified-email state, sessions, MFA data, activation-key hashes and entitlement records. It does not store router login credentials, packet captures, DNS history or traffic payloads.
 
-This revision keeps only the minimal `account_access_controls` current-state table and the Admin enable/disable controls. It does not store login history, IP/device history, security events or admin-action history. A single row per account is updated in place when access changes; it is not an event log. Migration `0003_account_access_controls.sql` creates this table in the existing `routerguard-auth` D1 database. No new database or paid storage is required.
+The account access controls table holds only the current account access state. It is not a login or activity event log. Migration 0003 creates this table in the existing database; no new database or paid storage is required.
 
-Security-alert context (IP, approximate location and device/browser) is included in notification emails only; it is not retained as a separate login/activity history by this Worker.
+## Required service configuration
 
-## Required Cloudflare configuration
-
-- Worker URL: `https://routerguard.noreplylumichatai.workers.dev`
-- D1 database binding: `routerguard-auth`
-- Configured Pages project origins: `https://router-guard.pages.dev` and `https://router-guard-admin.pages.dev`; preview origins are listed in `worker/wrangler.toml`.
-- Configure `BETTER_AUTH_URL` and a strong `BETTER_AUTH_SECRET` (at least 32 characters) as Worker environment/secrets.
-- User Pages project: set `VITE_PORTAL=user`.
-- Admin Pages project: set `VITE_PORTAL=admin`.
-- Both Pages projects: `VITE_API_BASE_URL=https://routerguard.noreplylumichatai.workers.dev` is recommended. The frontend now has this same safe production fallback if the variable is omitted; an explicitly configured value still takes precedence.
+- Worker URL: https://routerguard.noreplylumichatai.workers.dev
+- D1 binding: routerguard-auth
+- Configure BETTER_AUTH_URL and a strong BETTER_AUTH_SECRET (at least 32 characters) as Worker secrets.
+- Configure the website's VITE_API_BASE_URL to the intended account API for non-production builds. Preview hosts must use a dedicated non-production API; never point a preview at production data.
+- Keep the Worker origin allowlist restricted to the exact website origins that should be able to use the service.
 
 ## Branded Gmail delivery
 
 Email delivery uses the Gmail API over HTTPS. Add these as encrypted Cloudflare Worker secrets:
 
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
-- `GOOGLE_REFRESH_TOKEN`
-- Set the non-secret Worker variable `ROUTERGUARD_FROM_EMAIL` to the authorized sender address; the canonical value is maintained under `[vars]` in `worker/wrangler.toml`.
+- GOOGLE_CLIENT_ID
+- GOOGLE_CLIENT_SECRET
+- GOOGLE_REFRESH_TOKEN
 
-Keep `ROUTERGUARD_LOGO_URL` pointed to the deployed official logo. The OAuth client must be authorized for the narrow `https://www.googleapis.com/auth/gmail.send` scope. Never commit credentials or paste them into source control.
+Set the non-secret ROUTERGUARD_FROM_EMAIL Worker variable to the authorized sender address. Keep ROUTERGUARD_LOGO_URL pointed to the official HTTPS logo asset. The OAuth client must be authorized for the narrow https://www.googleapis.com/auth/gmail.send scope.
 
-The code path and HTML templates are implemented. Public registration is intentionally blocked by default unless the owner explicitly sets ALLOW_PUBLIC_SIGNUP=true after testing. The signup and admin portals now fall back to the configured production Worker URL when `VITE_API_BASE_URL` is absent, and account forms display short API error messages instead of hiding every failure behind a generic message. Real inbox delivery is not verified until the owner configures OAuth secrets and completes end-to-end tests for OTP, resend, reset and security alerts.
+Never commit credentials or place OAuth secrets in Vite variables, D1, browser storage, source control or chat. The email templates and Gmail API sender are implemented in code; actual inbox delivery still requires owner-side secret verification and end-to-end testing.
 
-## Final verification
+## Verification checklist
 
-1. Confirm the Worker is deployed from the intended commit and `GET /health` returns a healthy response.
+1. Confirm the Worker is deployed from the intended release and GET /health returns a healthy response.
 2. Confirm the existing D1 binding and Better Auth schema are available.
-3. Confirm the first owner account has the `admin` role through a controlled operator procedure.
-4. Confirm exact Pages origins are present in `APP_ORIGINS`, and verify cross-origin session cookies on both deployed portals.
-5. Test signup OTP, expiry/resend, password creation, login/logout, TOTP enrollment/challenge, backup-code single use, lockout, profile update, password change, key create/redeem/revoke and email delivery.
-6. Confirm received security emails show correct public IP and approximate location, and that no secret or profile-photo contents are exposed.
+3. Confirm exact website origins are present in the Worker origin allowlist and test cross-origin session cookies.
+4. Test registration OTP, expiry, resend, password creation, login/logout, authenticator enrollment/challenge, recovery-code single use, lockout, profile update and password change.
+5. Test activation-key redemption and account entitlement responses.
+6. Confirm received security emails show the correct public IP and clearly approximate location, and never expose passwords, authenticator codes, recovery codes or profile-photo contents.
 
 ## Current limitations
 
-- Gmail delivery, Worker secrets, admin role assignment and real browser session behavior require owner-side Cloudflare/Gmail verification.
-- Dashboard network/device rows remain demo data; the local agent is a foundation and does not yet perform router logins, packet capture, active scans or router configuration changes.
+- Gmail delivery, Worker secrets and real browser session behavior require owner-side Cloudflare/Gmail verification.
+- Dashboard network/device rows remain illustrative; the local agent does not yet perform router logins, packet capture, active scans or router configuration changes.
 - Keep router credentials, packet captures, device history and traffic contents local; do not store them in D1.

@@ -2,12 +2,14 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucide-react';
 import ActivationKeyPanel from './ActivationKeyPanel';
 
-const API_BASE=(import.meta.env.VITE_API_BASE_URL || 'https://routerguard.noreplylumichatai.workers.dev').replace(/\/$/,'');
+import {getApiBase} from './apiBase';
+const API_BASE=getApiBase();
 type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment';
 type SessionUser={email?:string;name?:string;image?:string|null;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
 
 async function authRequest(path:string,body?:Record<string,unknown>):Promise<ApiResult>{
+ if(!API_BASE) throw new Error('Account service is not configured for this preview.');
  const response=await fetch(`${API_BASE}/api/auth/${path}`,{
   method:body?'POST':'GET',credentials:'include',
   headers:body?{'content-type':'application/json'}:undefined,
@@ -40,7 +42,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   if(account){setUser(account);setProfileName(account.name||'');setProfileImage(account.image||'');setPhase('signed-in');setNotice('');}
   else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');}
  }
- useEffect(()=>{if(!API_BASE){setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('We are unable to connect right now. Please try again later.');return;}refreshSession().catch(()=>{setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('We are unable to connect right now. Please try again later.');});},[]);
+ useEffect(()=>{if(!API_BASE){setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('This preview is isolated. Configure a dedicated non-production account API before testing sign-in or registration.');return;}refreshSession().catch(()=>{setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('We are unable to connect right now. Please try again later.');});},[]);
 
  const passwordRules=[{label:'At least 12 characters',ok:password.length>=12},{label:'Uppercase letter',ok:/[A-Z]/.test(password)},{label:'Lowercase letter',ok:/[a-z]/.test(password)},{label:'Number',ok:/[0-9]/.test(password)},{label:'Special character',ok:/[^A-Za-z0-9]/.test(password)}];
  const passwordValid=passwordRules.every(rule=>rule.ok);
@@ -76,7 +78,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
    const key=getManualSecret(uri);
    if(!key) throw new Error('The authenticator setup response did not include a valid TOTP secret.');
    setSecret(key);setBackupCodes(codes);setPassword('');setCode('');setPhase('enrollment');
-  }catch(e){setError('Authenticator setup could not be started. Please try again.');}
+  }catch(e){setError(readableError(e,'Authenticator setup could not be started. Please try again.'));}
   finally{setBusy(false);}
  }
  async function confirmEnrollment(event:FormEvent<HTMLFormElement>){
@@ -84,7 +86,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   try{
    await authRequest('two-factor/verify-totp',{code,trustDevice:false});
    setCode('');setSecret('');setBackupCodes([]);await refreshSession();setNotice('Authenticator enabled. Future password sign-ins will require a code.');
-  }catch(e){setError('The authenticator code was not accepted. Please try again.');}
+  }catch(e){setError(readableError(e,'The authenticator code was not accepted. Please try again.'));}
   finally{setBusy(false);}
  }
  async function disableAuthenticator(event:FormEvent<HTMLFormElement>){
@@ -92,13 +94,13 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   try{
    await authRequest('two-factor/disable',{password});
    setPassword('');setBackupCodes([]);await refreshSession();setNotice('Security settings updated.');
-  }catch(e){setError('We could not update your security settings. Please try again.');}
+  }catch(e){setError(readableError(e,'We could not update your security settings. Please try again.'));}
   finally{setBusy(false);}
  }
 
- async function saveProfile(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{const result=unwrap(await authRequest('update-user',{name:profileName.trim(),image:profileImage||null}));const next=(result.user&&typeof result.user==='object'?result.user:result) as SessionUser;setUser(current=>({...current,...next,name:profileName.trim(),image:profileImage||null}));setNotice('Profile updated successfully.');}catch{setError('We could not update your profile. Please try again.');}finally{setBusy(false);}}
+ async function saveProfile(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{const result=unwrap(await authRequest('update-user',{name:profileName.trim(),image:profileImage||null}));const next=(result.user&&typeof result.user==='object'?result.user:result) as SessionUser;setUser(current=>({...current,...next,name:profileName.trim(),image:profileImage||null}));setNotice('Profile updated successfully.');}catch(e){setError(readableError(e,'We could not update your profile. Please try again.'));}finally{setBusy(false);}}
  function chooseProfileImage(file?:File){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Choose a JPG, PNG or WebP image.');return;}if(file.size>300*1024){setError('Profile images must be 300 KB or smaller.');return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==='string')setProfileImage(reader.result);};reader.onerror=()=>setError('We could not read that image.');reader.readAsDataURL(file);}
- async function changeAccountPassword(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(newPassword.length<12||newPassword.length>128||!/[A-Z]/.test(newPassword)||!/[a-z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[^A-Za-z0-9]/.test(newPassword)){setError('Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}if(newPassword!==confirmNewPassword){setError('New passwords do not match.');setBusy(false);return;}try{await authRequest('change-password',{currentPassword,newPassword,revokeOtherSessions:true});setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setNotice('Password changed. A security notification will be sent to your account email.');}catch{setError('We could not change your password. Check your current password and try again.');}finally{setBusy(false);}}
+ async function changeAccountPassword(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(newPassword.length<12||newPassword.length>128||!/[A-Z]/.test(newPassword)||!/[a-z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[^A-Za-z0-9]/.test(newPassword)){setError('Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}if(newPassword!==confirmNewPassword){setError('New passwords do not match.');setBusy(false);return;}try{await authRequest('change-password',{currentPassword,newPassword,revokeOtherSessions:true});setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setNotice('Password changed. A security notification will be sent to your account email.');}catch(e){setError(readableError(e,'We could not change your password. Check your current password and try again.'));}finally{setBusy(false);}}
  async function signOut(){
   setBusy(true);try{await authRequest('sign-out',{});}catch{/* Session may already be expired. */}
   setUser(null);setPassword('');setCode('');setSecret('');setBackupCodes([]);setPhase('signed-out');setNotice('Signed out.');
@@ -130,7 +132,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
    <div className="account-security-note"><ShieldCheck size={16}/><span>Enter the 6-digit code sent to <b>{email}</b>. It expires in 5 minutes and allows 3 attempts. Check your inbox; if it is missing, check your Junk or Spam folder.</span></div>
    <label>Email verification code<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" minLength={6} maxLength={6} required/></label>
    <button className="account-security-primary" disabled={busy||code.length!==6}>{busy?'Verifying…':'Verify email'}</button>
-   <button type="button" className="account-security-secondary" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'sign-in'});setNotice('A new verification code has been sent. Check your inbox, Junk or Spam folder.');}catch(e){setError('We could not send a new code. Please try again shortly.');}finally{setBusy(false);}}}>Resend code</button>
+   <button type="button" className="account-security-secondary" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'sign-in'});setNotice('A new verification code has been sent. Check your inbox, Junk or Spam folder.');}catch(e){setError(readableError(e,'We could not send a new code. Please try again shortly.'));}finally{setBusy(false);}}}>Resend code</button>
   </form>:null}
   {phase==='password-setup'?<form className="account-security-form" onSubmit={finishPasswordSetup}>
    <div className="account-security-note"><ShieldCheck size={16}/><span>Email verified for <b>{email}</b>. Set a strong password to complete account creation.</span></div>
