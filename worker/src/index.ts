@@ -435,7 +435,7 @@ export default {
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
-      return json({ service: "routerguard-api", status: "ok" });
+      return json({ service: "routerguard", status: "ok" });
     }
 
     return json({ error: "Not found" }, 404, origin ?? undefined);
