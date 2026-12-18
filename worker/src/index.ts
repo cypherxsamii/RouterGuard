@@ -181,6 +181,8 @@ export default {
 
     if (url.pathname.startsWith("/api/auth/")) {
       const securityPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/disable";
+      const passwordChangePath = url.pathname === "/api/auth/change-password";
+      const passwordChangeSession = passwordChangePath ? await auth.api.getSession({ headers: request.headers }) : null;
       const beforeSession = securityPath ? await auth.api.getSession({ headers: request.headers }) : null;
       const beforeEnabled = Boolean(beforeSession?.user && (beforeSession.user as typeof beforeSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
       const response = await auth.handler(request);
@@ -195,6 +197,10 @@ export default {
         } catch (error) {
           console.error("Security notification delivery failed after completed 2FA change.", error instanceof Error ? error.message : "unknown error");
         }
+      }
+      if (response.ok && passwordChangeSession?.user?.email && passwordChangePath) {
+        try { await notifySecurity(env, [passwordChangeSession.user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked."); }
+        catch (error) { console.error("Password-change notification delivery failed.", error instanceof Error ? error.message : "unknown error"); }
       }
       if (!origin) return response;
       const headers = new Headers(response.headers);
