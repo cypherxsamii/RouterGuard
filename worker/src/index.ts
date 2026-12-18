@@ -396,8 +396,9 @@ export default {
     // All privileged key-management routes require a verified admin session and TOTP.
     const adminKeyRoute = url.pathname.startsWith("/api/admin/activation-keys");
     const adminAccountRoute = url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/");
+    const adminEmailTestRoute = url.pathname === "/api/admin/email/test";
     const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/account/entitlement";
-    if (adminKeyRoute || adminAccountRoute || userKeyRoute) {
+    if (adminKeyRoute || adminAccountRoute || adminEmailTestRoute || userKeyRoute) {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) return json({ error: "Authentication required" }, 401, origin ?? undefined);
       const account = session.user as typeof session.user & { role?: string; twoFactorEnabled?: boolean };
@@ -405,6 +406,23 @@ export default {
         return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
       }
       const now = new Date().toISOString();
+      if (adminEmailTestRoute && request.method === "POST") {
+        if (!account.emailVerified) return json({ error: "Verified administrator email required" }, 403, origin ?? undefined);
+        try {
+          await sendSecurityAlert(env, {
+            to: session.user.email,
+            subject: "RouterGuard Gmail delivery test",
+            heading: "Gmail delivery test successful",
+            detail: "This test message confirms that the RouterGuard Worker authenticated with Google and Gmail accepted a message for this administrator account.",
+            eventTime: new Date().toISOString()
+          });
+          return json({ status: "accepted", recipient: session.user.email }, 200, origin ?? undefined);
+        } catch (error) {
+          console.error("Administrator Gmail delivery test failed.", error instanceof Error ? error.message : "unknown error");
+          return json({ error: "Gmail test failed. Check the Worker logs for the safe OAuth or Gmail provider diagnostic." }, 502, origin ?? undefined);
+        }
+      }
+      if (adminEmailTestRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
       if (userKeyRoute) {
         const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
         if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
