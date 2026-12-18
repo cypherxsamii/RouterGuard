@@ -82,9 +82,10 @@ function AuthenticatedWorkspace({navigate}:{navigate:(path:string)=>void}){
   void fetch(API_BASE+'/api/auth/get-session',{credentials:'include',cache:'no-store'})
    .then(async response=>{
     if(!response.ok)throw new Error('Account service unavailable');
-    const result=await response.json() as {session?:{user?:unknown};user?:unknown};
-    const session=result.session&&typeof result.session==='object'?result.session:result;
-    const user=(session as {user?:unknown}).user;
+    const result=await response.json() as {data?:{session?:unknown;user?:unknown};session?:unknown;user?:unknown};
+    const payload=result.data&&typeof result.data==='object'?result.data:result;
+    const session=payload.session&&typeof payload.session==='object'?payload.session as {user?:unknown}:payload;
+    const user=payload.user??session.user;
     if(active)setStatus(user&&typeof user==='object'?'authenticated':'signed-out');
    })
    .catch(()=>{if(active)setStatus('unavailable');});
