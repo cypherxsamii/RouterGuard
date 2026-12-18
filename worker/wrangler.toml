@@ -13,7 +13,7 @@ migrations_dir = "migrations"
 APP_ORIGINS = "https://router-guard.pages.dev,https://router-guard-admin.pages.dev,https://admin-login-experience-final.router-guard.pages.dev,https://admin-login-experience-final.router-guard-admin.pages.dev"
 BETTER_AUTH_URL = "https://routerguard.noreplylumichatai.workers.dev"
 ROUTERGUARD_LOGO_URL = "https://router-guard.pages.dev/routerguard-logo.webp"
-ALLOW_PUBLIC_SIGNUP = "false"
+ALLOW_PUBLIC_SIGNUP = "true"
 ROUTERGUARD_FROM_EMAIL = "routerguard.official@gmail.com"
 
 [observability.logs]
