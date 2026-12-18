@@ -16,7 +16,7 @@ const contactUrl='https://github.com/cypherxsamii/RouterGuard/issues/new?title=R
 function Pill({state}:{state:Capability['state']}){return <span className={'pill '+state}>{({available:'Available',requires_setup:'Setup needed',unsupported:'Unsupported',unknown:'Not verified'} as const)[state]}</span>}
 function LockedPage({title,tier,description,features}:{title:string;tier:string;description:string;features:string[]}){return <section className="panel locked-feature-page"><div className="locked-feature-icon"><LockKeyhole size={22}/></div><span className="eyebrow">{tier.toUpperCase()} PLAN FEATURE</span><h2>{title}</h2><p>{description}</p><ul>{features.map(x=><li key={x}>{x}</li>)}</ul><a className="contact-plan" href={contactUrl} target="_blank" rel="noreferrer">Contact Us <span>↗</span></a><small>Locked in Basic Free. Availability also depends on verified router/gateway support.</small></section>}
 export default function App(){
- const [active,setActive]=useState('Overview');const [router,setRouter]=useState(seed);const [query,setQuery]=useState('');const [modal,setModal]=useState(false);
+ const [active,setActive]=useState('Overview');const [theme,setTheme]=useState<'dark'|'light'>(()=>localStorage.getItem('routerguard-theme')==='light'?'light':'dark');const [router,setRouter]=useState(seed);const [query,setQuery]=useState('');const [modal,setModal]=useState(false);
  const caps=useMemo(()=>assessCapabilities(router),[router]);const rows=demo.filter(d=>(d[0]+d[1]).toLowerCase().includes(query.toLowerCase()));
  return <div className={'app '+(theme==='light'?'light':'dark')}>
   <aside className="side">
