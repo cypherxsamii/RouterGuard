@@ -39,7 +39,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   if(account){setUser(account);setProfileName(account.name||'');setProfileImage(account.image||'');setPhase('signed-in');setNotice('');}
   else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');}
  }
- useEffect(()=>{if(!API_BASE){setPhase('signed-out');setNotice('We are unable to connect right now. Please try again later.');return;}refreshSession().catch(()=>{setPhase('signed-out');setNotice('We are unable to connect right now. Please try again later.');});},[]);
+ useEffect(()=>{if(!API_BASE){setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('We are unable to connect right now. Please try again later.');return;}refreshSession().catch(()=>{setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('We are unable to connect right now. Please try again later.');});},[]);
 
  const passwordRules=[{label:'At least 12 characters',ok:password.length>=12},{label:'Uppercase letter',ok:/[A-Z]/.test(password)},{label:'Lowercase letter',ok:/[a-z]/.test(password)},{label:'Number',ok:/[0-9]/.test(password)},{label:'Special character',ok:/[^A-Za-z0-9]/.test(password)}];
  const passwordValid=passwordRules.every(rule=>rule.ok);
@@ -122,7 +122,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label>
     <label>Password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
     <button className="account-security-primary" disabled={busy||!API_BASE}>{busy?'Please wait…':'Sign in to account'}</button>
-   </form><button type="button" className="account-security-secondary" onClick={()=>onNavigate?onNavigate('/signup'):(setPhase('sign-up'),setPassword(''),setError(''))}>Create a new account</button></>}
+   </form></>}
    {notice&&<p className="account-security-muted">{notice}</p>}
   </div>:null}
   {phase==='otp'?<form className="account-security-form" onSubmit={verifySignupOtp}>
