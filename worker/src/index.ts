@@ -182,10 +182,32 @@ export default {
     if (url.pathname.startsWith("/api/auth/")) {
       const securityPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/disable";
       const passwordChangePath = url.pathname === "/api/auth/change-password";
+      const profileChangePath = url.pathname === "/api/auth/update-user";
+      const loginPath = url.pathname === "/api/auth/sign-in/email";
+      const eventSession = (passwordChangePath || profileChangePath) ? await auth.api.getSession({ headers: request.headers }) : null;
+      let loginEmail = "";
+      if (loginPath && request.method === "POST") {
+        try { const loginBody = await request.clone().json() as { email?: unknown }; loginEmail = typeof loginBody.email === "string" ? loginBody.email.trim().toLowerCase() : ""; } catch { /* Invalid request is handled by Better Auth. */ }
+      }
+      const requestCf = (request as Request & { cf?: { city?: string; country?: string; region?: string; timezone?: string } }).cf;
+      const publicIp = request.headers.get("cf-connecting-ip") || "Unavailable";
+      const loginLocation = [requestCf?.city, requestCf?.region, requestCf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
+      const securityContext = "Approximate sign-in location: " + loginLocation + ". Public IP: " + publicIp + ". Location is IP-derived and may be imprecise; VPNs and mobile networks can affect it.";
+
       const passwordChangeSession = passwordChangePath ? await auth.api.getSession({ headers: request.headers }) : null;
       const beforeSession = securityPath ? await auth.api.getSession({ headers: request.headers }) : null;
       const beforeEnabled = Boolean(beforeSession?.user && (beforeSession.user as typeof beforeSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
       const response = await auth.handler(request);
+      if (response.ok && loginPath && loginEmail) {
+        try {
+          const loginSession = await auth.api.getSession({ headers: request.headers });
+          if (loginSession?.user?.email) await notifySecurity(env, [loginSession.user.email], "RouterGuard new sign-in", "New sign-in to your RouterGuard account", securityContext);
+        } catch (error) { console.error("Sign-in notification delivery failed.", error instanceof Error ? error.message : "unknown error"); }
+      }
+      if (response.ok && eventSession?.user?.email && profileChangePath) {
+        try { await notifySecurity(env, [eventSession.user.email, ADMIN_SECURITY_EMAIL], "RouterGuard profile updated", "Account profile updated", "The display name or profile details for " + eventSession.user.email + " were updated. " + securityContext); }
+        catch (error) { console.error("Profile-change notification delivery failed.", error instanceof Error ? error.message : "unknown error"); }
+      }
       if (response.ok && beforeSession?.user?.email && securityPath) {
         try {
           const afterSession = await auth.api.getSession({ headers: request.headers });
