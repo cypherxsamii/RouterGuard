@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {Check,History,LockKeyhole,RotateCcw,Save,ShieldCheck} from 'lucide-react';
 type Defaults={readOnly:boolean;confirmChanges:boolean;notifyNewDevice:boolean;guestAccess:boolean;quotaAction:'suspend'|'notify';defaultQuota:string;defaultExpiry:string};
 const initial:Defaults={readOnly:true,confirmChanges:true,notifyNewDevice:true,guestAccess:false,quotaAction:'suspend',defaultQuota:'5 GB',defaultExpiry:'30 days'};
-const API_BASE=(import.meta.env.VITE_API_BASE_URL||'').replace(/\\/$/,'');
+const API_BASE=(import.meta.env.VITE_API_BASE_URL||'').replace(/\/$/,'');
 function readStored(key:string):Partial<Defaults>|null{try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null}catch{return null}}
 async function currentNetworkStorageKey():Promise<string>{
  if(!API_BASE)throw new Error('The API base URL is not configured.');
