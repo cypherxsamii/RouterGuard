@@ -13,7 +13,7 @@ The Cloudflare Worker provides the secure account API used by the RouterGuard we
 
 ## Data storage
 
-RouterGuard uses its existing Cloudflare D1 database for account credentials, password hashes, verified-email state, sessions, MFA data, activation-key hashes and entitlement records. It does not store router administrator passwords, packet captures, DNS history or traffic payloads.
+RouterGuard uses its existing Cloudflare D1 database for account credentials, password hashes, verified-email state, sessions, MFA data, activation-key hashes and entitlement records. It does not store router login credentials, packet captures, DNS history or traffic payloads.
 
 The account access controls table holds only the current account access state. It is not a login or activity event log. Migration 0003 creates this table in the existing database; no new database or paid storage is required.
 
