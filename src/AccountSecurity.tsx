@@ -1,5 +1,6 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucide-react';
+import ActivationKeyPanel from './ActivationKeyPanel';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
 type Phase='checking'|'signed-out'|'sign-up'|'signed-in'|'challenge'|'enrollment';
@@ -122,6 +123,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   </form>:null}
   {phase==='signed-in'?<div className="account-security-content">
    <div className="account-security-user"><div><b>{user?.email||'Signed-in account'}</b><small>Authenticated RouterGuard account</small></div><button type="button" onClick={signOut} disabled={busy}>Sign out</button></div>
+   <ActivationKeyPanel/>
    <div className="account-factor-row"><div className="account-factor-icon"><Smartphone size={19}/></div><div className="account-factor-copy"><b>Google Authenticator / TOTP</b><small>{enabled?'Enabled · Required at password sign-in':'Optional · Password sign-in works without an authenticator'}</small></div><span className={enabled?'account-factor-on':'account-factor-off'}>{enabled?'ON':'OFF'}</span></div>
    {!enabled?<form className="account-security-form" onSubmit={beginEnrollment}><label>Confirm your password to enable authenticator<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label><button className="account-security-primary" disabled={busy}>{busy?'Preparing setup…':'Set up authenticator'}</button></form>:
    <form className="account-security-form" onSubmit={disableAuthenticator}><label>Confirm your password to disable authenticator<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label><button className="account-security-danger" disabled={busy}>{busy?'Updating…':'Disable authenticator'}</button></form>}

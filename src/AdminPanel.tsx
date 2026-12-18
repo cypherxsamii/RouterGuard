@@ -1,14 +1,34 @@
-import {Clock3,KeyRound,LockKeyhole,ShieldCheck} from 'lucide-react';
-const plannedFields=['Plan: Basic / Advanced / Pro','Validity: hours, days, months or custom end date','Activation limit: single-use or a defined number of accounts','Status: active, expired, deactivated or revoked'];
+import {useEffect,useState} from 'react';
+import {Clock3,KeyRound,LockKeyhole,ShieldCheck,Copy,RefreshCw,Ban} from 'lucide-react';
+
+const API_BASE=(import.meta.env.VITE_API_BASE_URL||'').replace(/\/$/,'');
+type KeyRow={id:string;plan:string;status:string;expiresAt:string;maxActivations:number;activationCount:number;createdAt:string;revokedAt?:string|null;revokeReason?:string|null};
+async function request(path:string,body?:Record<string,unknown>){
+ const response=await fetch(API_BASE+path,{method:body?'POST':'GET',credentials:'include',headers:body?{'content-type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
+ const data=await response.json().catch(()=>({error:'Unexpected server response'}));
+ if(!response.ok)throw new Error(data.error||data.message||'Request failed');
+ return data;
+}
 export default function AdminPanel(){
+ const [plan,setPlan]=useState('advanced');const [days,setDays]=useState('30');const [maxUses,setMaxUses]=useState('1');
+ const [keys,setKeys]=useState<KeyRow[]>([]);const [issued,setIssued]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
+ async function load(){try{const data=await request('/api/admin/activation-keys');setKeys(Array.isArray(data.keys)?data.keys:[]);setError('');}catch(e){setError(e instanceof Error?e.message:'Could not load keys.');}}
+ useEffect(()=>{void load();},[]);
+ async function create(){setBusy(true);setError('');setNotice('');setIssued('');try{const data=await request('/api/admin/activation-keys',{plan,days:Number(days),maxActivations:Number(maxUses)});setIssued(String(data.key));setNotice('Key created. Copy it now; the server stores only its hash.');await load();}catch(e){setError(e instanceof Error?e.message:'Key creation failed.');}finally{setBusy(false);}}
+ async function revoke(id:string){const reason=window.prompt('Reason for revoking this key (required):');if(!reason?.trim())return;setBusy(true);setError('');try{await request('/api/admin/activation-keys/'+id+'/revoke',{reason:reason.trim()});setNotice('Activation key revoked.');await load();}catch(e){setError(e instanceof Error?e.message:'Revocation failed.');}finally{setBusy(false);}}
+ async function copy(){try{await navigator.clipboard.writeText(issued);setNotice('Key copied. Store it securely; it will not be shown again.');}catch{setError('Clipboard blocked. Select and copy the key manually.');}}
  return <section className="admin-console">
-  <div className="defaults-heading"><div><span className="eyebrow">OWNER ADMINISTRATION</span><h2>Activation key management</h2><p>Issue time-limited plan access and revoke it when required.</p></div><span className="admin-preview"><LockKeyhole size={14}/> Backend required</span></div>
-  <div className="defaults-warning"><ShieldCheck size={16}/><span>This is an admin-console preview only. No activation keys can be generated, activated or revoked until secure admin login, server-side authorization and database storage are connected. Do not use browser-generated keys for subscriptions.</span></div>
+  <div className="defaults-heading"><div><span className="eyebrow">OWNER ADMINISTRATION</span><h2>Activation key management</h2><p>Create limited-use plan keys, review usage and revoke access.</p></div><span className="admin-preview"><ShieldCheck size={14}/> Server managed</span></div>
+  <div className="defaults-warning"><ShieldCheck size={16}/><span>Only an authenticated admin with verified authenticator MFA can manage keys. Raw keys are shown once; the database stores SHA-256 hashes only.</span></div>
   <div className="defaults-group"><h3><KeyRound size={15}/> Create an activation key</h3>
-   <div className="admin-fields"><label>Plan<select disabled defaultValue="Advanced"><option>Basic</option><option>Advanced</option><option>Pro</option></select></label><label>Validity<select disabled defaultValue="30 days"><option>24 hours</option><option>7 days</option><option>30 days</option><option>90 days</option><option>Custom expiry</option></select></label><label>Allowed activations<select disabled defaultValue="1 account"><option>1 account</option><option>5 accounts</option><option>10 accounts</option></select></label></div>
-   <button className="save-defaults" disabled><KeyRound size={15}/> Generate secure key (backend pending)</button>
+   <div className="admin-fields"><label>Plan<select value={plan} onChange={e=>setPlan(e.target.value)}><option value="advanced">Advanced</option><option value="pro">Pro</option></select></label><label>Validity (days)<input type="number" min="1" max="3650" value={days} onChange={e=>setDays(e.target.value)}/></label><label>Allowed activations<input type="number" min="1" max="1000" value={maxUses} onChange={e=>setMaxUses(e.target.value)}/></label></div>
+   <button className="save-defaults" disabled={busy||!API_BASE} onClick={create}><KeyRound size={15}/>{busy?'Working…':'Generate secure key'}</button>
+   {issued&&<div className="activation-issued"><b>Copy this key now — it will not be shown again</b><code>{issued}</code><button className="save-defaults" onClick={copy}><Copy size={14}/> Copy key</button></div>}
   </div>
-  <div className="defaults-group"><div className="admin-list-heading"><h3>Issued activation keys</h3><span>0 keys issued</span></div><div className="admin-empty"><KeyRound size={22}/><b>No activation keys yet</b><p>After backend integration, generated keys will appear here with plan, activation date, expiry, usage count and status.</p></div></div>
-  <div className="defaults-group"><h3><Clock3 size={15}/> Key lifecycle and audit requirements</h3><ul className="admin-requirements">{plannedFields.map(x=><li key={x}>{x}</li>)}<li>Admin-only activate, deactivate and revoke actions with reason and audit timestamp</li><li>Expired or revoked keys must fail server-side checks immediately</li><li>Store only a cryptographic hash of each key; show the raw key once at creation</li><li>Bind entitlements to the account and re-check expiry on every privileged API request</li></ul></div>
- </section>
+  <div className="defaults-group"><div className="admin-list-heading"><h3>Issued activation keys</h3><button className="admin-refresh" onClick={()=>void load()} disabled={busy}><RefreshCw size={13}/> Refresh</button></div>
+   {keys.length===0?<div className="admin-empty"><KeyRound size={22}/><b>No activation keys yet</b><p>New keys will appear here with usage and expiry details.</p></div>:<div className="activation-key-list">{keys.map(key=><article className="activation-key-row" key={key.id}><div><b>{key.plan.toUpperCase()} · {key.status.toUpperCase()}</b><small>Uses: {key.activationCount}/{key.maxActivations} · Expires: {new Date(key.expiresAt).toLocaleString()}</small><small>Created: {new Date(key.createdAt).toLocaleString()}</small>{key.revokeReason&&<small>Reason: {key.revokeReason}</small>}</div>{key.status==='active'&&new Date(key.expiresAt)>new Date()&&<button className="admin-revoke" disabled={busy} onClick={()=>void revoke(key.id)}><Ban size={13}/> Revoke</button>}</article>)}</div>}
+  </div>
+  {error&&<p className="admin-action-error" role="alert">{error}</p>}{notice&&<p className="admin-action-notice" role="status">{notice}</p>}
+  <div className="defaults-group"><h3><Clock3 size={15}/> Key safeguards</h3><ul className="admin-requirements"><li>Keys expire automatically and have a fixed activation limit.</li><li>Only verified accounts can redeem a key; each account can redeem a given key once.</li><li>Revoked keys immediately stop granting entitlements.</li><li>Creation, redemption and revocation events are written to the audit table.</li></ul></div>
+ </section>;
 }

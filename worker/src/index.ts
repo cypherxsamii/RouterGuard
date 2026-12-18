@@ -184,6 +184,106 @@ export default {
       });
     }
 
+
+    // All privileged key-management routes require a verified admin session and TOTP.
+    const adminKeyRoute = url.pathname.startsWith("/api/admin/activation-keys");
+    const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/account/entitlement";
+    if (adminKeyRoute || userKeyRoute) {
+      const session = await auth.api.getSession({ headers: request.headers });
+      if (!session) return json({ error: "Authentication required" }, 401, origin ?? undefined);
+      const account = session.user as typeof session.user & { role?: string; twoFactorEnabled?: boolean };
+      if (adminKeyRoute && (account.role !== "admin" || !account.twoFactorEnabled)) {
+        return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
+      }
+      if (userKeyRoute && !account.emailVerified) {
+        return json({ error: "Verify your email before using activation keys" }, 403, origin ?? undefined);
+      }
+      const now = new Date().toISOString();
+
+      if (url.pathname === "/api/admin/activation-keys" && request.method === "GET") {
+        const rows = await env.DB.prepare(
+          "SELECT id, plan, status, expires_at AS expiresAt, max_activations AS maxActivations, activation_count AS activationCount, created_at AS createdAt, revoked_at AS revokedAt, revoke_reason AS revokeReason FROM activation_keys ORDER BY created_at DESC LIMIT 100"
+        ).all();
+        return json({ keys: rows.results ?? [] }, 200, origin ?? undefined);
+      }
+
+      if (url.pathname === "/api/admin/activation-keys" && request.method === "POST") {
+        let body: { plan?: unknown; days?: unknown; maxActivations?: unknown };
+        try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+        const plan = body.plan;
+        const days = Number(body.days);
+        const maxActivations = Number(body.maxActivations);
+        if (!["advanced", "pro"].includes(String(plan)) || !Number.isInteger(days) || days < 1 || days > 3650 ||
+            !Number.isInteger(maxActivations) || maxActivations < 1 || maxActivations > 1000) {
+          return json({ error: "Choose Advanced or Pro, 1–3650 days, and 1–1000 activations." }, 400, origin ?? undefined);
+        }
+        const random = new Uint8Array(24);
+        crypto.getRandomValues(random);
+        const rawKey = "RG-" + Array.from(random, byte => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawKey));
+        const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        const id = crypto.randomUUID();
+        const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+        await env.DB.batch([
+          env.DB.prepare("INSERT INTO activation_keys (id,key_hash,plan,status,expires_at,max_activations,created_by) VALUES (?,?,?,'active',?,?,?)")
+            .bind(id,keyHash,plan,expiresAt,maxActivations,session.user.id),
+          env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,metadata_json) VALUES (?,?, 'activation_key.created', ?, ?)")
+            .bind(crypto.randomUUID(),session.user.id,id,JSON.stringify({ plan, days, maxActivations, expiresAt }))
+        ]);
+        return json({ key: rawKey, id, plan, expiresAt, maxActivations, warning: "Copy this key now. It cannot be displayed again." }, 201, origin ?? undefined);
+      }
+
+      const revokeMatch = url.pathname.match(/^\/api\/admin\/activation-keys\/([a-f0-9-]+)\/revoke$/i);
+      if (revokeMatch && request.method === "POST") {
+        let body: { reason?: unknown } = {};
+        try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+        const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 240) : "";
+        if (!reason) return json({ error: "A short revocation reason is required." }, 400, origin ?? undefined);
+        const keyId = revokeMatch[1];
+        const changed = await env.DB.prepare("UPDATE activation_keys SET status='revoked', revoked_at=?, revoke_reason=? WHERE id=? AND status IN ('active','deactivated')")
+          .bind(now,reason,keyId).run();
+        if (!changed.meta.changes) return json({ error: "Key not found or already revoked." }, 404, origin ?? undefined);
+        await env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,reason) VALUES (?,?, 'activation_key.revoked', ?, ?)")
+          .bind(crypto.randomUUID(),session.user.id,keyId,reason).run();
+        return json({ status: "revoked" }, 200, origin ?? undefined);
+      }
+
+      if (url.pathname === "/api/activation-keys/redeem" && request.method === "POST") {
+        let body: { key?: unknown };
+        try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+        const rawKey = typeof body.key === "string" ? body.key.trim().toUpperCase() : "";
+        if (!/^RG-[A-F0-9]{48}$/.test(rawKey)) return json({ error: "Invalid activation key." }, 400, origin ?? undefined);
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawKey));
+        const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        const key = await env.DB.prepare("SELECT id, plan, expires_at AS expiresAt FROM activation_keys WHERE key_hash=? AND status='active' AND expires_at>? AND activation_count<max_activations")
+          .bind(keyHash,now).first<{id:string;plan:string;expiresAt:string}>();
+        if (!key) return json({ error: "Key is invalid, expired, revoked or fully used." }, 400, origin ?? undefined);
+        const existing = await env.DB.prepare("SELECT id FROM activation_key_activations WHERE key_id=? AND account_id=? AND deactivated_at IS NULL")
+          .bind(key.id,session.user.id).first();
+        if (existing) return json({ error: "This account has already used this key." }, 409, origin ?? undefined);
+        const reservation = await env.DB.prepare("UPDATE activation_keys SET activation_count=activation_count+1 WHERE id=? AND status='active' AND expires_at>? AND activation_count<max_activations")
+          .bind(key.id,now).run();
+        if (!reservation.meta.changes) return json({ error: "Key is no longer available." }, 409, origin ?? undefined);
+        try {
+          await env.DB.prepare("INSERT INTO activation_key_activations (id,key_id,account_id) VALUES (?,?,?)")
+            .bind(crypto.randomUUID(),key.id,session.user.id).run();
+        } catch {
+          await env.DB.prepare("UPDATE activation_keys SET activation_count=MAX(0,activation_count-1) WHERE id=?").bind(key.id).run();
+          return json({ error: "This key could not be activated for this account." }, 409, origin ?? undefined);
+        }
+        await env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,metadata_json) VALUES (?,?, 'activation_key.redeemed', ?, ?)")
+          .bind(crypto.randomUUID(),session.user.id,key.id,JSON.stringify({ plan:key.plan })).run();
+        return json({ status:"activated",plan:key.plan,expiresAt:key.expiresAt },201,origin ?? undefined);
+      }
+
+      if (url.pathname === "/api/account/entitlement" && request.method === "GET") {
+        const entitlement = await env.DB.prepare(
+          "SELECT k.plan, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
+        ).bind(session.user.id,now).first<{plan:string;expiresAt:string}>();
+        return json({ plan: entitlement?.plan ?? "basic", expiresAt: entitlement?.expiresAt ?? null },200,origin ?? undefined);
+      }
+    }
+
     if (url.pathname === "/api/admin/status" && request.method === "GET") {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) return json({ error: "Authentication required" }, 401, origin ?? undefined);
