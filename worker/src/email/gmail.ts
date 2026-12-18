@@ -63,6 +63,9 @@ async function readImageLimited(response: Response): Promise<Uint8Array> {
 }
 
 async function getAccessToken(env: GmailEnv): Promise<string> {
+  if (!env.GOOGLE_CLIENT_ID?.trim() || !env.GOOGLE_CLIENT_SECRET?.trim() || !env.GOOGLE_REFRESH_TOKEN?.trim()) {
+    throw new Error("RouterGuard Gmail delivery is not configured. Add the required Google OAuth Worker secrets.");
+  }
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -88,6 +91,9 @@ async function buildMime(
   html: string,
   text: string
 ): Promise<string> {
+  if (!env.ROUTERGUARD_FROM_EMAIL?.trim() || !env.ROUTERGUARD_LOGO_URL?.trim()) {
+    throw new Error("RouterGuard email sender settings are incomplete. Configure the sender address and official logo URL.");
+  }
   const boundary = `rg_${crypto.randomUUID().replace(/-/g, "")}`;
   const relatedBoundary = `rg_related_${crypto.randomUUID().replace(/-/g, "")}`;
   const logoUrl = new URL(env.ROUTERGUARD_LOGO_URL);
