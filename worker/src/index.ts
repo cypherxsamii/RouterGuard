@@ -350,7 +350,7 @@ export default {
       const now = new Date().toISOString();
       if (url.pathname === "/api/admin/users" && request.method === "GET") {
         const rows = await env.DB.prepare(
-          "SELECT u.id, u.name, u.email, u.email_verified AS emailVerified, u.created_at AS createdAt, COALESCE(c.status,'active') AS status, c.reason AS reason FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin' ORDER BY u.created_at DESC LIMIT 200"
+          "SELECT u.id, u.name, u.email, u.emailVerified AS emailVerified, u.createdAt AS createdAt, COALESCE(c.status,'active') AS status, c.reason AS reason FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin' ORDER BY u.createdAt DESC LIMIT 200"
         ).all();
         return json({ users: rows.results ?? [] }, 200, origin ?? undefined);
       }
