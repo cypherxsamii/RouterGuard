@@ -31,3 +31,26 @@ RouterGuard follows an owner-approved release gate. A feature is not published t
 - The current Update Center checks published GitHub releases; it is not yet an in-app beta-channel switcher or rollback manager.
 - The Windows local-agent auto-updater is not implemented. Do not auto-update the agent until signed artifacts, signature verification, rollback and a secure installer exist.
 - Cloudflare PR previews must be enabled for both Pages projects. Preview URLs may be access-controlled by Cloudflare settings.
+
+
+## Account, administrator and email live-verification gate
+
+Automated builds and preview deployments do not prove that the deployed Worker, D1 schema, cross-origin cookies, Gmail OAuth credentials or inbox delivery work. Run this checklist against a dedicated non-production Worker/D1 database and test inbox before inviting real users. Do not point preview builds at production account data.
+
+- [ ] `GET /health` returns HTTP 200.
+- [ ] `GET /ready` returns HTTP 200 and reports database schema, authentication configuration and email configuration present. This is a configuration-presence check only; it does not validate Google OAuth credentials or prove inbox delivery.
+- [ ] Confirm the deployed Worker has the intended exact user/admin Pages origins and public user signup setting.
+- [ ] Register a new ordinary user; receive the six-digit OTP in the intended inbox, check HTML branding and plain-text fallback, and verify the code.
+- [ ] Verify expired, incorrect and already-used OTP behavior; verify resend rotates the code and respects attempt/rate limits.
+- [ ] Complete first-password setup; confirm weak/mismatched passwords are rejected and a successful account lands at `/app` with a valid session.
+- [ ] Sign out; sign in again with email/password; verify invalid credentials, session persistence, refresh and sign-out behavior.
+- [ ] Enroll an authenticator, confirm it with a live TOTP code, sign out and sign in with TOTP; test a one-time recovery code and ensure it cannot be reused.
+- [ ] Request password reset; receive the email, use the expiring link once, confirm password change and session revocation.
+- [ ] Change profile name/photo and password; verify the corresponding notification email arrives and contains no password, OTP or recovery secret.
+- [ ] Confirm `/signup` is not available on the admin portal and ordinary public signup cannot set the `admin` role.
+- [ ] Promote only the verified owner account through the documented operator-only D1 procedure; sign in on the separate admin host and complete MFA before `/api/admin/status` permits access.
+- [ ] Confirm a normal user and an admin without MFA receive no admin dashboard access; confirm admin sign-out and session expiry return to login.
+- [ ] Verify admin account listing, disable/re-enable and activation-key actions with safe test accounts and confirm their notification emails arrive.
+- [ ] Record the tested commit, Worker version, Pages URLs, test date and pass/fail outcomes. Never record passwords, OTPs, recovery codes or OAuth secrets.
+
+A green checklist must be based on actual browser sessions and received messages, not code inspection alone. Do not deploy secrets, run remote D1 migrations or change production accounts as part of preview testing.
