@@ -3,7 +3,7 @@ import AdminPanel from './AdminPanel';
 import {Eye,EyeOff,Sun,Moon} from 'lucide-react';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
-type Phase='checking'|'login'|'mfa'|'denied'|'dashboard';
+type Phase='checking'|'login'|'mfa'|'dashboard';
 
 async function api(path:string,body?:Record<string,unknown>) {
   const response=await fetch(`${API_BASE}${path}`,{
@@ -16,6 +16,9 @@ async function api(path:string,body?:Record<string,unknown>) {
   if(!response.ok) throw new Error(data.error || data.message || `Request failed (${response.status})`);
   return data;
 }
+function unwrap(value:Record<string,unknown>):Record<string,unknown>{
+  return value.data&&typeof value.data==='object'?value.data as Record<string,unknown>:value;
+}
 
 export default function AdminPortal(){
   const [theme,setTheme]=useState<'dark'|'light'>(()=>localStorage.getItem('routerguard-admin-theme')==='light'?'light':'dark');
@@ -25,6 +28,7 @@ export default function AdminPortal(){
   const [password,setPassword]=useState('');
   const [showPassword,setShowPassword]=useState(false);
   const [code,setCode]=useState('');
+  const [backupMode,setBackupMode]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('Checking secure admin session…');
@@ -38,8 +42,9 @@ export default function AdminPortal(){
   async function signIn(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError('');
     try{
-      const result=await api('/api/auth/sign-in/email',{email,password});
-      if(result.twoFactorRedirect){setPhase('mfa');setNotice('Enter the current code from your authenticator app.');}
+      const result=unwrap(await api('/api/auth/sign-in/email',{email,password}));
+      setPassword('');
+      if(result.twoFactorRedirect){setPhase('mfa');setCode('');setBackupMode(false);setNotice('Enter the current authenticator code. You can also use a one-time recovery code.');}
       else {await checkAdmin();}
     }catch(e){setError(e instanceof Error?e.message:'Sign-in failed.');}
     finally{setBusy(false);}
@@ -47,14 +52,15 @@ export default function AdminPortal(){
   async function verifyMfa(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError('');
     try{
-      await api('/api/auth/two-factor/verify-totp',{code,trustDevice:false});
+      await api(backupMode?'/api/auth/two-factor/verify-backup-code':'/api/auth/two-factor/verify-totp',backupMode?{code}:{code,trustDevice:false});
+      setCode('');setBackupMode(false);
       await checkAdmin();
     }catch(e){setError(e instanceof Error?e.message:'MFA verification failed.');}
     finally{setBusy(false);}
   }
   async function signOut(){
     try{await api('/api/auth/sign-out',{});}catch{/* session may already be expired */}
-    setPhase('login');setPassword('');setCode('');setNotice('You have been signed out.');
+    setPhase('login');setPassword('');setCode('');setBackupMode(false);setError('');setNotice('You have been signed out.');
   }
 
   if(phase==='dashboard') return <div className={"admin-portal-shell "+(theme==='light'?"light":"dark")}>
@@ -69,7 +75,7 @@ export default function AdminPortal(){
       <h1>{phase==='mfa'?'Verify your identity':'Admin sign in'}</h1>
       <p>Admin access requires an authorized account and authenticator-based multi-factor verification.</p>
       {phase==='checking'?<div className="admin-checking">{notice}</div>:phase==='mfa'?
-        <form onSubmit={verifyMfa} className="portal-form"><label>Authenticator code<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" required minLength={6} maxLength={6}/></label><button className="portal-primary" disabled={busy||code.length!==6}>{busy?'Verifying…':'Verify and continue'}</button><button type="button" className="portal-text-button" onClick={()=>{setPhase('login');setCode('');setError('');}}>Back to sign in</button></form>:
+        <form onSubmit={verifyMfa} className="portal-form"><label>{backupMode?'One-time recovery code':'Authenticator code'}<input value={code} onChange={e=>setCode(backupMode?e.target.value.slice(0,32):e.target.value.replace(/\\D/g,'').slice(0,6))} inputMode={backupMode?'text':'numeric'} autoComplete="one-time-code" placeholder={backupMode?'Enter recovery code':'6-digit code'} required minLength={backupMode?8:6} maxLength={backupMode?32:6}/></label><button className="portal-primary" disabled={busy||(backupMode?code.length<8:code.length!==6)}>{busy?'Verifying…':'Verify and continue'}</button><button type="button" className="portal-text-button" onClick={()=>{setBackupMode(v=>!v);setCode('');setError('');}}>{backupMode?'Use authenticator code':'Use a recovery code instead'}</button><button type="button" className="portal-text-button" onClick={()=>{setPhase('login');setCode('');setBackupMode(false);setError('');}}>Back to sign in</button></form>:
         <form onSubmit={signIn} className="portal-form"><label>Admin email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label><label>Password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label><button className="portal-primary" disabled={busy}>{busy?'Signing in…':'Continue securely'}</button></form>}
       {error&&<div className="portal-error" role="alert">{error}</div>}
       {notice&&phase!=='checking'&&<div className="portal-notice">{notice}</div>}
