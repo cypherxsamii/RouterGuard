@@ -191,6 +191,12 @@ export default {
     if (url.pathname === "/api/account/set-password" && request.method === "POST") {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session || !session.user.emailVerified) return json({ error: "Verified account session required" }, 401, origin ?? undefined);
+      try {
+        const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
+        if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
+      } catch (error) {
+        console.error("Account access status check unavailable. Apply the latest D1 migrations.", error instanceof Error ? error.message : "unknown error");
+      }
       let body: { newPassword?: unknown };
       try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
       const password = typeof body.newPassword === "string" ? body.newPassword : "";
@@ -367,7 +373,15 @@ export default {
         }
         await env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,reason) VALUES (?,?,?,?,?)")
           .bind(crypto.randomUUID(),session.user.id,"account."+action,userId,reason || null).run();
-        await recordSecurityEvent(env,{accountId:userId,email:target.email,eventType:"account."+action,ipAddress:request.headers.get("cf-connecting-ip"),location:(request as Request & {cf?:{city?:string;region?:string;country?:string}}).cf ? [((request as Request & {cf?:{city?:string;region?:string;country?:string}}).cf?.city),((request as Request & {cf?:{city?:string;region?:string;country?:string}}).cf?.region),((request as Request & {cf?:{city?:string;region?:string;country?:string}}).cf?.country)].filter(Boolean).join(", ") : request.headers.get("cf-ipcountry"),userAgent:request.headers.get("user-agent")});
+        const controlCf = (request as Request & {cf?:{city?:string;region?:string;country?:string}}).cf;
+        const controlLocation = [controlCf?.city,controlCf?.region,controlCf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
+        const controlIp = request.headers.get("cf-connecting-ip") || "Unavailable";
+        const controlAgent = request.headers.get("user-agent") || "Unavailable";
+        await recordSecurityEvent(env,{accountId:userId,email:target.email,eventType:"account."+action,ipAddress:controlIp,location:controlLocation,userAgent:controlAgent});
+        if (target.email) {
+          await notifySecurity(env,[target.email,ADMIN_SECURITY_EMAIL],"RouterGuard account access "+action,"Account access "+action,
+            "An administrator "+action+" access for RouterGuard account "+target.email+". Reason: "+(reason||"No reason supplied.")+". Approximate location: "+controlLocation+". Public IP: "+controlIp+". Device/browser: "+controlAgent+".");
+        }
         return json({ status: action === "disable" ? "disabled" : "active" },200,origin ?? undefined);
       }
       if (url.pathname === "/api/admin/security-events" && request.method === "GET") {
@@ -378,6 +392,14 @@ export default {
       }
       if (userKeyRoute && !account.emailVerified) {
         return json({ error: "Verify your email before using activation keys" }, 403, origin ?? undefined);
+      }
+      if (userKeyRoute) {
+        try {
+          const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
+          if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
+        } catch (error) {
+          console.error("Account access status check unavailable. Apply the latest D1 migrations.", error instanceof Error ? error.message : "unknown error");
+        }
       }
       if (url.pathname === "/api/admin/activation-keys" && request.method === "GET") {
         const rows = await env.DB.prepare(
