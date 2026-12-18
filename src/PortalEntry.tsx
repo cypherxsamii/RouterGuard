@@ -91,8 +91,8 @@ function AuthenticatedWorkspace({navigate}:{navigate:(path:string)=>void}){
   return()=>{active=false;};
  },[]);
  if(status==='checking')return <main className="auth-shell"><section className="auth-form-panel"><p>Checking your RouterGuard account session…</p></section></main>;
- if(status==='signed-out'){navigate('/login');return null;}
- if(status==='unavailable')return <main className="auth-shell"><section className="auth-form-panel"><h2>Workspace unavailable</h2><p>We could not verify your account session. Please check the account service and try signing in again.</p><button className="auth-nav-login" onClick={()=>navigate('/login')}>Back to login</button></section></main>;
+ if(status==='signed-out'){return <main className="auth-shell"><section className="auth-form-panel"><p>Your session is not active.</p><button className="auth-home-link" onClick={()=>navigate('/login')}>Sign in to continue</button></section></main>;}
+ if(status==='unavailable')return <main className="auth-shell"><section className="auth-form-panel"><h2>Workspace unavailable</h2><p>We could not verify your account session. Please check the account service and try signing in again.</p><button className="auth-home-link" onClick={()=>navigate('/login')}>Back to login</button></section></main>;
  return <App onSessionExpired={()=>navigate('/login')}/>;
 }
 
