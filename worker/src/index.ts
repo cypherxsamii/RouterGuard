@@ -182,10 +182,47 @@ export default {
     if (url.pathname.startsWith("/api/auth/")) {
       const securityPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/disable";
       const passwordChangePath = url.pathname === "/api/auth/change-password";
+      const loginPath = url.pathname === "/api/auth/sign-in/email";
+      const mfaVerifyPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/verify-backup-code";
+      let isMfaChallenge = false;
+      let loginAccountEmail = "";
+      if (loginPath && request.method === "POST") {
+        try { const body = await request.clone().json() as { email?: unknown }; loginAccountEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""; } catch { /* Invalid payload is handled by Better Auth. */ }
+      }
+      if (mfaVerifyPath && request.method === "POST") {
+        try { const body = await request.clone().json() as { trustDevice?: unknown }; isMfaChallenge = url.pathname.endsWith("verify-backup-code") || body.trustDevice === false; } catch { /* Invalid payload is handled by Better Auth. */ }
+      }
+      const requestCf = (request as Request & { cf?: { city?: string; region?: string; country?: string; timezone?: string } }).cf;
+      const publicIp = request.headers.get("cf-connecting-ip") || "Unavailable";
+      const approximateLocation = [requestCf?.city, requestCf?.region, requestCf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
+      const userAgent = request.headers.get("user-agent") || "Unavailable";
+      const signInContext = "Approximate location: " + approximateLocation + ". Public IP: " + publicIp + ". Device/browser: " + userAgent + ". Time: " + new Date().toISOString() + ". Location is inferred from network IP and may be inaccurate, especially with VPNs or mobile networks.";
+
       const passwordChangeSession = passwordChangePath ? await auth.api.getSession({ headers: request.headers }) : null;
       const beforeSession = securityPath ? await auth.api.getSession({ headers: request.headers }) : null;
       const beforeEnabled = Boolean(beforeSession?.user && (beforeSession.user as typeof beforeSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
       const response = await auth.handler(request);
+      if (response.ok && loginPath && loginAccountEmail) {
+        try {
+          const authResult = await response.clone().json().catch(() => ({})) as { twoFactorRedirect?: boolean };
+          const detail = signInContext + (authResult.twoFactorRedirect ? " Additional authenticator verification was requested; this alert records the accepted password step, not proof that the MFA challenge was completed." : "");
+          await notifySecurity(env, [loginAccountEmail], "RouterGuard sign-in activity", authResult.twoFactorRedirect ? "Sign-in verification started" : "New sign-in to your RouterGuard account", detail);
+        } catch (error) {
+          console.error("Sign-in security notification delivery failed.", error instanceof Error ? error.message : "unknown error");
+        }
+      }
+      if (response.ok && mfaVerifyPath && isMfaChallenge) {
+        try {
+          const signedIn = await auth.api.getSession({ headers: request.headers });
+          if (signedIn?.user?.email) {
+            const account = signedIn.user as typeof signedIn.user & { role?: string };
+            const recipients = account.role === "admin" ? [signedIn.user.email, ADMIN_SECURITY_EMAIL] : [signedIn.user.email];
+            await notifySecurity(env, recipients, "RouterGuard MFA sign-in completed", "Authenticator verification completed", signInContext);
+          }
+        } catch (error) {
+          console.error("MFA sign-in notification delivery failed.", error instanceof Error ? error.message : "unknown error");
+        }
+      }
       if (response.ok && beforeSession?.user?.email && securityPath) {
         try {
           const afterSession = await auth.api.getSession({ headers: request.headers });
