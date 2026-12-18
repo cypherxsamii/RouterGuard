@@ -18,7 +18,7 @@ FROM sqlite_master
 WHERE type = 'table'
   AND name IN ('user', 'session', 'account', 'verification', 'twoFactor',
                'activation_keys', 'activation_key_activations',
-               'admin_audit_events', 'account_access_controls', 'activation_keys')
+               'admin_audit_events', 'account_access_controls')
 UNION ALL
 SELECT 'column:user.' || name FROM pragma_table_info('user')
 WHERE name IN ('role', 'twoFactorEnabled')
