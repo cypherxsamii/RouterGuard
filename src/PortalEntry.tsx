@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {ArrowRight,ShieldCheck,LockKeyhole,Globe2} from 'lucide-react';
 import App from './App';
 import AdminPortal from './AdminPortal';
 import AccountSecurity from './AccountSecurity';
@@ -8,17 +9,25 @@ function Brand(){return <div className="portal-brand"><img src="/routerguard-log
 
 function UserPortalWelcome({navigate}:{navigate:(path:string)=>void}){
  const [mode,setMode]=useState<PortalMode>('welcome');
- if(mode==='guest')return <><div className="guest-ribbon"><span>GUEST MODE</span><span>Local workspace · No account required</span><button onClick={()=>setMode('welcome')}>Exit guest mode</button></div><App/></>;
- return <div className="portal-screen"><div className="portal-card">
-  <Brand/><div className="portal-eyebrow">PRIVATE NETWORK WORKSPACE</div>
-  <h1>Your network.<br/><span>Your visibility.</span></h1>
-  <p>Explore RouterGuard in guest mode without creating an account. Guest mode does not create an account or sync account data. A few preferences may remain in this browser's local storage.</p>
-  <button className="portal-primary" onClick={()=>setMode('guest')}>Continue as guest <span>→</span></button>
-  <div className="portal-account"><strong>RouterGuard accounts</strong><p>Sign in to an existing account or create a new account. Email verification is required.</p>
-   <div className="portal-auth-links"><a href="/login" onClick={e=>{e.preventDefault();navigate('/login')}}>Sign in</a><a href="/signup" onClick={e=>{e.preventDefault();navigate('/signup')}}>Create account</a></div>
-  </div>
-  <div className="portal-foot"><span><i/> Privacy-first by design</span><span>Basic · Free</span></div>
- </div></div>;
+ if(mode==='guest')return <><div className="guest-ribbon"><span>GUEST WORKSPACE</span><span>Local session · No account required</span><button onClick={()=>setMode('welcome')}>Exit guest mode</button></div><App/></>;
+ return <main className="welcome-shell">
+  <div className="welcome-grid" aria-hidden="true"/>
+  <header className="welcome-header"><Brand/><span className="welcome-status"><i/> PRIVATE BY DESIGN</span></header>
+  <section className="welcome-hero">
+   <div className="welcome-copy">
+    <div className="welcome-kicker"><span/> NETWORK VISIBILITY. BUILT AROUND YOU.</div>
+    <h1>See your network.<br/><em>Secure your space.</em></h1>
+    <p>Understand what is connected, monitor supported network signals, and manage your security from one clear workspace.</p>
+    <div className="welcome-actions">
+     <button className="welcome-primary" onClick={()=>navigate('/login')}>Login <ArrowRight size={17}/></button>
+     <button className="welcome-secondary" onClick={()=>navigate('/signup')}>Create account</button>
+    </div>
+    <button className="welcome-guest" onClick={()=>setMode('guest')}>Explore in guest mode <ArrowRight size={14}/></button>
+   </div>
+   <div className="welcome-visual" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="welcome-core"><img src="/routerguard-logo.webp" alt=""/><span>ROUTERGUARD</span><small>NETWORK SECURITY</small></div><div className="visual-chip chip-top"><ShieldCheck size={17}/><span>Privacy-first</span></div><div className="visual-chip chip-bottom"><LockKeyhole size={16}/><span>Secure workspace</span></div><div className="visual-node node-one"/><div className="visual-node node-two"/><div className="visual-node node-three"/></div>
+  </section>
+  <footer className="welcome-footer"><span><ShieldCheck size={14}/> Read-only by default</span><span><Globe2 size={14}/> Local-first privacy</span><span>RouterGuard · Network clarity, without compromise</span></footer>
+ </main>;
 }
 
 export default function PortalEntry(){
@@ -27,18 +36,12 @@ export default function PortalEntry(){
  const isAdminPortal=buildPortal==='admin'||host==='router-guard-admin.pages.dev'||host.endsWith('.router-guard-admin.pages.dev');
  const [path,setPath]=useState(()=>typeof window!=='undefined'?window.location.pathname.toLowerCase():'/');
 
- useEffect(()=>{
-  const onPopState=()=>setPath(window.location.pathname.toLowerCase());
-  window.addEventListener('popstate',onPopState);
-  return ()=>window.removeEventListener('popstate',onPopState);
- },[]);
- function navigate(nextPath:string){
-  const normalized=nextPath==='/'?'/':nextPath.toLowerCase();
-  if(window.location.pathname!==normalized)window.history.pushState({},'',normalized);
-  setPath(normalized);
-  window.scrollTo({top:0,behavior:'auto'});
- }
+ useEffect(()=>{const onPopState=()=>setPath(window.location.pathname.toLowerCase());window.addEventListener('popstate',onPopState);return ()=>window.removeEventListener('popstate',onPopState);},[]);
+ function navigate(nextPath:string){const normalized=nextPath==='/'?'/':nextPath.toLowerCase();if(window.location.pathname!==normalized)window.history.pushState({},'',normalized);setPath(normalized);window.scrollTo({top:0,behavior:'smooth'});}
  if(isAdminPortal)return <AdminPortal/>;
- if(path==='/login'||path==='/signup')return <div className="portal-screen"><div className="portal-card"><Brand/><div className="portal-eyebrow">SECURE ACCOUNT ACCESS</div><AccountSecurity key={path} routeMode={path==='/signup'?'signup':'login'} onNavigate={navigate}/><div className="portal-foot"><a href="/" onClick={e=>{e.preventDefault();navigate('/')}}>Back to home</a><span>Privacy-first by design</span></div></div></div>;
+ if(path==='/login'||path==='/signup'){
+  const signup=path==='/signup';
+  return <main className="auth-shell"><div className="auth-backdrop"/><section className="auth-layout"><div className="auth-aside"><Brand/><div><span className="welcome-kicker">ROUTERGUARD ACCOUNT</span><h1>{signup?'Create your secure workspace.':'Welcome back to your network.'}</h1><p>{signup?'One account for your RouterGuard workspace. Verify your email to get started.':'Sign in to continue to your RouterGuard workspace.'}</p></div><div className="auth-assurance"><ShieldCheck size={18}/><span>Private by design. Your router credentials stay local.</span></div></div><div className="auth-form-panel"><button className="auth-home-link" onClick={()=>navigate('/')}>← Home</button><div className="auth-form-heading"><span>{signup?'GET STARTED':'ACCOUNT ACCESS'}</span><h2>{signup?'Create account':'Login'}</h2><p>{signup?'Enter your details to begin registration.':'Enter your account details to continue.'}</p></div><AccountSecurity key={path} routeMode={signup?'signup':'login'} onNavigate={navigate}/><div className="auth-switch">{signup?'Already have an account?':'New to RouterGuard?'} <button onClick={()=>navigate(signup?'/login':'/signup')}>{signup?'Login':'Create account'}</button></div></div></section></main>;
+ }
  return <UserPortalWelcome navigate={navigate}/>;
 }
