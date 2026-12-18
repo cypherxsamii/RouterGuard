@@ -1,26 +1,33 @@
-# RouterGuard release and pre-release testing
+# RouterGuard browser preview, owner testing and stable publication
 
-RouterGuard uses a staged release process. A change must not go directly to the public stable branch without review.
+RouterGuard follows an owner-approved release gate. A feature is not published to the public production site until the owner has tested the browser preview and approved publication.
 
-## 1. Development preview
-- Work on a feature branch and open a pull request to `main`.
-- Cloudflare Pages creates branch/PR preview deployments for each connected Pages project when preview deployments are enabled.
-- Test the user portal and admin portal using their own preview URLs. Confirm the preview build corresponds to the exact PR commit.
-- Check login/signup, navigation and browser Back/Forward, responsive layout, theme toggle, and any feature changed by the PR.
-- Do not use real router credentials or production network changes in preview testing.
+## 1. Build a test candidate
+- Develop the feature on a dedicated branch and open a pull request to `main`.
+- CI must pass. Both Cloudflare Pages preview deployments (user and admin) must build successfully for the exact PR commit.
+- Do not merge the PR to `main` yet. Production must remain on the last approved stable build.
 
-## 2. Pre-release candidate
-- After preview checks pass, publish a GitHub Release marked **Pre-release** (for example `v0.2.0-rc.1`) with test notes and known limitations.
-- Share the release candidate with the project owner/testers and collect issues before stable publication.
-- A pre-release is a test candidate, not the production deployment. The public Pages sites continue serving the last successful `main` deployment.
+## 2. Owner tests the feature in a browser
+- Open the Cloudflare Pages preview URL for the user portal and, where relevant, the admin portal.
+- Verify the preview belongs to the exact PR commit. Treat it as a test build, not the live stable site.
+- Test the new feature on desktop and mobile-sized browser windows, both dark and light themes, navigation and browser Back/Forward, and any relevant account flows.
+- Use test accounts and safe test data. Never use real router credentials or make production router changes during preview testing.
+- Report bugs and observations. The developer fixes them on the same branch; each new commit must pass CI and produce fresh successful preview deployments. Repeat browser testing.
 
-## 3. Stable release
-- Fix issues found during candidate testing and repeat preview checks.
-- Merge the approved PR to `main`; Cloudflare Pages deploys the production user and admin sites from their configured production branch.
-- Only after production deployment succeeds, publish the matching GitHub Release without the **Pre-release** flag and provide final release notes.
+## 3. Owner approval is required
+- Do not merge or publish merely because CI passes or a preview deploys.
+- Wait until the owner explicitly confirms that browser testing is successful and approves publication.
+- If the owner finds a bug or does not approve, keep the candidate unpublished and continue fixing/testing.
 
-## Important limitations
-- The web dashboard is delivered by Cloudflare Pages; it updates on successful production deployment from `main`. Users do not install a desktop-style updater.
-- The current Update Center checks published stable GitHub releases; it is not yet an in-app beta channel or a one-click rollback manager.
-- Windows local-agent automatic updates are not implemented. Do not auto-update the agent until signed artifacts, signature verification, rollback and a secure installer are available.
-- Cloudflare PR previews must be enabled for both Pages projects. Preview URLs are for testing and may be access-controlled by Cloudflare settings.
+## 4. Publish the stable build
+- After explicit approval, merge the tested PR into `main`.
+- Cloudflare Pages deploys the production user and admin sites from their configured production branch.
+- Verify both production deployments succeeded before announcing the stable release.
+- Publish the matching GitHub Release and release notes after production deployment is confirmed.
+
+## Important distinctions
+- A Cloudflare PR preview is the browser-test environment. It is separate from the public production deployment.
+- A GitHub Release marked **Pre-release** is only release metadata/download distribution; by itself it does not create a separate hosted web app preview.
+- The current Update Center checks published GitHub releases; it is not yet an in-app beta-channel switcher or rollback manager.
+- The Windows local-agent auto-updater is not implemented. Do not auto-update the agent until signed artifacts, signature verification, rollback and a secure installer exist.
+- Cloudflare PR previews must be enabled for both Pages projects. Preview URLs may be access-controlled by Cloudflare settings.
