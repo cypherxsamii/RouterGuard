@@ -326,3 +326,6 @@
 
 .admin-console .admin-section-note{margin:0 0 13px;color:#91a4bb;font-size:10px;line-height:1.7}
 .admin-portal-shell.light .admin-console .admin-section-note{color:#526b66}
+
+
+.empty-router-data{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;color:#8fa1b8;padding:22px}.empty-router-data b{color:#dce6f2;font-size:13px}.empty-router-data span{max-width:440px;font-size:11px;line-height:1.6}.empty-router-data svg{color:#72dcb4}
