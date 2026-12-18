@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
-import { twoFactor } from "better-auth/plugins";
-import { sendBrandedGmail, sendSecurityAlert, type GmailEnv } from "./email/gmail";
+import { emailOTP, twoFactor } from "better-auth/plugins";
+import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, type GmailEnv } from "./email/gmail";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -92,6 +92,19 @@ function createAuth(env: Env) {
       }
     },
     plugins: [
+      emailOTP({
+        overrideDefaultEmailVerification: true,
+        sendVerificationOnSignUp: true,
+        otpLength: 6,
+        expiresIn: 300,
+        allowedAttempts: 3,
+        resendStrategy: "rotate",
+        storeOTP: "hashed",
+        rateLimit: { window: 60, max: 3 },
+        async sendVerificationOTP({ email, otp }) {
+          await sendBrandedOtpGmail(env, { to: email, otp, expiryMinutes: 5 });
+        }
+      }),
       twoFactor({
         issuer: "RouterGuard",
         skipVerificationOnEnable: false,
