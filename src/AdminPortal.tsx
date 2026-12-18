@@ -49,7 +49,7 @@ export default function AdminPortal(){
       setPassword('');
       if(result.twoFactorRedirect){setPhase('mfa');setCode('');setBackupMode(false);setNotice('Enter the current authenticator code. You can also use a one-time recovery code.');}
       else {await checkAdmin();}
-    }catch{setError('We could not sign you in. Check your details and try again.');}
+    }catch(e){setError(e instanceof Error&&e.message.length<=220?e.message:'We could not sign you in. Check your details and try again.');}
     finally{setBusy(false);}
   }
   async function verifyMfa(event:React.FormEvent<HTMLFormElement>){
