@@ -182,6 +182,7 @@ export default {
     if (url.pathname.startsWith("/api/auth/")) {
       const securityPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/disable";
       const passwordChangePath = url.pathname === "/api/auth/change-password";
+      const profileUpdatePath = url.pathname === "/api/auth/update-user";
       const loginPath = url.pathname === "/api/auth/sign-in/email";
       const mfaVerifyPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/verify-backup-code";
       let isMfaChallenge = false;
@@ -199,6 +200,11 @@ export default {
       const signInContext = "Approximate location: " + approximateLocation + ". Public IP: " + publicIp + ". Device/browser: " + userAgent + ". Time: " + new Date().toISOString() + ". Location is inferred from network IP and may be inaccurate, especially with VPNs or mobile networks.";
 
       const passwordChangeSession = passwordChangePath ? await auth.api.getSession({ headers: request.headers }) : null;
+      const profileChangeSession = profileUpdatePath ? await auth.api.getSession({ headers: request.headers }) : null;
+      let requestedProfile: { name?: unknown; image?: unknown } = {};
+      if (profileUpdatePath && request.method === "POST") {
+        try { requestedProfile = await request.clone().json() as typeof requestedProfile; } catch { /* Better Auth validates the request payload. */ }
+      }
       const beforeSession = securityPath ? await auth.api.getSession({ headers: request.headers }) : null;
       const beforeEnabled = Boolean(beforeSession?.user && (beforeSession.user as typeof beforeSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
       const response = await auth.handler(request);
@@ -230,13 +236,29 @@ export default {
           const event = !beforeEnabled && afterEnabled ? "enabled" : beforeEnabled && !afterEnabled ? "disabled" : null;
           if (event) await notifySecurity(env, [beforeSession.user.email, ADMIN_SECURITY_EMAIL],
             "RouterGuard two-factor authentication " + event, "Two-factor authentication " + event,
-            "Authenticator-based two-factor authentication was " + event + " for account " + beforeSession.user.email + ".");
+            "Authenticator-based two-factor authentication was " + event + " for account " + beforeSession.user.email + ". " + signInContext);
         } catch (error) {
           console.error("Security notification delivery failed after completed 2FA change.", error instanceof Error ? error.message : "unknown error");
         }
       }
+      if (response.ok && profileChangeSession?.user?.email && profileUpdatePath) {
+        try {
+          const oldName = profileChangeSession.user.name ?? "";
+          const oldImage = profileChangeSession.user.image ?? null;
+          const nameChanged = typeof requestedProfile.name === "string" && requestedProfile.name.trim() !== oldName;
+          const imageChanged = Object.prototype.hasOwnProperty.call(requestedProfile, "image") && requestedProfile.image !== oldImage;
+          const changes = [nameChanged ? "display name" : "", imageChanged ? "profile photo" : ""].filter(Boolean);
+          if (changes.length) {
+            await notifySecurity(env, [profileChangeSession.user.email, ADMIN_SECURITY_EMAIL],
+              "RouterGuard profile updated", "Account profile updated",
+              "The " + changes.join(" and ") + " for RouterGuard account " + profileChangeSession.user.email + " was updated. " + signInContext);
+          }
+        } catch (error) {
+          console.error("Profile-change security notification delivery failed.", error instanceof Error ? error.message : "unknown error");
+        }
+      }
       if (response.ok && passwordChangeSession?.user?.email && passwordChangePath) {
-        try { await notifySecurity(env, [passwordChangeSession.user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked."); }
+        try { await notifySecurity(env, [passwordChangeSession.user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked. " + signInContext); }
         catch (error) { console.error("Password-change notification delivery failed.", error instanceof Error ? error.message : "unknown error"); }
       }
       if (!origin) return response;
