@@ -14,7 +14,13 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm test
-      - run: npm run build
+      - name: Build user portal
+        run: npm run build
+      - name: Build admin portal
+        env:
+          VITE_PORTAL: admin
+          VITE_API_BASE_URL: https://routerguard.noreplylumichatai.workers.dev
+        run: npm run build
   auth-worker-check:
     runs-on: ubuntu-latest
     defaults:
@@ -28,4 +34,3 @@ jobs:
       - run: npm install
       - run: npm run test:migrations
       - run: npm run check
-
