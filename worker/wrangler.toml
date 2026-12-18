@@ -14,6 +14,7 @@ APP_ORIGINS = "https://router-guard.pages.dev,https://router-guard-admin.pages.d
 BETTER_AUTH_URL = "https://routerguard.noreplylumichatai.workers.dev"
 ROUTERGUARD_LOGO_URL = "https://router-guard.pages.dev/routerguard-logo.webp"
 ALLOW_PUBLIC_SIGNUP = "false"
+ROUTERGUARD_FROM_EMAIL = "routerguard.official@gmail.com"
 
 [observability.logs]
 enabled = true
