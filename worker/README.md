@@ -21,6 +21,7 @@ The account access controls table holds only the current account access state. I
 
 - Worker URL: https://routerguard.noreplylumichatai.workers.dev
 - D1 binding: routerguard-auth
+- `GET /health` is a liveness check. `GET /ready` checks the required D1 auth tables, Better Auth configuration, and Gmail delivery configuration without returning secret values. It returns HTTP 503 while required dependencies are not ready. When public signup is enabled, Gmail delivery must also be configured for readiness.
 - Configure BETTER_AUTH_URL and a strong BETTER_AUTH_SECRET (at least 32 characters) as Worker secrets.
 - Configure the website's VITE_API_BASE_URL to the intended account API for non-production builds. Preview hosts must use a dedicated non-production API; never point a preview at production data.
 - Keep the Worker origin allowlist restricted to the exact website origins that should be able to use the service.
@@ -39,12 +40,13 @@ Never commit credentials or place OAuth secrets in Vite variables, D1, browser s
 
 ## Verification checklist
 
-1. Confirm the Worker is deployed from the intended release and GET /health returns a healthy response.
-2. Confirm the existing D1 binding and Better Auth schema are available.
-3. Confirm exact website origins are present in the Worker origin allowlist and test cross-origin session cookies.
-4. Test registration OTP, expiry, resend, password creation, login/logout, authenticator enrollment/challenge, recovery-code single use, lockout, profile update and password change.
-5. Test activation-key redemption and account entitlement responses.
-6. Confirm received security emails show the correct public IP and clearly approximate location, and never expose passwords, authenticator codes, recovery codes or profile-photo contents.
+1. Confirm the Worker is deployed from the intended release and `GET /health` returns a healthy response.
+2. Confirm `GET /ready` returns HTTP 200 and all required checks are true before advertising signup. It checks D1 tables, Better Auth configuration, Gmail OAuth/sender settings and the public-signup flag; it never returns secret values.
+3. Confirm the existing D1 binding and Better Auth schema are available.
+4. Confirm exact website origins are present in the Worker origin allowlist and test cross-origin session cookies.
+5. Test registration OTP, expiry, resend, password creation, login/logout, authenticator enrollment/challenge, recovery-code single use, lockout, profile update and password change.
+6. Test activation-key redemption and account entitlement responses.
+7. Confirm received security emails show the correct public IP and clearly approximate location, and never expose passwords, authenticator codes, recovery codes or profile-photo contents.
 
 ## Current limitations
 
