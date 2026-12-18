@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { twoFactor } from "better-auth/plugins";
-import { sendBrandedGmail, type GmailEnv } from "./email/gmail";
+import { sendBrandedGmail, sendSecurityAlert, type GmailEnv } from "./email/gmail";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -13,7 +13,7 @@ function allowedOrigins(env: Env): string[] {
   return (env.APP_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);
 }
 
-function createAuth(env: Env) {
+const ADMIN_SECURITY_EMAIL = "cypherxsamii@gmail.com";\n\nasync function notifySecurity(env: Env, recipients: string[], subject: string, heading: string, detail: string) {\n  const unique = [...new Set(recipients.map((value) => value.trim().toLowerCase()).filter(Boolean))];\n  await Promise.all(unique.map((to) => sendSecurityAlert(env, { to, subject, heading, detail, eventTime: new Date().toISOString() })));\n}\n\nfunction createAuth(env: Env) {
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be configured with at least 32 characters.");
   }
