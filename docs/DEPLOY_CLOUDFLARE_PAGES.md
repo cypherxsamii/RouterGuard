@@ -50,4 +50,4 @@ Create two Pages projects from this repository:
 
 For both projects set `VITE_API_BASE_URL` to the deployed RouterGuard Worker URL. The project names are suggestions; Cloudflare `pages.dev` names are available only if not already claimed. Set the exact final hostnames in the Worker `APP_ORIGINS` comma-separated allowlist and redeploy the Worker. Do not treat a separate hostname as the authorization boundary: the Worker checks the session, server role and MFA.
 
-The default local build uses the user portal. To preview the admin build, set `VITE_PORTAL=admin` in the build environment. Account signup is intentionally disabled until verified email and password recovery are implemented.
+The default local build uses the user portal. To preview the admin build, set `VITE_PORTAL=admin` in the build environment. Public user signup is enabled in the Worker configuration. Before inviting users, verify the deployed Worker readiness response, real OTP delivery, password setup, sign-in, password recovery and admin MFA with a dedicated non-production account. Admin registration remains closed; admin roles are assigned only through the operator provisioning procedure.
