@@ -189,11 +189,23 @@ export default {
     if (url.pathname === "/ready" && request.method === "GET") {
       let databaseReady = false;
       try {
-        const tables = await env.DB.prepare(
-          "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('user','session','account','verification','twoFactor','account_access_controls')"
-        ).all<{name:string}>();
-        const available = new Set((tables.results ?? []).map((row) => row.name));
-        databaseReady = ["user","session","account","verification","twoFactor","account_access_controls"].every((name) => available.has(name));
+        const requiredColumns: Record<string, string[]> = {
+          user: ["id", "name", "email", "emailVerified", "role", "twoFactorEnabled"],
+          session: ["id", "userId", "token", "expiresAt"],
+          account: ["id", "userId", "accountId", "providerId", "password"],
+          verification: ["id", "identifier", "value", "expiresAt"],
+          twoFactor: ["id", "userId", "secret", "backupCodes", "verified", "failedVerificationCount", "lockedUntil"],
+          account_access_controls: ["account_id", "status"]
+        };
+        databaseReady = true;
+        for (const [table, required] of Object.entries(requiredColumns)) {
+          const columns = await env.DB.prepare(`PRAGMA table_info("${table}")`).all<{name:string}>();
+          const available = new Set((columns.results ?? []).map((column) => column.name));
+          if (!required.every((column) => available.has(column))) {
+            databaseReady = false;
+            break;
+          }
+        }
       } catch {
         databaseReady = false;
       }

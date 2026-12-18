@@ -56,3 +56,11 @@ test('readiness reports email configuration presence without claiming inbox deli
   assert.ok(worker.includes('GOOGLE_REFRESH_TOKEN?.trim()'));
   assert.ok(worker.includes('ROUTERGUARD_FROM_EMAIL?.trim()'));
 });
+
+test('readiness verifies auth and MFA schema columns, not only table names', () => {
+  assert.ok(worker.includes('const requiredColumns: Record<string, string[]>'));
+  assert.ok(worker.includes('PRAGMA table_info'));
+  assert.ok(worker.includes('"twoFactorEnabled"'));
+  assert.ok(worker.includes('"failedVerificationCount"'));
+  assert.ok(worker.includes('if (!required.every((column) => available.has(column)))'));
+});
