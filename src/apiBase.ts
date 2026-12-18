@@ -1,19 +1,8 @@
-const PRODUCTION_API = 'https://routerguard.noreplylumichatai.workers.dev';
-const PRODUCTION_HOSTS = new Set(['router-guard.pages.dev', 'router-guard-admin.pages.dev']);
+import { PRODUCTION_API, PRODUCTION_HOSTS, resolveApiBase } from './apiBaseCore.mjs';
 
-/**
- * Preview builds must never target production, even if a shared Pages
- * environment accidentally injects the production URL.
- */
+export { PRODUCTION_API, PRODUCTION_HOSTS, resolveApiBase };
+
 export function getApiBase(): string {
-  const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
-  const isProductionHost = PRODUCTION_HOSTS.has(host);
-  const configured = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
-
-  if (configured) {
-    if (configured === PRODUCTION_API && !isProductionHost) return '';
-    return configured;
-  }
-
-  return isProductionHost ? PRODUCTION_API : '';
+  const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+  return resolveApiBase(hostname, import.meta.env.VITE_API_BASE_URL || '');
 }
