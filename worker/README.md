@@ -49,5 +49,6 @@ Never commit credentials or place OAuth secrets in Vite variables, D1, browser s
 ## Current limitations
 
 - Gmail delivery, Worker secrets and real browser session behavior require owner-side Cloudflare/Gmail verification.
-- Dashboard network/device rows remain illustrative; the local agent does not yet perform router logins, packet capture, active scans or router configuration changes.
+- Router profiles are browser-local metadata only. Automated router monitoring/control is not implemented until a verified local browser-accessible adapter is available.
+- The account Worker does not accept router credentials, router cookies, packet captures, DNS history or traffic payloads.
 - Keep router credentials, packet captures, device history and traffic contents local; do not store them in D1.
