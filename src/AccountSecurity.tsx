@@ -21,7 +21,8 @@ function getManualSecret(uri:string):string{
  try{return new URL(uri).searchParams.get('secret')||'';}catch{return '';}
 }
 
-export default function AccountSecurity(){
+type AccountSecurityProps={routeMode?:'login'|'signup';onNavigate?:(path:string)=>void};
+export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityProps={}){
  const [phase,setPhase]=useState<Phase>('checking');
  const [user,setUser]=useState<SessionUser|null>(null);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [name,setName]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [showPassword,setShowPassword]=useState(false);const [showConfirm,setShowConfirm]=useState(false);
@@ -35,13 +36,13 @@ export default function AccountSecurity(){
   const session=(result.session&&typeof result.session==='object'?result.session:result) as ApiResult;
   const account=session.user&&typeof session.user==='object'?session.user as SessionUser:null;
   if(account){setUser(account);setPhase('signed-in');setNotice('');}
-  else{setUser(null);setPhase('signed-out');setNotice('Sign in to manage account security.');}
+  else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');}
  }
  useEffect(()=>{if(!API_BASE){setPhase('signed-out');setNotice('Account API is not configured for this deployment.');return;}refreshSession().catch(e=>{setPhase('signed-out');setNotice(e instanceof Error?e.message:'Account service unavailable.');});},[]);
 
  const passwordRules=[{label:'At least 12 characters',ok:password.length>=12},{label:'Uppercase letter',ok:/[A-Z]/.test(password)},{label:'Lowercase letter',ok:/[a-z]/.test(password)},{label:'Number',ok:/[0-9]/.test(password)},{label:'Special character',ok:/[^A-Za-z0-9]/.test(password)}];
  const passwordValid=passwordRules.every(rule=>rule.ok);
- async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('sign-up/email',{name,email,password});setPassword('');setConfirmPassword('');setPhase('signed-out');setNotice('Account request received. Check your email for the verification link before signing in.');}catch(e){setError(e instanceof Error?e.message:'Registration failed.');}finally{setBusy(false);}}
+ async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('sign-up/email',{name,email,password});setPassword('');setConfirmPassword('');setPhase('signed-out');setNotice('Account request received. Check your email for the verification link before signing in.');onNavigate?.('/login');}catch(e){setError(e instanceof Error?e.message:'Registration failed.');}finally{setBusy(false);}}
  async function signIn(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
@@ -106,12 +107,12 @@ export default function AccountSecurity(){
     <label>Create password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
     <div className="password-rules">{passwordRules.map(r=><span className={r.ok?'password-rule-ok':'password-rule-pending'} key={r.label}>{r.ok?'✓':'○'} {r.label}</span>)}</div>
     <label>Confirm password<div className="password-input-wrap"><input type={showConfirm?'text':'password'} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" required/><button type="button" className="password-visibility" onClick={()=>setShowConfirm(v=>!v)} aria-label={showConfirm?'Hide confirmation':'Show confirmation'}>{showConfirm?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
-    <button className="account-security-primary" disabled={busy||!API_BASE||!passwordValid||password!==confirmPassword}>{busy?'Creating…':'Create account'}</button><button type="button" className="account-security-secondary" onClick={()=>setPhase('signed-out')}>Back to sign in</button>
+    <button className="account-security-primary" disabled={busy||!API_BASE||!passwordValid||password!==confirmPassword}>{busy?'Creating…':'Create account'}</button><button type="button" className="account-security-secondary" onClick={()=>onNavigate?onNavigate('/login'):setPhase('signed-out')}>Back to sign in</button>
    </form>:<><form className="account-security-form" onSubmit={signIn}>
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label>
     <label>Password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
     <button className="account-security-primary" disabled={busy||!API_BASE}>{busy?'Please wait…':'Sign in to account'}</button>
-   </form><button type="button" className="account-security-secondary" onClick={()=>{setPhase('sign-up');setPassword('');setError('');}}>Create a new account</button></>}
+   </form><button type="button" className="account-security-secondary" onClick={()=>onNavigate?onNavigate('/signup'):(setPhase('sign-up'),setPassword(''),setError(''))}>Create a new account</button></>}
    {notice&&<p className="account-security-muted">{notice}</p>}
   </div>:null}
   {phase==='challenge'?<form className="account-security-form" onSubmit={verifyChallenge}>
