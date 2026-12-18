@@ -31,11 +31,11 @@ export default function AdminPortal(){
   const [backupMode,setBackupMode]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
-  const [notice,setNotice]=useState('Checking secure admin session…');
+  const [notice,setNotice]=useState('');
 
   async function checkAdmin(){
     try { await api('/api/admin/status'); setPhase('dashboard'); setNotice(''); }
-    catch(e){ setPhase('login'); setNotice(e instanceof Error?e.message:'Admin sign-in required.'); }
+    catch{ setPhase('login'); setNotice('Sign in with an authorized administrator account.'); }
   }
   useEffect(()=>{void checkAdmin();},[]);
 
@@ -46,7 +46,7 @@ export default function AdminPortal(){
       setPassword('');
       if(result.twoFactorRedirect){setPhase('mfa');setCode('');setBackupMode(false);setNotice('Enter the current authenticator code. You can also use a one-time recovery code.');}
       else {await checkAdmin();}
-    }catch(e){setError(e instanceof Error?e.message:'Sign-in failed.');}
+    }catch{setError('We could not sign you in. Check your details and try again.');}
     finally{setBusy(false);}
   }
   async function verifyMfa(event:React.FormEvent<HTMLFormElement>){
@@ -55,7 +55,7 @@ export default function AdminPortal(){
       await api(backupMode?'/api/auth/two-factor/verify-backup-code':'/api/auth/two-factor/verify-totp',backupMode?{code}:{code,trustDevice:false});
       setCode('');setBackupMode(false);
       await checkAdmin();
-    }catch(e){setError(e instanceof Error?e.message:'MFA verification failed.');}
+    }catch{setError('The verification code was not accepted. Please try again.');}
     finally{setBusy(false);}
   }
   async function signOut(){
@@ -79,8 +79,8 @@ export default function AdminPortal(){
         <form onSubmit={signIn} className="portal-form"><label>Admin email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label><label>Password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label><button className="portal-primary" disabled={busy}>{busy?'Signing in…':'Continue securely'}</button></form>}
       {error&&<div className="portal-error" role="alert">{error}</div>}
       {notice&&phase!=='checking'&&<div className="portal-notice">{notice}</div>}
-      <div className="portal-foot"><span><i/> Protected by server-side role checks</span><span>MFA required</span></div>
-      {!API_BASE&&<div className="portal-notice">API URL is not configured for this deployment. Set VITE_API_BASE_URL before enabling admin sign-in.</div>}
+      <div className="portal-foot"><span><i/> Secure administrator access</span><span>Identity verification required</span></div>
+
     </div>
   </div>;
 }
