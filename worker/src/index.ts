@@ -450,8 +450,8 @@ export default {
         if (!/^RG-[A-F0-9]{48}$/.test(rawKey)) return json({ error: "Invalid activation key." }, 400, origin ?? undefined);
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawKey));
         const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-        const key = await env.DB.prepare("SELECT id, plan, expires_at AS expiresAt FROM activation_keys WHERE key_hash=? AND status='active' AND expires_at>? AND activation_count<max_activations")
-          .bind(keyHash,now).first<{id:string;plan:string;expiresAt:string}>();
+        const key = await env.DB.prepare("SELECT id, plan, max_routers AS maxRouters, expires_at AS expiresAt FROM activation_keys WHERE key_hash=? AND status='active' AND expires_at>? AND activation_count<max_activations")
+          .bind(keyHash,now).first<{id:string;plan:string;maxRouters:number;expiresAt:string}>();
         if (!key) return json({ error: "Key is invalid, expired, revoked or fully used." }, 400, origin ?? undefined);
         const existing = await env.DB.prepare("SELECT id FROM activation_key_activations WHERE key_id=? AND account_id=? AND deactivated_at IS NULL")
           .bind(key.id,session.user.id).first();
@@ -466,14 +466,14 @@ export default {
           await env.DB.prepare("UPDATE activation_keys SET activation_count=MAX(0,activation_count-1) WHERE id=?").bind(key.id).run();
           return json({ error: "This key could not be activated for this account." }, 409, origin ?? undefined);
         }
-        return json({ status:"activated",plan:key.plan,expiresAt:key.expiresAt },201,origin ?? undefined);
+        return json({ status:"activated",plan:key.plan,maxRouters:key.maxRouters,expiresAt:key.expiresAt },201,origin ?? undefined);
       }
 
       if (url.pathname === "/api/account/entitlement" && request.method === "GET") {
         const entitlement = await env.DB.prepare(
-          "SELECT k.plan, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
-        ).bind(session.user.id,now).first<{plan:string;expiresAt:string}>();
-        return json({ plan: entitlement?.plan ?? "basic", expiresAt: entitlement?.expiresAt ?? null },200,origin ?? undefined);
+          "SELECT k.plan, k.max_routers AS maxRouters, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
+        ).bind(session.user.id,now).first<{plan:string;maxRouters:number;expiresAt:string}>();
+        return json({ plan: entitlement?.plan ?? "basic", maxRouters: entitlement?.maxRouters ?? 1, expiresAt: entitlement?.expiresAt ?? null },200,origin ?? undefined);
       }
     }
 
