@@ -29,7 +29,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [name,setName]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [showPassword,setShowPassword]=useState(false);const [showConfirm,setShowConfirm]=useState(false);
  const [code,setCode]=useState('');const [secret,setSecret]=useState('');const [backupMode,setBackupMode]=useState(false);
  const [backupCodes,setBackupCodes]=useState<string[]>([]);
- const [notice,setNotice]=useState('Checking account session…');const [error,setError]=useState('');
+ const [notice,setNotice]=useState('');const [error,setError]=useState('');
  const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);
 
  async function refreshSession(){
@@ -39,18 +39,18 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   if(account){setUser(account);setPhase('signed-in');setNotice('');}
   else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');}
  }
- useEffect(()=>{if(!API_BASE){setPhase('signed-out');setNotice('Account API is not configured for this deployment.');return;}refreshSession().catch(e=>{setPhase('signed-out');setNotice(e instanceof Error?e.message:'Account service unavailable.');});},[]);
+ useEffect(()=>{if(!API_BASE){setPhase('signed-out');setNotice('We are unable to connect right now. Please try again later.');return;}refreshSession().catch(()=>{setPhase('signed-out');setNotice('We are unable to connect right now. Please try again later.');});},[]);
 
  const passwordRules=[{label:'At least 12 characters',ok:password.length>=12},{label:'Uppercase letter',ok:/[A-Z]/.test(password)},{label:'Lowercase letter',ok:/[a-z]/.test(password)},{label:'Number',ok:/[0-9]/.test(password)},{label:'Special character',ok:/[^A-Za-z0-9]/.test(password)}];
  const passwordValid=passwordRules.every(rule=>rule.ok);
- async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'sign-in'});setCode('');setPhase('otp');setNotice('A 6-digit verification code has been sent. Check your inbox, then Junk or Spam if it is missing.');}catch(e){setError(e instanceof Error?e.message:'Could not send verification code.');}finally{setBusy(false);}}
+ async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'sign-in'});setCode('');setPhase('otp');setNotice('A 6-digit verification code has been sent. Check your inbox, then Junk or Spam if it is missing.');}catch(e){setError('We could not send your verification code. Check your details and try again.');}finally{setBusy(false);}}
  async function verifySignupOtp(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{await authRequest('sign-in/email-otp',{email,otp:code,name});setCode('');setPhase('password-setup');setNotice('Email verified. Now create a password to finish setting up your account.');}
-  catch(e){setError(e instanceof Error?e.message:'Verification code was not accepted.');}
+  catch(e){setError('That code could not be verified. Check it and try again.');}
   finally{setBusy(false);}
  }
- async function finishPasswordSetup(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('account/set-password',{newPassword:password});setPassword('');setConfirmPassword('');await refreshSession();setNotice('Account created successfully.');}catch(e){setError(e instanceof Error?e.message:'Could not set password.');}finally{setBusy(false);}}
+ async function finishPasswordSetup(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('account/set-password',{newPassword:password});setPassword('');setConfirmPassword('');await refreshSession();setNotice('Account created successfully.');}catch(e){setError('We could not complete account creation. Please try again.');}finally{setBusy(false);}}
  async function signIn(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
@@ -58,13 +58,13 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
    setPassword('');
    if(result.twoFactorRedirect){setPhase('challenge');setNotice('Enter the code from your authenticator app or a one-time backup code.');}
    else await refreshSession();
-  }catch(e){setError(e instanceof Error?e.message:'Sign in failed.');}
+  }catch(e){setError('We could not sign you in. Check your email and password, then try again.');}
   finally{setBusy(false);}
  }
  async function verifyChallenge(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{await authRequest(backupMode?'two-factor/verify-backup-code':'two-factor/verify-totp',backupMode?{code}:{code,trustDevice:false});setCode('');setBackupMode(false);await refreshSession();}
-  catch(e){setError(e instanceof Error?e.message:'Verification failed.');}
+  catch(e){setError('The verification code was not accepted. Please try again.');}
   finally{setBusy(false);}
  }
  async function beginEnrollment(event:FormEvent<HTMLFormElement>){
@@ -75,7 +75,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
    const key=getManualSecret(uri);
    if(!key) throw new Error('The authenticator setup response did not include a valid TOTP secret.');
    setSecret(key);setBackupCodes(codes);setPassword('');setCode('');setPhase('enrollment');
-  }catch(e){setError(e instanceof Error?e.message:'Could not start authenticator setup.');}
+  }catch(e){setError('Authenticator setup could not be started. Please try again.');}
   finally{setBusy(false);}
  }
  async function confirmEnrollment(event:FormEvent<HTMLFormElement>){
@@ -83,15 +83,15 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   try{
    await authRequest('two-factor/verify-totp',{code,trustDevice:false});
    setCode('');setSecret('');setBackupCodes([]);await refreshSession();setNotice('Authenticator enabled. Future password sign-ins will require a code.');
-  }catch(e){setError(e instanceof Error?e.message:'Authenticator code was not accepted.');}
+  }catch(e){setError('The authenticator code was not accepted. Please try again.');}
   finally{setBusy(false);}
  }
  async function disableAuthenticator(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
    await authRequest('two-factor/disable',{password});
-   setPassword('');setBackupCodes([]);await refreshSession();setNotice('Authenticator protection has been disabled for this account.');
-  }catch(e){setError(e instanceof Error?e.message:'Could not disable authenticator.');}
+   setPassword('');setBackupCodes([]);await refreshSession();setNotice('Security settings updated.');
+  }catch(e){setError('We could not update your security settings. Please try again.');}
   finally{setBusy(false);}
  }
  async function signOut(){
@@ -104,8 +104,8 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
  }
  const enabled=Boolean(user?.twoFactorEnabled);
  return <section className="account-security panel">
-  <div className="account-security-heading"><div><span className="eyebrow">ACCOUNT PROTECTION</span><h2>Account security</h2><p>Authenticator protection is optional for regular user accounts.</p></div><ShieldCheck size={23}/></div>
-  {!API_BASE?<div className="account-security-note">Account service is not connected yet. This panel becomes active after the RouterGuard API is deployed and configured.</div>:null}
+  
+  
   {phase==='checking'?<p className="account-security-note">{notice}</p>:null}
   {phase==='signed-out'||phase==='sign-up'?<div className="account-security-content">
    <div className="account-security-note"><LockKeyhole size={16}/><span>Guest mode works without an account. New accounts must verify their email with a one-time code before signing in.</span></div>
@@ -125,7 +125,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
    <div className="account-security-note"><ShieldCheck size={16}/><span>Enter the 6-digit code sent to <b>{email}</b>. It expires in 5 minutes and allows 3 attempts. Check your inbox; if it is missing, check your Junk or Spam folder.</span></div>
    <label>Email verification code<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" minLength={6} maxLength={6} required/></label>
    <button className="account-security-primary" disabled={busy||code.length!==6}>{busy?'Verifying…':'Verify email'}</button>
-   <button type="button" className="account-security-secondary" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'sign-in'});setNotice('A new verification code has been sent. Check your inbox, Junk or Spam folder.');}catch(e){setError(e instanceof Error?e.message:'Could not resend code.');}finally{setBusy(false);}}}>Resend code</button>
+   <button type="button" className="account-security-secondary" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'sign-in'});setNotice('A new verification code has been sent. Check your inbox, Junk or Spam folder.');}catch(e){setError('We could not send a new code. Please try again shortly.');}finally{setBusy(false);}}}>Resend code</button>
   </form>:null}
   {phase==='password-setup'?<form className="account-security-form" onSubmit={finishPasswordSetup}>
    <div className="account-security-note"><ShieldCheck size={16}/><span>Email verified for <b>{email}</b>. Set a strong password to complete account creation.</span></div>
@@ -142,7 +142,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   {phase==='signed-in'?<div className="account-security-content">
    <div className="account-security-user"><div><b>{user?.email||'Signed-in account'}</b><small>Authenticated RouterGuard account</small></div><button type="button" onClick={signOut} disabled={busy}>Sign out</button></div>
    <ActivationKeyPanel/>
-   <div className="account-factor-row"><div className="account-factor-icon"><Smartphone size={19}/></div><div className="account-factor-copy"><b>Google Authenticator / TOTP</b><small>{enabled?'Enabled · Required at password sign-in':'Optional · Password sign-in works without an authenticator'}</small></div><span className={enabled?'account-factor-on':'account-factor-off'}>{enabled?'ON':'OFF'}</span></div>
+   <div className="account-factor-row"><div className="account-factor-icon"><Smartphone size={19}/></div><div className="account-factor-copy"><b>Google Authenticator / TOTP</b><small>{enabled?'Enabled · Required at password sign-in':'Not enabled'}</small></div><span className={enabled?'account-factor-on':'account-factor-off'}>{enabled?'ON':'OFF'}</span></div>
    {!enabled?<form className="account-security-form" onSubmit={beginEnrollment}><label>Confirm your password to enable authenticator<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label><button className="account-security-primary" disabled={busy}>{busy?'Preparing setup…':'Set up authenticator'}</button></form>:
    <form className="account-security-form" onSubmit={disableAuthenticator}><label>Confirm your password to disable authenticator<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label><button className="account-security-danger" disabled={busy}>{busy?'Updating…':'Disable authenticator'}</button></form>}
   </div>:null}
