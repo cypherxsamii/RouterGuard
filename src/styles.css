@@ -111,3 +111,37 @@
 .app.light .bottomnote{color:#52647a}
 .app.light .bottomnote span{color:#176b52}
 .app.light .contact-plan,.app.light .save{color:#fff}
+
+
+/* Admin portal theme controls and light palette */
+.admin-header-actions{display:flex;align-items:center;gap:10px}
+.admin-theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#17263a;border:1px solid #3a4d66;color:#dce6f2;border-radius:6px;padding:9px 12px;font-size:10px;font-weight:700;cursor:pointer}
+.admin-theme-toggle:hover{border-color:#43d6a0;color:#8be5c7}
+.admin-login-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.admin-login-top .portal-brand{margin:0}
+.admin-portal-shell.light{background:#f4f7fb;color:#172334;color-scheme:light}
+.admin-portal-shell.light .admin-portal-header{background:#fff;border-color:#dce4ed}
+.admin-portal-shell.light .admin-portal-header .portal-brand strong{color:#172334}
+.admin-portal-shell.light .admin-portal-header .portal-brand span{color:#64748b}
+.admin-portal-shell.light .admin-portal-main{color:#172334}
+.admin-portal-shell.light .admin-portal-title h1,.admin-portal-shell.light .admin-console h2,.admin-portal-shell.light .admin-console h3{color:#172334}
+.admin-portal-shell.light .admin-portal-title p,.admin-portal-shell.light .admin-console p,.admin-portal-shell.light .admin-requirements{color:#52647a}
+.admin-portal-shell.light .admin-console .defaults-group,.admin-portal-shell.light .admin-console .defaults-warning,.admin-portal-shell.light .admin-console .admin-empty{background:#fff;border-color:#dce4ed;color:#334155}
+.admin-portal-shell.light .admin-console .defaults-group h3,.admin-portal-shell.light .admin-console .admin-list-heading,.admin-portal-shell.light .admin-console label{color:#334155}
+.admin-portal-shell.light .admin-console input,.admin-portal-shell.light .admin-console select{background:#fff;border-color:#cbd5e1;color:#172334}
+.admin-portal-shell.light .admin-console .defaults-warning{background:#fff8e8;border-color:#e8d39e;color:#754f10}
+.admin-portal-shell.light .admin-secure-tag{color:#176b52;border-color:#b9dfce;background:#edf8f2}
+.admin-portal-shell.light .admin-portal-header button,.admin-portal-shell.light .admin-theme-toggle{background:#f1f5f9;border-color:#cbd5e1;color:#243449}
+.admin-portal-shell.light .admin-theme-toggle:hover{border-color:#16815f;color:#12664d}
+.admin-login-screen.admin-light{background:#f4f7fb;color:#172334;color-scheme:light}
+.admin-login-screen.admin-light .portal-card{background:#fff;border-color:#dce4ed;color:#172334;box-shadow:0 18px 60px #1d34421a}
+.admin-login-screen.admin-light .portal-brand strong,.admin-login-screen.admin-light .portal-card h1{color:#172334}
+.admin-login-screen.admin-light .portal-brand span,.admin-login-screen.admin-light .portal-card>p{color:#52647a}
+.admin-login-screen.admin-light .portal-eyebrow{color:#18765d}
+.admin-login-screen.admin-light .portal-form label{color:#334155}
+.admin-login-screen.admin-light .portal-form input{background:#fff;border-color:#cbd5e1;color:#172334}
+.admin-login-screen.admin-light .portal-form input::placeholder{color:#64748b}
+.admin-login-screen.admin-light .portal-foot{border-color:#e2e8f0;color:#52647a}
+.admin-login-screen.admin-light .portal-notice,.admin-login-screen.admin-light .admin-checking{background:#f1f5f9;border-color:#d5dee8;color:#334155}
+.admin-login-screen.admin-light .admin-theme-toggle{background:#f1f5f9;border-color:#cbd5e1;color:#243449}
+@media(max-width:600px){.admin-header-actions{gap:6px}.admin-header-actions .admin-theme-toggle{padding:8px}.admin-header-actions .admin-theme-toggle span{display:none}.admin-login-top{align-items:flex-start}.admin-login-top .portal-brand strong{font-size:16px}}
