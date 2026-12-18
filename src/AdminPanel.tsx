@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {Clock3,KeyRound,ShieldCheck,Copy,RefreshCw,Ban} from 'lucide-react';
 
-const API_BASE=(import.meta.env.VITE_API_BASE_URL||'').replace(/\/$/,'');
+const API_BASE=(import.meta.env.VITE_API_BASE_URL||'https://routerguard.noreplylumichatai.workers.dev').replace(/\/$/,'');
 type KeyRow={id:string;plan:string;status:string;expiresAt:string;maxActivations:number;activationCount:number;createdAt:string;revokedAt?:string|null;revokeReason?:string|null};
 type UserRow={id:string;name:string;email:string;emailVerified:boolean;createdAt:string;status:"active"|"disabled";reason?:string|null};
 async function request(path:string,body?:Record<string,unknown>){

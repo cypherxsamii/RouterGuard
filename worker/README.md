@@ -30,7 +30,7 @@ Security-alert context (IP, approximate location and device/browser) is included
 - Configure `BETTER_AUTH_URL` and a strong `BETTER_AUTH_SECRET` (at least 32 characters) as Worker environment/secrets.
 - User Pages project: set `VITE_PORTAL=user`.
 - Admin Pages project: set `VITE_PORTAL=admin`.
-- Both Pages projects: set `VITE_API_BASE_URL=https://routerguard.noreplylumichatai.workers.dev`.
+- Both Pages projects: `VITE_API_BASE_URL=https://routerguard.noreplylumichatai.workers.dev` is recommended. The frontend now has this same safe production fallback if the variable is omitted; an explicitly configured value still takes precedence.
 
 ## Branded Gmail delivery
 
@@ -43,7 +43,7 @@ Email delivery uses the Gmail API over HTTPS. Add these as encrypted Cloudflare 
 
 Keep `ROUTERGUARD_LOGO_URL` pointed to the deployed official logo. The OAuth client must be authorized for the narrow `https://www.googleapis.com/auth/gmail.send` scope. Never commit credentials or paste them into source control.
 
-The code path and HTML templates are implemented, but real inbox delivery is not verified until the owner configures OAuth secrets and completes end-to-end tests for OTP, resend, reset and security alerts.
+The code path and HTML templates are implemented. The signup and admin portals now fall back to the configured production Worker URL when `VITE_API_BASE_URL` is absent, and account forms display short API error messages instead of hiding every failure behind a generic message. Real inbox delivery is not verified until the owner configures OAuth secrets and completes end-to-end tests for OTP, resend, reset and security alerts.
 
 ## Final verification
 
