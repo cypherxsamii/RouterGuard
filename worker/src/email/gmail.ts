@@ -90,7 +90,7 @@ async function buildMime(
   const boundary = `rg_${crypto.randomUUID().replace(/-/g, "")}`;
   const relatedBoundary = `rg_related_${crypto.randomUUID().replace(/-/g, "")}`;
   const logoUrl = new URL(env.ROUTERGUARD_LOGO_URL);
-  if (logoUrl.protocol !== "https:" || logoUrl.hostname !== "routerguard.pages.dev" || logoUrl.port || logoUrl.username || logoUrl.password) {
+  if (logoUrl.protocol !== "https:" || logoUrl.hostname !== "router-guard.pages.dev" || logoUrl.port || logoUrl.username || logoUrl.password) {
     throw new Error("RouterGuard email logo must use the official HTTPS Pages asset URL.");
   }
   const logoResponse = await fetch(logoUrl.toString(), { signal: AbortSignal.timeout(8000) });
