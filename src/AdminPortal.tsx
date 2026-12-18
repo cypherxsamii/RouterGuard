@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import AdminPanel from './AdminPanel';
-import {Eye,EyeOff} from 'lucide-react';
+import {Eye,EyeOff,Sun,Moon} from 'lucide-react';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
 type Phase='checking'|'login'|'mfa'|'denied'|'dashboard';
@@ -18,6 +18,8 @@ async function api(path:string,body?:Record<string,unknown>) {
 }
 
 export default function AdminPortal(){
+  const [theme,setTheme]=useState<'dark'|'light'>(()=>localStorage.getItem('routerguard-admin-theme')==='light'?'light':'dark');
+  const toggleTheme=()=>setTheme(current=>{const next=current==='dark'?'light':'dark';localStorage.setItem('routerguard-admin-theme',next);return next;});
   const [phase,setPhase]=useState<Phase>('checking');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
@@ -55,14 +57,14 @@ export default function AdminPortal(){
     setPhase('login');setPassword('');setCode('');setNotice('You have been signed out.');
   }
 
-  if(phase==='dashboard') return <div className="admin-portal-shell">
-    <header className="admin-portal-header"><div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>ADMINISTRATION</span></div></div><div><span className="admin-secure-tag">SERVER VERIFIED · MFA</span><button onClick={signOut}>Sign out</button></div></header>
+  if(phase==='dashboard') return <div className={"admin-portal-shell "+(theme==='light'?"light":"dark")}>
+    <header className="admin-portal-header"><div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>ADMINISTRATION</span></div></div><div className="admin-header-actions"><span className="admin-secure-tag">SERVER VERIFIED · MFA</span><button className="admin-theme-toggle" type="button" onClick={toggleTheme}>{theme==='dark'?<Sun size={15}/>:<Moon size={15}/>}<span>{theme==='dark'?"Light mode":"Dark mode"}</span></button><button onClick={signOut}>Sign out</button></div></header>
     <main className="admin-portal-main"><div className="admin-portal-title"><div><label>RESTRICTED CONTROL CENTER</label><h1>Administration</h1><p>Privileged controls are shown only after the API confirms admin role and MFA.</p></div></div><AdminPanel/></main>
   </div>;
 
-  return <div className="portal-screen admin-login-screen">
+  return <div className={"portal-screen admin-login-screen "+(theme==='light'?"admin-light":"admin-dark")}>
     <div className="portal-card admin-login-card">
-      <div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>ADMINISTRATION</span></div></div>
+      <div className="admin-login-top"><div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>ADMINISTRATION</span></div></div><button className="admin-theme-toggle" type="button" onClick={toggleTheme}>{theme==='dark'?<Sun size={15}/>:<Moon size={15}/>}<span>{theme==='dark'?"Light mode":"Dark mode"}</span></button></div>
       <div className="portal-eyebrow">RESTRICTED ACCESS</div>
       <h1>{phase==='mfa'?'Verify your identity':'Admin sign in'}</h1>
       <p>Admin access requires an authorized account and authenticator-based multi-factor verification.</p>
