@@ -40,6 +40,10 @@ Set the non-secret ROUTERGUARD_FROM_EMAIL Worker variable to the authorized send
 
 Never commit credentials or place OAuth secrets in Vite variables, D1, browser storage, source control or chat. Gmail OAuth and API failures emit a safe diagnostic containing the stage, HTTP status and provider error code only; raw provider response bodies, recipient addresses and OTP values are not logged. Actual inbox delivery still requires owner-side secret verification and end-to-end testing.
 
+## Administrator Gmail delivery test
+
+After deploying the Worker update, sign in to the admin portal with an administrator account that has authenticator-based MFA enabled. Send an authenticated `POST` request to `/api/admin/email/test` using the browser's existing authenticated session. The Worker sends a test security email only to that verified administrator's own account address. A successful response means Gmail accepted the message; it does not guarantee inbox placement. If the request fails, inspect Cloudflare Worker logs for the safe OAuth/Gmail stage, HTTP status and provider error code. Never share or paste OAuth secrets or raw authorization headers.
+
 ## Verification checklist
 
 1. Confirm the Worker is deployed from the intended release and `GET /health` returns a healthy response.
