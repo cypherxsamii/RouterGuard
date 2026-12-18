@@ -199,7 +199,8 @@ export async function sendBrandedOtpGmail(
   const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
     method: "POST",
     headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-    body: JSON.stringify({ raw })
+    body: JSON.stringify({ raw }),
+    signal: AbortSignal.timeout(15000)
   });
-  if (!response.ok) throw new Error("Gmail API send failed with HTTP " + response.status + ".");
+  if (!response.ok) throw await gmailFailure(response, "send");
 }
