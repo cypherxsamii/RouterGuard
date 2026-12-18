@@ -15,6 +15,7 @@ test('preview hosts fail closed without an explicit API target', () => {
 test('production API URL is rejected on non-production hosts', () => {
   assert.equal(resolveApiBase('feature-branch.router-guard.pages.dev', PRODUCTION_API), '');
   assert.equal(resolveApiBase('localhost', PRODUCTION_API + '/'), '');
+  assert.equal(resolveApiBase('preview.example.test', 'https://ROUTERGUARD.NOREPLYLUMICHATAI.WORKERS.DEV/api'), '');
 });
 
 test('dedicated non-production API URLs are allowed on preview hosts', () => {
