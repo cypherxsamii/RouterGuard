@@ -2,7 +2,7 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucide-react';
 import ActivationKeyPanel from './ActivationKeyPanel';
 
-const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
+const API_BASE=(import.meta.env.VITE_API_BASE_URL || 'https://routerguard.noreplylumichatai.workers.dev').replace(/\/$/,'');
 type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment';
 type SessionUser={email?:string;name?:string;image?:string|null;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
@@ -18,6 +18,7 @@ async function authRequest(path:string,body?:Record<string,unknown>):Promise<Api
  return data;
 }
 function unwrap(value:ApiResult):ApiResult{return value.data&&typeof value.data==='object'?value.data as ApiResult:value;}
+function readableError(error:unknown,fallback:string):string{const message=error instanceof Error?error.message.trim():'';return message&&message.length<=220?message:fallback;}
 function getManualSecret(uri:string):string{
  try{return new URL(uri).searchParams.get('secret')||'';}catch{return '';}
 }
@@ -43,14 +44,14 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
 
  const passwordRules=[{label:'At least 12 characters',ok:password.length>=12},{label:'Uppercase letter',ok:/[A-Z]/.test(password)},{label:'Lowercase letter',ok:/[a-z]/.test(password)},{label:'Number',ok:/[0-9]/.test(password)},{label:'Special character',ok:/[^A-Za-z0-9]/.test(password)}];
  const passwordValid=passwordRules.every(rule=>rule.ok);
- async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'sign-in'});setCode('');setPhase('otp');setNotice('A 6-digit verification code has been sent. Check your inbox, then Junk or Spam if it is missing.');}catch(e){setError('We could not send your verification code. Check your details and try again.');}finally{setBusy(false);}}
+ async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();const normalizedEmail=email.trim().toLowerCase();setEmail(normalizedEmail);setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email:normalizedEmail,type:'sign-in'});setCode('');setPhase('otp');setNotice('A 6-digit verification code has been sent. Check your inbox, then Junk or Spam if it is missing.');}catch(e){setError(readableError(e,'We could not send your verification code. Check your details and try again.'));}finally{setBusy(false);}}
  async function verifySignupOtp(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{await authRequest('sign-in/email-otp',{email,otp:code,name});setCode('');setPhase('password-setup');setNotice('Email verified. Now create a password to finish setting up your account.');}
-  catch(e){setError('That code could not be verified. Check it and try again.');}
+  catch(e){setError(readableError(e,'That code could not be verified. Check it and try again.'));}
   finally{setBusy(false);}
  }
- async function finishPasswordSetup(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('account/set-password',{newPassword:password});setPassword('');setConfirmPassword('');await refreshSession();setNotice('Account created successfully.');}catch(e){setError('We could not complete account creation. Please try again.');}finally{setBusy(false);}}
+ async function finishPasswordSetup(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('account/set-password',{newPassword:password});setPassword('');setConfirmPassword('');await refreshSession();setNotice('Account created successfully.');}catch(e){setError(readableError(e,'We could not complete account creation. Please try again.'));}finally{setBusy(false);}}
  async function signIn(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
@@ -58,13 +59,13 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
    setPassword('');
    if(result.twoFactorRedirect){setPhase('challenge');setNotice('Enter the code from your authenticator app or a one-time backup code.');}
    else await refreshSession();
-  }catch(e){setError('We could not sign you in. Check your email and password, then try again.');}
+  }catch(e){setError(readableError(e,'We could not sign you in. Check your email and password, then try again.'));}
   finally{setBusy(false);}
  }
  async function verifyChallenge(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{await authRequest(backupMode?'two-factor/verify-backup-code':'two-factor/verify-totp',backupMode?{code}:{code,trustDevice:false});setCode('');setBackupMode(false);await refreshSession();}
-  catch(e){setError('The verification code was not accepted. Please try again.');}
+  catch(e){setError(readableError(e,'The verification code was not accepted. Please try again.'));}
   finally{setBusy(false);}
  }
  async function beginEnrollment(event:FormEvent<HTMLFormElement>){
