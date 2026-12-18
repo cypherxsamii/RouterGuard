@@ -2,12 +2,14 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucide-react';
 import ActivationKeyPanel from './ActivationKeyPanel';
 
-const API_BASE=(import.meta.env.VITE_API_BASE_URL || 'https://routerguard.noreplylumichatai.workers.dev').replace(/\/$/,'');
+import {getApiBase} from './apiBase';
+const API_BASE=getApiBase();
 type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment';
 type SessionUser={email?:string;name?:string;image?:string|null;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
 
 async function authRequest(path:string,body?:Record<string,unknown>):Promise<ApiResult>{
+ if(!API_BASE) throw new Error('Account service is not configured for this preview.');
  const response=await fetch(`${API_BASE}/api/auth/${path}`,{
   method:body?'POST':'GET',credentials:'include',
   headers:body?{'content-type':'application/json'}:undefined,
