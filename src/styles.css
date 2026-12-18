@@ -36,3 +36,78 @@
 .portal-auth-links{display:flex;gap:10px;margin-top:12px}.portal-auth-links a,.portal-foot a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#bdeee2;border:1px solid #315c60;background:#102b32;border-radius:7px;padding:9px 14px;font-size:12px;font-weight:700}.portal-auth-links a:hover,.portal-foot a:hover{background:#17414a}
 
 .about-page{display:grid;gap:15px;max-width:900px}.about-hero{padding:24px}.about-mark{width:48px;height:48px;display:grid;place-items:center;border:1px solid #275746;background:#12271f;color:#72dcb4;border-radius:10px;margin-bottom:17px}.about-hero h2,.about-contact h2,.about-section-title h2{font:600 20px 'Space Grotesk';margin:7px 0}.about-hero>p,.about-update>p{font-size:11px;line-height:1.7;color:#91a1b6;max-width:720px}.about-version{display:flex;gap:10px;align-items:center;margin-top:17px;color:#8fa1b8;font-size:10px}.about-version b{color:#72dcb4;border:1px solid #275746;background:#12271f;border-radius:5px;padding:5px 8px}.about-section-title{display:flex;justify-content:space-between;align-items:center;color:#72dcb4}.about-section-title h2{color:#e7edf7}.about-update-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0}.about-update .contact-plan{margin:0}.about-update-status{padding:10px 12px;border:1px solid #304660;background:#101e30;border-radius:7px}.about-update>small,.about-legal{font-size:9px;line-height:1.6;color:#7f91a8}.about-contact{padding:20px}.about-contact-row{display:flex;align-items:flex-start;gap:13px;padding:14px 0;border-top:1px solid #1d2b40;color:#72dcb4}.about-contact-row div{display:grid;gap:5px}.about-contact-row small{font-size:9px;color:#8293a9}.about-contact-row a,.about-contact-row span{font-size:11px;color:#dce6f2;text-decoration:none;overflow-wrap:anywhere}.about-contact-row a:hover{color:#72dcb4}.about-spin{animation:about-spin .9s linear infinite}@keyframes about-spin{to{transform:rotate(360deg)}}
+.about-principles,.about-roadmap{padding:22px}.about-principles h2,.about-roadmap h2{font:600 19px 'Space Grotesk';margin:8px 0 16px}.about-principle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.about-principle-grid article{padding:15px;border:1px solid #22364b;background:#0a1524;border-radius:8px}.about-principle-grid article>svg{color:#72dcb4;margin-bottom:9px}.about-principle-grid article b{display:block;font-size:11px;color:#e1ebf6}.about-principle-grid article p,.about-roadmap p{font-size:10px;line-height:1.7;color:#91a1b6;margin:7px 0 0}.about-roadmap p+p{margin-top:10px}@media(max-width:650px){.about-principle-grid{grid-template-columns:1fr}}
+
+
+/* User-selectable light theme */
+.theme-toggle{display:inline-flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid #34465c;border-radius:7px;background:#142236;color:#dce6f2;font:600 10px 'DM Sans';cursor:pointer}
+.theme-toggle:hover{border-color:#43d6a0;color:#8be5c7}
+.app.light{background:#f3f6fa;color:#182536;color-scheme:light}
+.app.light .side{background:#fff;border-color:#dce4ed}
+.app.light .brand b,.app.light main header,.app.light .heading h1,.app.light .panel h2,.app.light .panel h3{color:#182536}
+.app.light .workspace,.app.light .panel,.app.light .stat,.app.light .dialog{background:#fff;border-color:#dce4ed;color:#24364b}
+.app.light .workspace{color:#35465b}
+.app.light .nav{color:#53657b}
+.app.light .nav:hover,.app.light .nav.active{background:#e8f4f1;color:#126b55}
+.app.light .sidefoot,.app.light .sidefoot small,.app.light .heading p,.app.light .panel p,.app.light .legend,.app.light .panel footer{color:#63758a}
+.app.light .privacy{background:#edf8f3;border-color:#c7e6d8}
+.app.light .privacy b,.app.light .privacy p{color:#315b4b}
+.app.light main{background:#f3f6fa}
+.app.light main header{background:#fff;border-color:#dce4ed}
+.app.light .warning{background:#fff8e9;border-color:#ead7a8;color:#76551b}
+.app.light .warning p{color:#806c48}
+.app.light .topright b,.app.light .topright>svg{color:#53657b}
+.app.light .theme-toggle{background:#f1f5f9;border-color:#cbd6e2;color:#33465c}
+.app.light .stat>div,.app.light .stat small,.app.light .routerinfo p,.app.light .routerinfo small{color:#63758a}
+.app.light .routerinfo,.app.light .caprow,.app.light .devrow,.app.light .thead{border-color:#e2e8f0}
+.app.light .devrow,.app.light .devrow b,.app.light .devrow span,.app.light .devrow code{color:#33465c}
+.app.light .search,.app.light .search input,.app.light .field input{background:#f8fafc;border-color:#d4dee8;color:#24364b}
+.app.light .about-hero>p,.app.light .about-update>p,.app.light .about-principle-grid article p,.app.light .about-roadmap p{color:#63758a}
+.app.light .about-section-title h2,.app.light .about-contact-row a,.app.light .about-contact-row span{color:#24364b}
+.app.light .about-principle-grid article{background:#f8fafc;border-color:#dce4ed}
+.app.light .about-principle-grid article b{color:#24364b}
+.app.light .about-update-status{background:#f1f5f9;border-color:#d6e0ea;color:#53657b}
+.app.light .dialog>p,.app.light .field,.app.light .dialoghead label{color:#53657b}
+.app.light .safe{background:#edf8f3;border-color:#c7e6d8;color:#315b4b}
+.app.light .bottomnote{color:#63758a}
+.app.light .bottomnote span{color:#23775d}
+
+
+/* Contrast-complete theme overrides: text and surfaces always switch together. */
+.app.light{color:#172334;background:#f4f7fb;color-scheme:light}
+.app.light .side,.app.light main,.app.light main header,.app.light .content{background:#f4f7fb;color:#172334}
+.app.light .side{background:#ffffff}
+.app.light .brand small,.app.light .navlabel,.app.light .sidefoot>small{color:#64748b}
+.app.light .workspace{background:#f8fafc;color:#334155;border-color:#d8e1eb}
+.app.light .nav{color:#475569}
+.app.light .nav.active,.app.light .nav:hover{background:#e5f4ef;color:#145b48}
+.app.light .privacy{background:#edf8f2;border-color:#c6e7d6;color:#167653}
+.app.light .privacy b{color:#174d3d}
+.app.light .privacy p{color:#42685b}
+.app.light .agent{color:#475569}
+.app.light main header{background:#fff;border-color:#dce4ed;color:#334155}
+.app.light main header em,.app.light .heading p{color:#64748b}
+.app.light .heading h1,.app.light .heading h2,.app.light .panel h2,.app.light .panel h3,.app.light .dialog h2{color:#172334}
+.app.light .heading label,.app.light .eyebrow{color:#18765d}
+.app.light .panel,.app.light .stat,.app.light .dialog{background:#fff;border-color:#dce4ed;color:#243449}
+.app.light .panel p,.app.light .panel small,.app.light .stat small,.app.light .stat>div,.app.light .routerinfo p,.app.light .routerinfo small,.app.light .legend{color:#52647a}
+.app.light .warning{background:#fff8e8;border-color:#e8d39e;color:#754f10}
+.app.light .warning p{color:#806a42}
+.app.light .outline,.app.light .panel button,.app.light .link,.app.light .save-defaults{color:#155c49}
+.app.light .outline,.app.light .theme-toggle{background:#fff;border-color:#cbd7e3}
+.app.light .theme-toggle{color:#243449}
+.app.light .routerinfo,.app.light .caprow,.app.light .devrow,.app.light .thead,.app.light .about-contact-row{border-color:#e2e8f0}
+.app.light .devrow,.app.light .devrow b,.app.light .devrow span,.app.light .devrow code,.app.light .thead{color:#334155}
+.app.light .search,.app.light .search input,.app.light input,.app.light textarea,.app.light select{background:#fff;border-color:#cbd5e1;color:#172334}
+.app.light .search input::placeholder,.app.light input::placeholder,.app.light textarea::placeholder{color:#64748b}
+.app.light .pill{color:#334155}
+.app.light .about-mark,.app.light .about-principle-grid article{background:#f0f7f4;border-color:#cfe5da}
+.app.light .about-principle-grid article b,.app.light .about-contact-row a,.app.light .about-contact-row span{color:#243449}
+.app.light .about-principle-grid article p,.app.light .about-roadmap p,.app.light .about-hero>p,.app.light .about-update>p,.app.light .about-legal{color:#52647a}
+.app.light .about-section-title h2{color:#172334}
+.app.light .about-update-status{background:#f1f5f9;border-color:#d5dee8;color:#334155}
+.app.light .field,.app.light .dialog>p,.app.light .dialoghead label{color:#334155}
+.app.light .safe{background:#edf8f2;border-color:#c6e7d6;color:#245b48}
+.app.light .bottomnote{color:#52647a}
+.app.light .bottomnote span{color:#176b52}
+.app.light .contact-plan,.app.light .save{color:#fff}
