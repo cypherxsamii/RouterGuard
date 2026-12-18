@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 VERSION='0.2.0'; PAIR_TTL=300; SESSION_TTL=28800
-ORIGINS=[x.strip() for x in os.getenv('ROUTERGUARD_ALLOWED_ORIGINS','http://localhost:5173,http://127.0.0.1:5173,https://routerguard.pages.dev').split(',') if x.strip()]
+ORIGINS=[x.strip() for x in os.getenv('ROUTERGUARD_ALLOWED_ORIGINS','http://localhost:5173,http://127.0.0.1:5173,https://router-guard.pages.dev').split(',') if x.strip()]
 app=FastAPI(title='RouterGuard Local Agent',version=VERSION,docs_url=None,redoc_url=None)
 app.add_middleware(CORSMiddleware,allow_origins=ORIGINS,allow_credentials=False,allow_methods=['GET','POST','OPTIONS'],allow_headers=['Authorization','Content-Type'])
 pair_code=format(secrets.randbelow(100000000),'08d'); pair_expires=time.monotonic()+PAIR_TTL; sessions={}; failures={}
@@ -29,7 +29,9 @@ def _auth(authorization: Annotated[str | None, Header()] = None) -> str:
     return token
 @app.middleware('http')
 async def localhost_only(request: Request, call_next):
-    _check_loopback(request); response=await call_next(request); response.headers['Cache-Control']='no-store'
+    if not _is_loopback_request(request):
+        return JSONResponse(status_code=403, content={'detail':'The local agent accepts requests only through localhost.'}, headers={'Cache-Control':'no-store'})
+    response=await call_next(request); response.headers['Cache-Control']='no-store'
     if request.method=='OPTIONS': response.headers['Access-Control-Allow-Private-Network']='true'
     return response
 @app.on_event('startup')
