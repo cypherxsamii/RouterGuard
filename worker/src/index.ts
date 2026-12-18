@@ -190,14 +190,14 @@ export default {
       let databaseReady = false;
       try {
         const tables = await env.DB.prepare(
-          "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('user','session','account','verification','account_access_controls')"
+          "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('user','session','account','verification','twoFactor','account_access_controls')"
         ).all<{name:string}>();
         const available = new Set((tables.results ?? []).map((row) => row.name));
-        databaseReady = ["user","session","account","verification","account_access_controls"].every((name) => available.has(name));
+        databaseReady = ["user","session","account","verification","twoFactor","account_access_controls"].every((name) => available.has(name));
       } catch {
         databaseReady = false;
       }
-      const authReady = Boolean(env.BETTER_AUTH_SECRET && env.BETTER_AUTH_SECRET.length >= 32 && env.BETTER_AUTH_URL);
+      const authReady = Boolean(env.BETTER_AUTH_SECRET && env.BETTER_AUTH_SECRET.length >= 32 && env.BETTER_AUTH_URL && allowedOrigins(env).length > 0);
       const emailReady = Boolean(
         env.GOOGLE_CLIENT_ID?.trim() &&
         env.GOOGLE_CLIENT_SECRET?.trim() &&
