@@ -9,19 +9,27 @@ interface Env extends GmailEnv {
   BETTER_AUTH_URL: string;
   APP_ORIGINS: string;
   ALLOW_PUBLIC_SIGNUP?: string;
+  ADMIN_SECURITY_EMAIL?: string;
 }
 
 function allowedOrigins(env: Env): string[] {
   return (env.APP_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);
 }
 
-const ADMIN_SECURITY_EMAIL = "cypherxsamii@gmail.com";
+const DEFAULT_ADMIN_SECURITY_EMAIL = "cypherxsamii@gmail.com";
+
+function adminSecurityRecipients(env: Env): string[] {
+  const recipient = (env.ADMIN_SECURITY_EMAIL || DEFAULT_ADMIN_SECURITY_EMAIL).trim().toLowerCase();
+  return recipient ? [recipient] : [];
+}
 
 async function notifySecurity(env: Env, recipients: string[], subject: string, heading: string, detail: string) {
   const unique = [...new Set(recipients.map((value) => value.trim().toLowerCase()).filter(Boolean))];
-  await Promise.all(unique.map((to) => sendSecurityAlert(env, {
+  const results = await Promise.allSettled(unique.map((to) => sendSecurityAlert(env, {
     to, subject, heading, detail, eventTime: new Date().toISOString()
   })));
+  const failed = results.filter((result) => result.status === "rejected").length;
+  if (failed) console.error("One or more RouterGuard security alert emails could not be delivered.", { failed, total: unique.length });
 }
 
 function createAuth(env: Env) {
@@ -61,10 +69,10 @@ function createAuth(env: Env) {
           recipientName: user.name,
           expiryMinutes: 30
         });
-        await notifySecurity(env, [ADMIN_SECURITY_EMAIL], "RouterGuard password recovery requested", "Password recovery requested", "A password-reset link was requested for account " + user.email + ". The private reset link was sent only to that account email.");
+        await notifySecurity(env, adminSecurityRecipients(env), "RouterGuard password recovery requested", "Password recovery requested", "A password-reset link was requested for account " + user.email + ". The private reset link was sent only to that account email.");
       },
       onPasswordReset: async ({ user }) => {
-        await notifySecurity(env, [user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password changed", "Password successfully changed", "The password for RouterGuard account " + user.email + " was successfully changed.");
+        await notifySecurity(env, [user.email, ...adminSecurityRecipients(env)], "RouterGuard password changed", "Password successfully changed", "The password for RouterGuard account " + user.email + " was successfully changed.");
       },
       revokeSessionsOnPasswordReset: true
     },
@@ -193,7 +201,7 @@ export default {
         const cf = (request as Request & { cf?: { city?: string; region?: string; country?: string } }).cf;
         const ip = request.headers.get("cf-connecting-ip") || "Unavailable";
         const location = [cf?.city, cf?.region, cf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
-        await notifySecurity(env, [session.user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password created", "Account password created", "A first sign-in password was created for RouterGuard account " + session.user.email + ". Approximate location: " + location + ". Public IP: " + ip + ". Device/browser: " + (request.headers.get("user-agent") || "Unavailable") + ". Time: " + new Date().toISOString() + ". Location may be inaccurate.");
+        await notifySecurity(env, [session.user.email, ...adminSecurityRecipients(env)], "RouterGuard password created", "Account password created", "A first sign-in password was created for RouterGuard account " + session.user.email + ". Approximate location: " + location + ". Public IP: " + ip + ". Device/browser: " + (request.headers.get("user-agent") || "Unavailable") + ". Time: " + new Date().toISOString() + ". Location may be inaccurate.");
       } catch (error) {
         console.error("Initial password notification delivery failed.", error instanceof Error ? error.message : "unknown error");
       }
@@ -265,7 +273,7 @@ export default {
           const signedIn = await auth.api.getSession({ headers: request.headers });
           if (signedIn?.user?.email) {
             const account = signedIn.user as typeof signedIn.user & { role?: string };
-            const recipients = account.role === "admin" ? [signedIn.user.email, ADMIN_SECURITY_EMAIL] : [signedIn.user.email];
+            const recipients = account.role === "admin" ? [signedIn.user.email, ...adminSecurityRecipients(env)] : [signedIn.user.email];
                         await notifySecurity(env, recipients, "RouterGuard MFA sign-in completed", "Authenticator verification completed", signInContext);
           }
         } catch (error) {
@@ -278,7 +286,7 @@ export default {
           const afterEnabled = Boolean(afterSession?.user && (afterSession.user as typeof afterSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
           const event = !beforeEnabled && afterEnabled ? "enabled" : beforeEnabled && !afterEnabled ? "disabled" : null;
           if (event) {
-                        await notifySecurity(env, [beforeSession.user.email, ADMIN_SECURITY_EMAIL],
+                        await notifySecurity(env, [beforeSession.user.email, ...adminSecurityRecipients(env)],
               "RouterGuard two-factor authentication " + event, "Two-factor authentication " + event,
               "Authenticator-based two-factor authentication was " + event + " for account " + beforeSession.user.email + ". " + signInContext);
           }
@@ -294,7 +302,7 @@ export default {
           const imageChanged = Object.prototype.hasOwnProperty.call(requestedProfile, "image") && requestedProfile.image !== oldImage;
           const changes = [nameChanged ? "display name" : "", imageChanged ? "profile photo" : ""].filter(Boolean);
           if (changes.length) {
-                        await notifySecurity(env, [profileChangeSession.user.email, ADMIN_SECURITY_EMAIL],
+                        await notifySecurity(env, [profileChangeSession.user.email, ...adminSecurityRecipients(env)],
               "RouterGuard profile updated", "Account profile updated",
               "The " + changes.join(" and ") + " for RouterGuard account " + profileChangeSession.user.email + " was updated. " + signInContext);
           }
@@ -304,7 +312,7 @@ export default {
       }
       if (response.ok && passwordChangeSession?.user?.email && passwordChangePath) {
         try {
-                    await notifySecurity(env, [passwordChangeSession.user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked. " + signInContext);
+                    await notifySecurity(env, [passwordChangeSession.user.email, ...adminSecurityRecipients(env)], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked. " + signInContext);
         }
         catch (error) { console.error("Password-change notification delivery failed.", error instanceof Error ? error.message : "unknown error"); }
       }
