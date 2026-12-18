@@ -17,6 +17,8 @@ RouterGuard's current web client is a static React/Vite app. This deployment ser
 | Build command | `npm run build` |
 | Build output directory | `dist` |
 
+For the **`routerguard-admin`** project, use the same repository and the same root build settings above. Set `VITE_PORTAL=admin` in that project's build environment (Production and Preview as appropriate). Do not set the root directory to an `admin` or `router-guard-admin` subfolder: no such application directory exists. For the **`routerguard`** user project, leave `VITE_PORTAL` unset or set it to `user`. Both projects should set `VITE_API_BASE_URL` to the intended Worker URL; use a dedicated non-production Worker for previews where possible.
+
 7. Select **Save and Deploy**. Cloudflare will build the app and provide its `*.pages.dev` URL.
 
 Cloudflare's Git integration creates production deployments from the configured production branch and preview deployments for other branches / pull requests. If the desired `routerguard.pages.dev` name is unavailable, choose another free project name; no custom domain is required.
