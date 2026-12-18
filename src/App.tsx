@@ -19,7 +19,7 @@ const contactPhone='+923393817860';
 const contactHref=`mailto:${contactEmail}?subject=${encodeURIComponent('RouterGuard support inquiry')}`;
 function Pill({state}:{state:Capability['state']}){return <span className={'pill '+state}>{({available:'Available',requires_setup:'Setup needed',unsupported:'Unsupported',unknown:'Not verified'} as const)[state]}</span>}
 function LockedPage({title,tier,description,features}:{title:string;tier:string;description:string;features:string[]}){return <section className="panel locked-feature-page"><div className="locked-feature-icon"><LockKeyhole size={22}/></div><span className="eyebrow">{tier.toUpperCase()} PLAN FEATURE</span><h2>{title}</h2><p>{description}</p><ul>{features.map(x=><li key={x}>{x}</li>)}</ul><div className="plan-contact-actions"><a className="contact-plan" href={contactHref}>Email support <span>↗</span></a><a className="contact-plan secondary-contact" href={`tel:${contactPhone}`}>Call +92 339 3817860</a><small>{contactEmail}</small></div><small>Locked in Basic Free. Availability also depends on verified router/gateway support.</small></section>}
-export default function App(){
+export default function App({onSessionExpired}:{onSessionExpired?:()=>void}={}){
  const [active,setActive]=useState('Overview');const [theme,setTheme]=useState<'dark'|'light'>(()=>localStorage.getItem('routerguard-theme')==='light'?'light':'dark');const [profiles,setProfiles]=useState<LocalRouterProfile[]>(readSavedProfiles);const [selectedProfileId,setSelectedProfileId]=useState(()=>readSavedProfiles()[0]?.id||'');const [router,setRouter]=useState<RouterIdentity>(()=>{const p=readSavedProfiles()[0];return p?{manufacturer:p.manufacturer,model:p.model,firmware:p.firmware,confidence:'unknown'}:seed});const [gateway,setGateway]=useState(()=>readSavedProfiles()[0]?.gateway||'192.168.100.1');const [modal,setModal]=useState(false);
  const caps=useMemo(()=>assessCapabilities(router),[router]);
  return <div className={'app '+(theme==='light'?'light':'dark')}>
@@ -36,7 +36,7 @@ export default function App(){
     <div className="heading"><div><label>NETWORK COMMAND CENTER</label><h1>{active==='Overview'?'Network overview':active}</h1><p>Monitor your network with transparent, privacy-first insights.</p></div><button className="outline" onClick={()=>{setRouter(seed);setGateway('192.168.100.1');setSelectedProfileId('');setModal(true)}}><Router size={16}/> Add router</button></div>
     <div className="warning"><AlertTriangle/><div><b>No verified router connection</b><p>RouterGuard will not show sample devices or invented traffic. Add a router profile and open its local management page to begin compatibility setup.</p></div><button onClick={()=>setModal(true)}>Add router</button></div>
     {active==='Plans & access'?<PlanCenter/>:
-     active==='Settings'?<><DefaultSettings profileId={selectedProfileId}/><AccountSecurity/></>:
+     active==='Settings'?<><DefaultSettings profileId={selectedProfileId}/><AccountSecurity onUnauthenticated={onSessionExpired}/></>:
      active==='About'?<AboutPage/>:
      active==='Contact Us'?<ContactPage/>:
           active==='DNS insights'?<LockedPage title="DNS & website controls" tier="Advanced" description="Domain visibility and blocking require a supported DNS resolver or gateway policy integration." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>:

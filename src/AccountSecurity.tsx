@@ -25,8 +25,8 @@ function getManualSecret(uri:string):string{
  try{return new URL(uri).searchParams.get('secret')||'';}catch{return '';}
 }
 
-type AccountSecurityProps={routeMode?:'login'|'signup';onNavigate?:(path:string)=>void};
-export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityProps={}){
+type AccountSecurityProps={routeMode?:'login'|'signup';onNavigate?:(path:string)=>void;onAuthenticated?:()=>void;onUnauthenticated?:()=>void};
+export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,onUnauthenticated}:AccountSecurityProps={}){
  const [phase,setPhase]=useState<Phase>('checking');
  const [user,setUser]=useState<SessionUser|null>(null);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [name,setName]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [showPassword,setShowPassword]=useState(false);const [showConfirm,setShowConfirm]=useState(false);
@@ -37,10 +37,12 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
 
  async function refreshSession(){
   const result=await authRequest('get-session');
-  const session=(result.session&&typeof result.session==='object'?result.session:result) as ApiResult;
-  const account=session.user&&typeof session.user==='object'?session.user as SessionUser:null;
-  if(account){setUser(account);setProfileName(account.name||'');setProfileImage(account.image||'');setPhase('signed-in');setNotice('');}
-  else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');}
+  const payload=(result.data&&typeof result.data==='object'?result.data:result) as ApiResult;
+  const session=(payload.session&&typeof payload.session==='object'?payload.session:payload) as ApiResult;
+  const accountValue=payload.user??session.user;
+  const account=accountValue&&typeof accountValue==='object'?accountValue as SessionUser:null;
+  if(account){setUser(account);setProfileName(account.name||'');setProfileImage(account.image||'');setPhase('signed-in');setNotice('');onAuthenticated?.();}
+  else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');onUnauthenticated?.();}
  }
  useEffect(()=>{if(!API_BASE){setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('This preview is isolated. Configure a dedicated non-production account API before testing sign-in or registration.');return;}refreshSession().catch(()=>{setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('We are unable to connect right now. Please try again later.');});},[]);
 
@@ -103,7 +105,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
  async function changeAccountPassword(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(newPassword.length<12||newPassword.length>128||!/[A-Z]/.test(newPassword)||!/[a-z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[^A-Za-z0-9]/.test(newPassword)){setError('Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}if(newPassword!==confirmNewPassword){setError('New passwords do not match.');setBusy(false);return;}try{await authRequest('change-password',{currentPassword,newPassword,revokeOtherSessions:true});setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setNotice('Password changed. A security notification will be sent to your account email.');}catch(e){setError(readableError(e,'We could not change your password. Check your current password and try again.'));}finally{setBusy(false);}}
  async function signOut(){
   setBusy(true);try{await authRequest('sign-out',{});}catch{/* Session may already be expired. */}
-  setUser(null);setPassword('');setCode('');setSecret('');setBackupCodes([]);setPhase('signed-out');setNotice('Signed out.');
+  setUser(null);setPassword('');setCode('');setSecret('');setBackupCodes([]);setPhase('signed-out');setNotice('Signed out.');onUnauthenticated?.();
   setBusy(false);
  }
  async function copyCodes(){

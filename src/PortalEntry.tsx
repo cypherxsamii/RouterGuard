@@ -3,6 +3,9 @@ import {ArrowRight,ArrowUpRight,ShieldCheck,LockKeyhole,Globe2,Activity,Eye,Netw
 import App from './App';
 import AdminPortal from './AdminPortal';
 import AccountSecurity from './AccountSecurity';
+import {getApiBase} from './apiBase';
+
+const API_BASE=getApiBase();
 
 type PortalMode='welcome'|'guest';
 function Brand(){return <div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>SMART NETWORK SECURITY</span></div></div>;}
@@ -71,6 +74,29 @@ function UserPortalWelcome({navigate}:{navigate:(path:string)=>void}){
  </main>;
 }
 
+function AuthenticatedWorkspace({navigate}:{navigate:(path:string)=>void}){
+ const [status,setStatus]=useState<'checking'|'authenticated'|'signed-out'|'unavailable'>('checking');
+ useEffect(()=>{
+  let active=true;
+  if(!API_BASE){setStatus('unavailable');return()=>{active=false;};}
+  void fetch(API_BASE+'/api/auth/get-session',{credentials:'include',cache:'no-store'})
+   .then(async response=>{
+    if(!response.ok)throw new Error('Account service unavailable');
+    const result=await response.json() as {data?:{session?:unknown;user?:unknown};session?:unknown;user?:unknown};
+    const payload=result.data&&typeof result.data==='object'?result.data:result;
+    const session=payload.session&&typeof payload.session==='object'?payload.session as {user?:unknown}:payload;
+    const user=payload.user??session.user;
+    if(active)setStatus(user&&typeof user==='object'?'authenticated':'signed-out');
+   })
+   .catch(()=>{if(active)setStatus('unavailable');});
+  return()=>{active=false;};
+ },[]);
+ if(status==='checking')return <main className="auth-shell"><section className="auth-form-panel"><p>Checking your RouterGuard account session…</p></section></main>;
+ if(status==='signed-out'){return <main className="auth-shell"><section className="auth-form-panel"><p>Your session is not active.</p><button className="auth-home-link" onClick={()=>navigate('/login')}>Sign in to continue</button></section></main>;}
+ if(status==='unavailable')return <main className="auth-shell"><section className="auth-form-panel"><h2>Workspace unavailable</h2><p>We could not verify your account session. Please check the account service and try signing in again.</p><button className="auth-home-link" onClick={()=>navigate('/login')}>Back to login</button></section></main>;
+ return <App onSessionExpired={()=>navigate('/login')}/>;
+}
+
 export default function PortalEntry(){
  const buildPortal=(import.meta.env.VITE_PORTAL||'').toLowerCase();
  const host=typeof window!=='undefined'?window.location.hostname.toLowerCase():'';
@@ -80,9 +106,10 @@ export default function PortalEntry(){
  useEffect(()=>{const onPopState=()=>setPath(window.location.pathname.toLowerCase());window.addEventListener('popstate',onPopState);return ()=>window.removeEventListener('popstate',onPopState);},[]);
  function navigate(nextPath:string){const normalized=nextPath==='/'?'/':nextPath.toLowerCase();if(window.location.pathname!==normalized)window.history.pushState({},'',normalized);setPath(normalized);window.scrollTo({top:0,behavior:'smooth'});}
  if(isAdminPortal)return <AdminPortal/>;
+ if(path==='/app')return <AuthenticatedWorkspace navigate={navigate}/>;
  if(path==='/login'||path==='/signup'){
   const signup=path==='/signup';
-  return <main className="auth-shell"><div className="auth-backdrop"/><section className="auth-layout"><div className="auth-aside"><Brand/><div><span className="welcome-kicker">ROUTERGUARD ACCOUNT</span><h1>{signup?'Create your secure workspace.':'Welcome back to your network.'}</h1><p>{signup?'One account for your RouterGuard workspace. Verify your email to get started.':'Sign in to continue to your RouterGuard workspace.'}</p></div><div className="auth-assurance"><ShieldCheck size={18}/><span>Private by design. Your router credentials stay local.</span></div></div><div className="auth-form-panel"><button className="auth-home-link" onClick={()=>navigate('/')}>← Home</button><div className="auth-form-heading"><span>{signup?'GET STARTED':'ACCOUNT ACCESS'}</span><h2>{signup?'Create account':'Login'}</h2><p>{signup?'Enter your details to begin registration.':'Enter your account details to continue.'}</p></div><AccountSecurity key={path} routeMode={signup?'signup':'login'} onNavigate={navigate}/><div className="auth-switch">{signup?'Already have an account?':'New to RouterGuard?'} <button onClick={()=>navigate(signup?'/login':'/signup')}>{signup?'Login':'Create account'}</button></div></div></section></main>;
+  return <main className="auth-shell"><div className="auth-backdrop"/><section className="auth-layout"><div className="auth-aside"><Brand/><div><span className="welcome-kicker">ROUTERGUARD ACCOUNT</span><h1>{signup?'Create your secure workspace.':'Welcome back to your network.'}</h1><p>{signup?'One account for your RouterGuard workspace. Verify your email to get started.':'Sign in to continue to your RouterGuard workspace.'}</p></div><div className="auth-assurance"><ShieldCheck size={18}/><span>Private by design. Your router credentials stay local.</span></div></div><div className="auth-form-panel"><button className="auth-home-link" onClick={()=>navigate('/')}>← Home</button><div className="auth-form-heading"><span>{signup?'GET STARTED':'ACCOUNT ACCESS'}</span><h2>{signup?'Create account':'Login'}</h2><p>{signup?'Enter your details to begin registration.':'Enter your account details to continue.'}</p></div><AccountSecurity key={path} routeMode={signup?'signup':'login'} onNavigate={navigate} onAuthenticated={()=>navigate('/app')}/><div className="auth-switch">{signup?'Already have an account?':'New to RouterGuard?'} <button onClick={()=>navigate(signup?'/login':'/signup')}>{signup?'Login':'Create account'}</button></div></div></section></main>;
  }
  return <UserPortalWelcome navigate={navigate}/>;
 }
