@@ -43,7 +43,7 @@ Email delivery uses the Gmail API over HTTPS. Add these as encrypted Cloudflare 
 
 Keep `ROUTERGUARD_LOGO_URL` pointed to the deployed official logo. The OAuth client must be authorized for the narrow `https://www.googleapis.com/auth/gmail.send` scope. Never commit credentials or paste them into source control.
 
-The code path and HTML templates are implemented. Public registration is intentionally blocked by default unless the owner explicitly sets ALLOW_PUBLIC_SIGNUP=true after testing. The signup and admin portals now fall back to the configured production Worker URL when `VITE_API_BASE_URL` is absent, and account forms display short API error messages instead of hiding every failure behind a generic message. Real inbox delivery is not verified until the owner configures OAuth secrets and completes end-to-end tests for OTP, resend, reset and security alerts.
+The code path and HTML templates are implemented. PR #57 sets `ALLOW_PUBLIC_SIGNUP=true` so ordinary users can register after that change is merged and the Worker is deployed. Public registration always receives the server-assigned `user` role; the role field is excluded from client input. Admin accounts are provisioned only through a trusted backend/operator process and must enroll authenticator MFA. Never expose admin provisioning through public signup. The signup and admin portals now fall back to the configured production Worker URL when `VITE_API_BASE_URL` is absent, and account forms display short API error messages instead of hiding every failure behind a generic message. Real inbox delivery is not verified until the owner configures OAuth secrets and completes end-to-end tests for OTP, resend, reset and security alerts.
 
 ## Final verification
 
