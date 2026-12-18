@@ -6,6 +6,7 @@ import DefaultSettings from './DefaultSettings';
 import AccountSecurity from './AccountSecurity';
 import AboutPage from './AboutPage';
 import ContactPage from './ContactPage';
+import RouterProfileVault from './RouterProfileVault';
 import type {RouterIdentity,Capability} from './types';
 
 const seed:RouterIdentity={manufacturer:'',model:'',firmware:'',confidence:'unknown'};
@@ -53,7 +54,7 @@ export default function App(){
       </div>
       {active==='Router compatibility'?<section className="panel capability"><h2>Feature compatibility matrix</h2><p>Support is assessed per model and firmware; unknown never means supported.</p>{caps.map(c=><div className="caprow" key={c.id}><div><b>{c.label}</b><p>{c.reason}</p></div><Pill state={c.state}/></div>)}</section>:
        <section className="panel devices"><div className="paneltitle"><div><h2>{active==='Live traffic'?'Live traffic':'Devices on your network'}</h2><p>Live inventory and traffic will appear only after a verified router integration is available.</p></div></div><div className="empty-router-data"><Network size={24}/><b>No verified device data</b><span>Sample device rows have been removed. Connect a supported router integration to populate this section.</span></div><footer>No demo values · No remote router access</footer></section>}
-      {active==='Overview'&&<div className="panel"><div className="paneltitle"><div><h2>Local router setup</h2><p>Manage a profile for the router connected to this network.</p></div></div><p className="agent-instructions">The router's management page can be opened in a separate tab. Browser security and router firmware determine whether direct monitoring or configuration is supported. Opening the page does not mean RouterGuard is connected.</p><button className="outline" onClick={()=>setModal(true)}>Configure local router</button><p className="agent-disclaimer">No Windows agent, localhost service, pairing code or cloud relay is used.</p></div>}
+      {active==='Overview'&&<><div className="panel"><div className="paneltitle"><div><h2>Local router setup</h2><p>Manage a profile for the router connected to this network.</p></div></div><p className="agent-instructions">The router's management page can be opened in a separate tab. Browser security and router firmware determine whether direct monitoring or configuration is supported. Opening the page does not mean RouterGuard is connected.</p><button className="outline" onClick={()=>setModal(true)}>Configure local router</button><p className="agent-disclaimer">No Windows agent, localhost service, pairing code or cloud relay is used.</p></div><RouterProfileVault profileId={selectedProfileId}/></>}
      </div>}
     <div className="bottomnote">RouterGuard does not bypass ISP restrictions or inspect encrypted HTTPS content. <span>Privacy by design.</span></div>
    </div>
