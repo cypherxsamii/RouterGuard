@@ -38,7 +38,7 @@ Email delivery uses the Gmail API over HTTPS. Add these as encrypted Cloudflare 
 
 Set the non-secret ROUTERGUARD_FROM_EMAIL Worker variable to the authorized sender address. Keep ROUTERGUARD_LOGO_URL pointed to the official HTTPS logo asset. The OAuth client must be authorized for the narrow https://www.googleapis.com/auth/gmail.send scope.
 
-Never commit credentials or place OAuth secrets in Vite variables, D1, browser storage, source control or chat. The email templates and Gmail API sender are implemented in code; actual inbox delivery still requires owner-side secret verification and end-to-end testing.
+Never commit credentials or place OAuth secrets in Vite variables, D1, browser storage, source control or chat. Gmail OAuth and API failures emit a safe diagnostic containing the stage, HTTP status and provider error code only; raw provider response bodies, recipient addresses and OTP values are not logged. Actual inbox delivery still requires owner-side secret verification and end-to-end testing.
 
 ## Verification checklist
 
