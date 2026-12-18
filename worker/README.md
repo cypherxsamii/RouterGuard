@@ -19,7 +19,7 @@ The Cloudflare Worker provides the account and privileged activation-key API use
 
 - Worker URL: `https://routerguard.noreplylumichatai.workers.dev`
 - D1 database binding: `routerguard-auth`
-- Configure `APP_ORIGINS` with the exact deployed User and Admin Pages origins.
+- The configured Pages project origins are `https://router-guard.pages.dev` and `https://router-guard-admin.pages.dev`; the current PR preview origins are listed in `worker/wrangler.toml`. Replace these with any custom domains actually attached to the Pages projects before production use. The Worker must be redeployed after changing these variables.
 - Configure `BETTER_AUTH_URL` and a strong `BETTER_AUTH_SECRET` (at least 32 characters) as Worker environment/secrets.
 - User Pages project: set `VITE_PORTAL=user`.
 - Admin Pages project: set `VITE_PORTAL=admin`.
@@ -43,7 +43,7 @@ Email delivery uses the Gmail API over HTTPS, not SMTP or an App Password. Add t
 - `GOOGLE_REFRESH_TOKEN`
 - `ROUTERGUARD_FROM_EMAIL`
 
-Keep `ROUTERGUARD_LOGO_URL` pointed to the deployed official logo. The OAuth client must be authorized for the narrow `https://www.googleapis.com/auth/gmail.send` scope. Never commit credentials or paste them into source control.
+Keep `ROUTERGUARD_LOGO_URL` pointed to the deployed official logo at `https://router-guard.pages.dev/routerguard-logo.webp` (or the confirmed production user-domain equivalent). The OAuth client must be authorized for the narrow `https://www.googleapis.com/auth/gmail.send` scope. Never commit credentials or paste them into source control.
 
 The code path and HTML templates are implemented, but real inbox delivery is not verified until the owner configures the OAuth secrets and completes end-to-end tests for OTP, resend, reset and security alerts.
 
