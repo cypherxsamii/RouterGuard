@@ -1,1 +1,1 @@
-import React from 'react'; import ReactDOM from 'react-dom/client'; import PortalEntry from './PortalEntry'; import './styles.css'; ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><PortalEntry /></React.StrictMode>);
+import React from 'react'; import ReactDOM from 'react-dom/client'; import PortalEntry from './PortalEntry'; import './styles.css'; import './welcome.css'; ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><PortalEntry /></React.StrictMode>);
