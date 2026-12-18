@@ -189,7 +189,13 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/auth/")) {
-      if (url.pathname === "/api/auth/email-otp/send-verification-otp" && request.method === "POST" && env.ALLOW_PUBLIC_SIGNUP !== "true") {
+      // Keep every public account-creation entry point closed until the owner
+      // explicitly enables registration after production email/auth testing.
+      const signupPaths = new Set([
+        "/api/auth/sign-up/email",
+        "/api/auth/email-otp/send-verification-otp"
+      ]);
+      if (request.method === "POST" && signupPaths.has(url.pathname) && env.ALLOW_PUBLIC_SIGNUP !== "true") {
         return json({ error: "New account registration is temporarily unavailable." }, 403, origin ?? undefined);
       }
       const securityPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/disable";
