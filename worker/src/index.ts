@@ -258,6 +258,20 @@ export default {
       }
       const beforeSession = securityPath ? await auth.api.getSession({ headers: request.headers }) : null;
       const beforeEnabled = Boolean(beforeSession?.user && (beforeSession.user as typeof beforeSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
+      if (profileUpdatePath && request.method === "POST") {
+        if (requestedProfile.name !== undefined &&
+            (typeof requestedProfile.name !== "string" || !requestedProfile.name.trim() || requestedProfile.name.trim().length > 80)) {
+          return json({ error: "Display name must be between 1 and 80 characters." }, 400, origin ?? undefined);
+        }
+        if (typeof requestedProfile.image === "string" && requestedProfile.image.startsWith("data:")) {
+          const imageMatch = requestedProfile.image.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
+          if (!imageMatch) return json({ error: "Profile image must be a valid PNG, JPEG or WebP image." }, 400, origin ?? undefined);
+          const encoded = imageMatch[2];
+          if (encoded.length % 4 !== 0) return json({ error: "Profile image data is invalid." }, 400, origin ?? undefined);
+          const decodedBytes = Math.floor(encoded.length * 3 / 4) - (encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0);
+          if (decodedBytes > 300 * 1024) return json({ error: "Profile images must be 300 KB or smaller." }, 413, origin ?? undefined);
+        }
+      }
       const response = await auth.handler(request);
       if (response.ok && loginPath && loginAccountEmail) {
         try {
