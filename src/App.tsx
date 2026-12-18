@@ -33,7 +33,8 @@ export default function App(){
     <div className="warning"><AlertTriangle/><div><b>Demo workspace — no live router connection</b><p>Device rows and activity are illustrative. RouterGuard has not logged into or changed your router.</p></div><button onClick={()=>setModal(true)}>Review setup</button></div>
     {active==='Plans & access'?<PlanCenter/>:
      active==='Settings'?<><DefaultSettings/><AccountSecurity/></>:
-     active==='About'?<AboutPage/>:\n     active==='Contact Us'?<ContactPage/>:
+     active==='About'?<AboutPage/>:
+     active==='Contact Us'?<ContactPage/>:
           active==='DNS insights'?<LockedPage title="DNS & website controls" tier="Advanced" description="Domain visibility and blocking require a supported DNS resolver or gateway policy integration." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>:
      active==='Security'?<LockedPage title="Advanced security operations" tier="Pro" description="Basic security notices are part of Free. Advanced inspection and prevention tools are available in Pro where supported." features={['Packet capture and protocol analysis','IDS/IPS integrations','Advanced firewall policies and owner-approved response']}/>:
      <div>
