@@ -8,6 +8,7 @@ interface Env extends GmailEnv {
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
   APP_ORIGINS: string;
+  ALLOW_PUBLIC_SIGNUP?: string;
 }
 
 function allowedOrigins(env: Env): string[] {
@@ -188,6 +189,9 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/auth/")) {
+      if (url.pathname === "/api/auth/email-otp/send-verification-otp" && request.method === "POST" && env.ALLOW_PUBLIC_SIGNUP !== "true") {
+        return json({ error: "New account registration is temporarily unavailable." }, 403, origin ?? undefined);
+      }
       const securityPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/disable";
       const passwordChangePath = url.pathname === "/api/auth/change-password";
       const profileUpdatePath = url.pathname === "/api/auth/update-user";
