@@ -34,7 +34,7 @@ function declarationFor(selector, property) {
 }
 
 const palettes = [
-  { name: 'app light primary text on canvas', selector: '.app.light', foreground: '#172334', background: '#f4f7fb', fgProperty: 'color', bgProperty: 'background' },
+  { name: 'app light primary heading text on canvas', selector: '.app.light .heading h1', backgroundSelector: '.app.light main', foreground: '#172334', background: '#f4f7fb', fgProperty: 'color', bgProperty: 'background' },
   { name: 'app light secondary text on white surface', selector: '.app.light .panel p', backgroundSelector: '.app.light .panel', foreground: '#52647a', background: '#ffffff', fgProperty: 'color', bgProperty: 'background' },
   { name: 'app light warning text on warning surface', selector: '.app.light .warning', foreground: '#754f10', background: '#fff8e8', fgProperty: 'color', bgProperty: 'background' },
   { name: 'app light safe text on safe surface', selector: '.app.light .safe', foreground: '#245b48', background: '#edf8f2', fgProperty: 'color', bgProperty: 'background' },
