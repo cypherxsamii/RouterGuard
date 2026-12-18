@@ -36,7 +36,7 @@ export default function App(){
     <div className="heading"><div><label>NETWORK COMMAND CENTER</label><h1>{active==='Overview'?'Network overview':active}</h1><p>Monitor your network with transparent, privacy-first insights.</p></div><button className="outline" onClick={()=>{setRouter(seed);setGateway('192.168.100.1');setSelectedProfileId('');setModal(true)}}><Router size={16}/> Add router</button></div>
     <div className="warning"><AlertTriangle/><div><b>No verified router connection</b><p>RouterGuard will not show sample devices or invented traffic. Add a router profile and open its local management page to begin compatibility setup.</p></div><button onClick={()=>setModal(true)}>Add router</button></div>
     {active==='Plans & access'?<PlanCenter/>:
-     active==='Settings'?<><DefaultSettings/><AccountSecurity/></>:
+     active==='Settings'?<><DefaultSettings profileId={selectedProfileId}/><AccountSecurity/></>:
      active==='About'?<AboutPage/>:
      active==='Contact Us'?<ContactPage/>:
           active==='DNS insights'?<LockedPage title="DNS & website controls" tier="Advanced" description="Domain visibility and blocking require a supported DNS resolver or gateway policy integration." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>:
