@@ -308,6 +308,10 @@ export default {
         return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
       }
       const now = new Date().toISOString();
+      if (userKeyRoute) {
+        const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
+        if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
+      }
       if (userKeyRoute && !account.emailVerified) {
         return json({ error: "Verify your email before using activation keys" }, 403, origin ?? undefined);
       }
