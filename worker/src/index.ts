@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
 import { sendBrandedGmail, sendSecurityAlert, type GmailEnv } from "./email/gmail";
 
@@ -39,6 +40,17 @@ function createAuth(env: Env) {
       requireEmailVerification: true,
       minPasswordLength: 12,
       maxPasswordLength: 128,
+      password: {
+        hash: async (password) => {
+          if (password.length < 12 || password.length > 128 ||
+              !/[A-Z]/.test(password) || !/[a-z]/.test(password) ||
+              !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+            throw new APIError("BAD_REQUEST", { message: "Password must be 12–128 characters and include uppercase, lowercase, a number, and a special character." });
+          }
+          const { hashPassword } = await import("better-auth/crypto");
+          return hashPassword(password);
+        }
+      },
       resetPasswordTokenExpiresIn: 1800,
       sendResetPassword: async ({ user, url }) => {
         await sendBrandedGmail(env, {

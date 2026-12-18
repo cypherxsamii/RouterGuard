@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import AdminPanel from './AdminPanel';
+import {Eye,EyeOff} from 'lucide-react';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
 type Phase='checking'|'login'|'mfa'|'denied'|'dashboard';
@@ -20,6 +21,7 @@ export default function AdminPortal(){
   const [phase,setPhase]=useState<Phase>('checking');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
+  const [showPassword,setShowPassword]=useState(false);
   const [code,setCode]=useState('');
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -66,7 +68,7 @@ export default function AdminPortal(){
       <p>Admin access requires an authorized account and authenticator-based multi-factor verification.</p>
       {phase==='checking'?<div className="admin-checking">{notice}</div>:phase==='mfa'?
         <form onSubmit={verifyMfa} className="portal-form"><label>Authenticator code<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" required minLength={6} maxLength={6}/></label><button className="portal-primary" disabled={busy||code.length!==6}>{busy?'Verifying…':'Verify and continue'}</button><button type="button" className="portal-text-button" onClick={()=>{setPhase('login');setCode('');setError('');}}>Back to sign in</button></form>:
-        <form onSubmit={signIn} className="portal-form"><label>Admin email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label><button className="portal-primary" disabled={busy}>{busy?'Signing in…':'Continue securely'}</button></form>}
+        <form onSubmit={signIn} className="portal-form"><label>Admin email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label><label>Password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label><button className="portal-primary" disabled={busy}>{busy?'Signing in…':'Continue securely'}</button></form>}
       {error&&<div className="portal-error" role="alert">{error}</div>}
       {notice&&phase!=='checking'&&<div className="portal-notice">{notice}</div>}
       <div className="portal-foot"><span><i/> Protected by server-side role checks</span><span>MFA required</span></div>

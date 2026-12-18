@@ -1,8 +1,8 @@
 import {useEffect,useState,type FormEvent} from 'react';
-import {Check,Copy,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucide-react';
+import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucide-react';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
-type Phase='checking'|'signed-out'|'signed-in'|'challenge'|'enrollment';
+type Phase='checking'|'signed-out'|'sign-up'|'signed-in'|'challenge'|'enrollment';
 type SessionUser={email?:string;name?:string;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
 
@@ -24,7 +24,7 @@ function getManualSecret(uri:string):string{
 export default function AccountSecurity(){
  const [phase,setPhase]=useState<Phase>('checking');
  const [user,setUser]=useState<SessionUser|null>(null);
- const [email,setEmail]=useState('');const [password,setPassword]=useState('');
+ const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [name,setName]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [showPassword,setShowPassword]=useState(false);const [showConfirm,setShowConfirm]=useState(false);
  const [code,setCode]=useState('');const [secret,setSecret]=useState('');const [backupMode,setBackupMode]=useState(false);
  const [backupCodes,setBackupCodes]=useState<string[]>([]);
  const [notice,setNotice]=useState('Checking account session…');const [error,setError]=useState('');
@@ -39,6 +39,9 @@ export default function AccountSecurity(){
  }
  useEffect(()=>{if(!API_BASE){setPhase('signed-out');setNotice('Account API is not configured for this deployment.');return;}refreshSession().catch(e=>{setPhase('signed-out');setNotice(e instanceof Error?e.message:'Account service unavailable.');});},[]);
 
+ const passwordRules=[{label:'At least 12 characters',ok:password.length>=12},{label:'Uppercase letter',ok:/[A-Z]/.test(password)},{label:'Lowercase letter',ok:/[a-z]/.test(password)},{label:'Number',ok:/[0-9]/.test(password)},{label:'Special character',ok:/[^A-Za-z0-9]/.test(password)}];
+ const passwordValid=passwordRules.every(rule=>rule.ok);
+ async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('sign-up/email',{name,email,password});setPassword('');setConfirmPassword('');setPhase('signed-out');setNotice('Account request received. Check your email for the verification link before signing in.');}catch(e){setError(e instanceof Error?e.message:'Registration failed.');}finally{setBusy(false);}}
  async function signIn(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
@@ -95,13 +98,20 @@ export default function AccountSecurity(){
   <div className="account-security-heading"><div><span className="eyebrow">ACCOUNT PROTECTION</span><h2>Account security</h2><p>Authenticator protection is optional for regular user accounts.</p></div><ShieldCheck size={23}/></div>
   {!API_BASE?<div className="account-security-note">Account service is not connected yet. This panel becomes active after the RouterGuard API is deployed and configured.</div>:null}
   {phase==='checking'?<p className="account-security-note">{notice}</p>:null}
-  {phase==='signed-out'?<div className="account-security-content">
-   <div className="account-security-note"><LockKeyhole size={16}/><span>Guest mode does not require an account. Sign in only if you already have a RouterGuard account. New account registration remains unavailable until verified email delivery is enabled.</span></div>
-   <form className="account-security-form" onSubmit={signIn}>
+  {phase==='signed-out'||phase==='sign-up'?<div className="account-security-content">
+   <div className="account-security-note"><LockKeyhole size={16}/><span>Guest mode works without an account. New accounts must verify their email before signing in.</span></div>
+   {phase==='sign-up'?<form className="account-security-form" onSubmit={signUp}>
+    <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>
+    <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
+    <label>Create password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
+    <div className="password-rules">{passwordRules.map(r=><span className={r.ok?'password-rule-ok':'password-rule-pending'} key={r.label}>{r.ok?'✓':'○'} {r.label}</span>)}</div>
+    <label>Confirm password<div className="password-input-wrap"><input type={showConfirm?'text':'password'} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" required/><button type="button" className="password-visibility" onClick={()=>setShowConfirm(v=>!v)} aria-label={showConfirm?'Hide confirmation':'Show confirmation'}>{showConfirm?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
+    <button className="account-security-primary" disabled={busy||!API_BASE||!passwordValid||password!==confirmPassword}>{busy?'Creating…':'Create account'}</button><button type="button" className="account-security-secondary" onClick={()=>setPhase('signed-out')}>Back to sign in</button>
+   </form>:<><form className="account-security-form" onSubmit={signIn}>
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label>
-    <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label>
+    <label>Password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
     <button className="account-security-primary" disabled={busy||!API_BASE}>{busy?'Please wait…':'Sign in to account'}</button>
-   </form>
+   </form><button type="button" className="account-security-secondary" onClick={()=>{setPhase('sign-up');setPassword('');setError('');}}>Create a new account</button></>}
    {notice&&<p className="account-security-muted">{notice}</p>}
   </div>:null}
   {phase==='challenge'?<form className="account-security-form" onSubmit={verifyChallenge}>
