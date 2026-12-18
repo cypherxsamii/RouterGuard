@@ -18,23 +18,27 @@ FROM sqlite_master
 WHERE type = 'table'
   AND name IN ('user', 'session', 'account', 'verification', 'twoFactor',
                'activation_keys', 'activation_key_activations',
-               'admin_audit_events', 'account_access_controls')
+               'admin_audit_events', 'account_access_controls', 'activation_keys')
 UNION ALL
 SELECT 'column:user.' || name FROM pragma_table_info('user')
 WHERE name IN ('role', 'twoFactorEnabled')
 UNION ALL
 SELECT 'column:twoFactor.' || name FROM pragma_table_info('twoFactor')
-WHERE name IN ('secret', 'backupCodes', 'verified', 'failedVerificationCount', 'lockedUntil');
+WHERE name IN ('secret', 'backupCodes', 'verified', 'failedVerificationCount', 'lockedUntil')
+UNION ALL
+SELECT 'column:activation_keys.' || name FROM pragma_table_info('activation_keys')
+WHERE name IN ('max_routers');
+
 `;
 const output = run(["wrangler", "d1", "execute", "routerguard-auth", "--local", "--command", query]);
 const expected = [
   "table:user", "table:session", "table:account", "table:verification",
   "table:twoFactor", "table:activation_keys", "table:activation_key_activations",
-  "table:admin_audit_events", "table:account_access_controls",
+  "table:admin_audit_events", "table:account_access_controls", "table:activation_keys",
   "column:user.role", "column:user.twoFactorEnabled",
   "column:twoFactor.secret", "column:twoFactor.backupCodes",
   "column:twoFactor.verified", "column:twoFactor.failedVerificationCount",
-  "column:twoFactor.lockedUntil"
+  "column:twoFactor.lockedUntil", "column:activation_keys.max_routers"
 ];
 const missing = expected.filter((item) => !output.includes(item));
 if (missing.length) {
