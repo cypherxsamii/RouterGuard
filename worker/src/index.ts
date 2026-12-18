@@ -179,6 +179,8 @@ export default {
       if (!session || !session.user.emailVerified) return json({ error: "Verified account session required" }, 401, origin ?? undefined);
       let body: { newPassword?: unknown };
       try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+      const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
+      if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
       const password = typeof body.newPassword === "string" ? body.newPassword : "";
       if (password.length < 12 || password.length > 128 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) return json({ error: "Password must be 12–128 characters and include uppercase, lowercase, a number, and a special character." }, 400, origin ?? undefined);
       await auth.api.setPassword({ body: { newPassword: password }, headers: request.headers });
@@ -198,6 +200,16 @@ export default {
       }
       if (mfaVerifyPath && request.method === "POST") {
         try { const body = await request.clone().json() as { trustDevice?: unknown }; isMfaChallenge = url.pathname.endsWith("verify-backup-code") || body.trustDevice === false; } catch { /* Invalid payload is handled by Better Auth. */ }
+      }
+      if (loginPath && loginAccountEmail) {
+        const access = await env.DB.prepare("SELECT c.status FROM account_access_controls c JOIN user u ON u.id=c.account_id WHERE lower(u.email)=? LIMIT 1").bind(loginAccountEmail).first<{status:string}>();
+        if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
+      } else if (url.pathname !== "/api/auth/sign-out") {
+        const current = await auth.api.getSession({ headers: request.headers });
+        if (current?.user) {
+          const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(current.user.id).first<{status:string}>();
+          if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
+        }
       }
       const requestCf = (request as Request & { cf?: { city?: string; region?: string; country?: string; timezone?: string } }).cf;
       const publicIp = request.headers.get("cf-connecting-ip") || "Unavailable";
@@ -286,17 +298,46 @@ export default {
 
     // All privileged key-management routes require a verified admin session and TOTP.
     const adminKeyRoute = url.pathname.startsWith("/api/admin/activation-keys");
+    const adminAccountRoute = url.pathname === "/api/admin/users" || /^\\/api\\/admin\\/users\\/[^/]+\\/(?:disable|enable)$/.test(url.pathname);
     const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/account/entitlement";
-    if (adminKeyRoute || userKeyRoute) {
+    if (adminKeyRoute || adminAccountRoute || userKeyRoute) {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) return json({ error: "Authentication required" }, 401, origin ?? undefined);
       const account = session.user as typeof session.user & { role?: string; twoFactorEnabled?: boolean };
-      if (adminKeyRoute && (account.role !== "admin" || !account.twoFactorEnabled)) {
+      if ((adminKeyRoute || adminAccountRoute) && (account.role !== "admin" || !account.twoFactorEnabled)) {
         return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
       }
       const now = new Date().toISOString();
       if (userKeyRoute && !account.emailVerified) {
         return json({ error: "Verify your email before using activation keys" }, 403, origin ?? undefined);
+      }
+      if (adminAccountRoute && url.pathname === "/api/admin/users" && request.method === "GET") {
+        const rows = await env.DB.prepare(
+          "SELECT u.id, u.name, u.email, u.emailVerified, u.createdAt, COALESCE(c.status,'active') AS status, c.reason FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin' ORDER BY u.createdAt DESC LIMIT 200"
+        ).all();
+        return json({ users: rows.results ?? [] }, 200, origin ?? undefined);
+      }
+      const accountAccessMatch = url.pathname.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/(disable|enable)$/);
+      if (adminAccountRoute && accountAccessMatch && request.method === "POST") {
+        const targetId = decodeURIComponent(accountAccessMatch[1]);
+        const action = accountAccessMatch[2];
+        const target = await env.DB.prepare("SELECT id, role FROM user WHERE id=? LIMIT 1").bind(targetId).first<{id:string;role?:string}>();
+        if (!target) return json({ error: "Account not found." }, 404, origin ?? undefined);
+        if (target.role === "admin" || target.id === session.user.id) return json({ error: "Administrator accounts cannot be changed here." }, 403, origin ?? undefined);
+        let reason: string | null = null;
+        if (action === "disable") {
+          let body: {reason?:unknown};
+          try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+          reason = typeof body.reason === "string" ? body.reason.trim().slice(0,240) : "";
+          if (!reason) return json({ error: "A reason is required to disable an account." }, 400, origin ?? undefined);
+        }
+        await env.DB.prepare(
+          "INSERT INTO account_access_controls (account_id,status,reason,updated_by,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET status=excluded.status, reason=excluded.reason, updated_by=excluded.updated_by, updated_at=excluded.updated_at"
+        ).bind(targetId, action === "disable" ? "disabled" : "active", reason, session.user.id, now).run();
+        if (action === "disable") {
+          await env.DB.prepare("DELETE FROM session WHERE userId=?").bind(targetId).run();
+        }
+        return json({ status: action === "disable" ? "disabled" : "active" }, 200, origin ?? undefined);
       }
       if (url.pathname === "/api/admin/activation-keys" && request.method === "GET") {
         const rows = await env.DB.prepare(
