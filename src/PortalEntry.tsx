@@ -29,6 +29,10 @@ function UserPortalWelcome() {
 }
 
 export default function PortalEntry() {
-  const portal = (import.meta.env.VITE_PORTAL || 'user').toLowerCase();
-  return portal === 'admin' ? <AdminPortal/> : <UserPortalWelcome/>;
+  // Prefer the explicit build flag, but also detect the dedicated admin Pages hostname.
+  // This keeps the admin portal isolated even if a Pages build omits project env vars.
+  const buildPortal = (import.meta.env.VITE_PORTAL || '').toLowerCase();
+  const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+  const isAdminPortal = buildPortal === 'admin' || host === 'router-guard-admin.pages.dev';
+  return isAdminPortal ? <AdminPortal/> : <UserPortalWelcome/>;
 }
