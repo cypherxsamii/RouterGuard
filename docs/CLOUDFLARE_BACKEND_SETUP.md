@@ -37,7 +37,7 @@ The workflow only runs on manual dispatch and requires the exact database confir
 
 Keep `BETTER_AUTH_SECRET` as an encrypted Cloudflare Worker secret (at least 32 characters). It is required permanently. Do not reuse an account password or send it in chat.
 
-The one-time Better Auth schema migration has completed. The temporary `MIGRATION_SECRET` is no longer needed and must be deleted from both Cloudflare Worker secrets and GitHub Actions repository secrets after the cleanup deployment is confirmed. The migration endpoint and its manual workflow are removed in this cleanup.
+The one-time Better Auth schema bootstrap was reported as completed during setup; verify the live D1 schema before any new production rollout. There is no public migration endpoint. The repository retains a manually triggered GitHub Actions workflow (`.github/workflows/d1-migrations.yml`) for applying only the SQL migrations currently tracked in `worker/migrations`; it is not a substitute for Better Auth's version-specific schema. If a legacy `MIGRATION_SECRET` remains in Cloudflare or GitHub Actions, remove it only after confirming no currently deployed code or workflow references it.
 
 Configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REFRESH_TOKEN` as encrypted Worker secrets. The non-secret sender variable `ROUTERGUARD_FROM_EMAIL` is defined in `worker/wrangler.toml` under `[vars]` as `routerguard.official@gmail.com`; keep the Cloudflare Worker variable in sync with that value when managing settings in the dashboard. Keep `ROUTERGUARD_LOGO_URL` pointed at `https://router-guard.pages.dev/routerguard-logo.webp`. Never put OAuth credentials or `BETTER_AUTH_SECRET` in `wrangler.toml`.
 
