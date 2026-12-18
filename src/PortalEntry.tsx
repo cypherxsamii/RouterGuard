@@ -33,6 +33,6 @@ export default function PortalEntry() {
   // This keeps the admin portal isolated even if a Pages build omits project env vars.
   const buildPortal = (import.meta.env.VITE_PORTAL || '').toLowerCase();
   const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
-  const isAdminPortal = buildPortal === 'admin' || host === 'router-guard-admin.pages.dev';
+  const isAdminPortal = buildPortal === 'admin' || host === 'router-guard-admin.pages.dev' || host.endsWith('.router-guard-admin.pages.dev');
   return isAdminPortal ? <AdminPortal/> : <UserPortalWelcome/>;
 }
