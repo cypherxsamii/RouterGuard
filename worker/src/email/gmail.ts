@@ -210,7 +210,8 @@ export async function sendBrandedGmail(
       authorization: `Bearer ${token}`,
       "content-type": "application/json"
     },
-    body: JSON.stringify({ raw })
+    body: JSON.stringify({ raw }),
+    signal: AbortSignal.timeout(15000)
   });
   if (!response.ok) {
     throw new Error(`Gmail API send failed with HTTP ${response.status}.`);
