@@ -10,14 +10,15 @@ The Cloudflare Worker provides the account and privileged activation-key API use
 - Branded HTML email templates for verification, password reset and security alerts.
 - Security alert emails for sign-in/MFA activity, password changes, authenticator changes, and profile name/photo changes. Where Cloudflare provides the data, alerts include approximate city/region/country, public IP and device/browser. This context is sent in the email and is not written to a separate security-history table.
 - Admin access requires the server-controlled `admin` role and enrolled TOTP MFA.
-- Admin activation-key create/list/revoke endpoints; key hashes, not raw keys, are stored in D1. Key lifecycle actions continue to use the existing admin audit records.
+- Admin activation-key create/list/revoke endpoints; key hashes, not raw keys, are stored in D1.
+- Admin account enable/disable controls backed by a single current-state row per account in the existing D1 database. Disabling blocks sign-in and protected API access and revokes active sessions; administrator accounts cannot be disabled from this panel.
 - Account entitlement lookup and activation-key redemption.
 
 ## Data storage approach
 
 RouterGuard uses its existing Cloudflare D1 database because Better Auth needs persistent storage for account credentials, password hashes, verified-email state, sessions and MFA data. Activation-key hashes, activation counts and entitlement records are also stored because key redemption and plan checks depend on them.
 
-This revision removes the optional `account_access_controls` and `security_events` tables, the Admin user disable/re-enable and security-history endpoints, the corresponding Admin Panel sections, and writes to the separate admin-action audit table. It does not add a new database or require migration `0002_account_controls_security_events.sql`.
+This revision keeps only the minimal `account_access_controls` current-state table and the Admin enable/disable controls. It does not store login history, IP/device history, security events or admin-action history. A single row per account is updated in place when access changes; it is not an event log. Migration `0003_account_access_controls.sql` creates this table in the existing `routerguard-auth` D1 database. No new database or paid storage is required.
 
 Security-alert context (IP, approximate location and device/browser) is included in notification emails only; it is not retained as a separate login/activity history by this Worker.
 
