@@ -182,6 +182,43 @@ export default {
       return json({ publicIp: request.headers.get("cf-connecting-ip") || null }, 200, origin ?? undefined);
     }
 
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({ service: "routerguard", status: "ok" }, 200, origin ?? undefined);
+    }
+
+    if (url.pathname === "/ready" && request.method === "GET") {
+      let databaseReady = false;
+      try {
+        const tables = await env.DB.prepare(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('user','session','account','verification','account_access_controls')"
+        ).all<{name:string}>();
+        const available = new Set((tables.results ?? []).map((row) => row.name));
+        databaseReady = ["user","session","account","verification","account_access_controls"].every((name) => available.has(name));
+      } catch {
+        databaseReady = false;
+      }
+      const authReady = Boolean(env.BETTER_AUTH_SECRET && env.BETTER_AUTH_SECRET.length >= 32 && env.BETTER_AUTH_URL);
+      const emailReady = Boolean(
+        env.GOOGLE_CLIENT_ID?.trim() &&
+        env.GOOGLE_CLIENT_SECRET?.trim() &&
+        env.GOOGLE_REFRESH_TOKEN?.trim() &&
+        env.ROUTERGUARD_FROM_EMAIL?.trim() &&
+        env.ROUTERGUARD_LOGO_URL?.trim()
+      );
+      const signupEnabled = env.ALLOW_PUBLIC_SIGNUP === "true";
+      const ready = databaseReady && authReady && (!signupEnabled || emailReady);
+      return json({
+        service: "routerguard",
+        status: ready ? "ready" : "not-ready",
+        checks: {
+          database: databaseReady,
+          authentication: authReady,
+          emailDelivery: emailReady,
+          publicSignupEnabled: signupEnabled
+        }
+      }, ready ? 200 : 503, origin ?? undefined);
+    }
+
     const auth = createAuth(env);
     if (url.pathname === "/api/account/set-password" && request.method === "POST") {
       const session = await auth.api.getSession({ headers: request.headers });
@@ -489,10 +526,6 @@ export default {
         return json({ error: "Admin account must enroll in authenticator-based 2FA first." }, 403, origin ?? undefined);
       }
       return json({ status: "ok", role: "admin", mfaRequired: true }, 200, origin ?? undefined);
-    }
-
-    if (url.pathname === "/health" && request.method === "GET") {
-      return json({ service: "routerguard", status: "ok" });
     }
 
     return json({ error: "Not found" }, 404, origin ?? undefined);
