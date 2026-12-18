@@ -4,7 +4,7 @@ import ActivationKeyPanel from './ActivationKeyPanel';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
 type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment';
-type SessionUser={email?:string;name?:string;twoFactorEnabled?:boolean};
+type SessionUser={email?:string;name?:string;image?:string|null;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
 
 async function authRequest(path:string,body?:Record<string,unknown>):Promise<ApiResult>{
@@ -30,13 +30,13 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
  const [code,setCode]=useState('');const [secret,setSecret]=useState('');const [backupMode,setBackupMode]=useState(false);
  const [backupCodes,setBackupCodes]=useState<string[]>([]);
  const [notice,setNotice]=useState('');const [error,setError]=useState('');
- const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);
+ const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);const [profileName,setProfileName]=useState('');const [profileImage,setProfileImage]=useState('');const [currentPassword,setCurrentPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmNewPassword,setConfirmNewPassword]=useState('');
 
  async function refreshSession(){
   const result=await authRequest('get-session');
   const session=(result.session&&typeof result.session==='object'?result.session:result) as ApiResult;
   const account=session.user&&typeof session.user==='object'?session.user as SessionUser:null;
-  if(account){setUser(account);setPhase('signed-in');setNotice('');}
+  if(account){setUser(account);setProfileName(account.name||'');setProfileImage(account.image||'');setPhase('signed-in');setNotice('');}
   else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');}
  }
  useEffect(()=>{if(!API_BASE){setPhase('signed-out');setNotice('We are unable to connect right now. Please try again later.');return;}refreshSession().catch(()=>{setPhase('signed-out');setNotice('We are unable to connect right now. Please try again later.');});},[]);
@@ -94,6 +94,10 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   }catch(e){setError('We could not update your security settings. Please try again.');}
   finally{setBusy(false);}
  }
+
+ async function saveProfile(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{const result=unwrap(await authRequest('update-user',{name:profileName.trim(),image:profileImage||null}));const next=(result.user&&typeof result.user==='object'?result.user:result) as SessionUser;setUser(current=>({...current,...next,name:profileName.trim(),image:profileImage||null}));setNotice('Profile updated successfully.');}catch{setError('We could not update your profile. Please try again.');}finally{setBusy(false);}}
+ function chooseProfileImage(file?:File){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Choose a JPG, PNG or WebP image.');return;}if(file.size>300*1024){setError('Profile images must be 300 KB or smaller.');return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==='string')setProfileImage(reader.result);};reader.onerror=()=>setError('We could not read that image.');reader.readAsDataURL(file);}
+ async function changeAccountPassword(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(newPassword.length<12||newPassword.length>128||!/[A-Z]/.test(newPassword)||!/[a-z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[^A-Za-z0-9]/.test(newPassword)){setError('Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}if(newPassword!==confirmNewPassword){setError('New passwords do not match.');setBusy(false);return;}try{await authRequest('change-password',{currentPassword,newPassword,revokeOtherSessions:true});setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setNotice('Password changed. A security notification will be sent to your account email.');}catch{setError('We could not change your password. Check your current password and try again.');}finally{setBusy(false);}}
  async function signOut(){
   setBusy(true);try{await authRequest('sign-out',{});}catch{/* Session may already be expired. */}
   setUser(null);setPassword('');setCode('');setSecret('');setBackupCodes([]);setPhase('signed-out');setNotice('Signed out.');
@@ -141,6 +145,9 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   </form>:null}
   {phase==='signed-in'?<div className="account-security-content">
    <div className="account-security-user"><div><b>{user?.email||'Signed-in account'}</b><small>Authenticated RouterGuard account</small></div><button type="button" onClick={signOut} disabled={busy}>Sign out</button></div>
+
+   <div className="profile-settings-section"><div className="profile-section-heading"><b>Profile</b><span>Personal account details</span></div><form className="account-security-form" onSubmit={saveProfile}><div className="profile-image-editor"><div className="profile-avatar">{profileImage?<img src={profileImage} alt="Profile preview"/>:<span>{(profileName||user?.email||'U').trim().charAt(0).toUpperCase()}</span>}</div><label className="profile-upload">Choose picture<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>chooseProfileImage(e.target.files?.[0])}/></label><small>JPG, PNG or WebP · Up to 300 KB</small></div><label>Display name<input value={profileName} onChange={e=>setProfileName(e.target.value)} maxLength={80} required/></label><button className="account-security-primary" disabled={busy||!profileName.trim()}>Save profile</button></form></div>
+   <div className="profile-settings-section"><div className="profile-section-heading"><b>Password</b><span>Update sign-in password</span></div><form className="account-security-form" onSubmit={changeAccountPassword}><label>Current password<input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} autoComplete="current-password" required/></label><label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password" required/></label><label>Confirm new password<input type="password" value={confirmNewPassword} onChange={e=>setConfirmNewPassword(e.target.value)} autoComplete="new-password" required/></label><button className="account-security-primary" disabled={busy||!currentPassword||!newPassword||!confirmNewPassword}>Change password</button></form></div>
    <ActivationKeyPanel/>
    <div className="account-factor-row"><div className="account-factor-icon"><Smartphone size={19}/></div><div className="account-factor-copy"><b>Google Authenticator / TOTP</b><small>{enabled?'Enabled · Required at password sign-in':'Not enabled'}</small></div><span className={enabled?'account-factor-on':'account-factor-off'}>{enabled?'ON':'OFF'}</span></div>
    {!enabled?<form className="account-security-form" onSubmit={beginEnrollment}><label>Confirm your password to enable authenticator<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></label><button className="account-security-primary" disabled={busy}>{busy?'Preparing setup…':'Set up authenticator'}</button></form>:
