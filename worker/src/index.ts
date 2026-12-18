@@ -212,7 +212,6 @@ export default {
         try {
           const authResult = await response.clone().json().catch(() => ({})) as { twoFactorRedirect?: boolean };
           const detail = signInContext + (authResult.twoFactorRedirect ? " Additional authenticator verification was requested; this alert records the accepted password step, not proof that the MFA challenge was completed." : "");
-          const loginUser = await auth.api.getSession({ headers: request.headers });
                     await notifySecurity(env, [loginAccountEmail], "RouterGuard sign-in activity", authResult.twoFactorRedirect ? "Sign-in verification started" : "New sign-in to your RouterGuard account", detail);
         } catch (error) {
           console.error("Sign-in security notification delivery failed.", error instanceof Error ? error.message : "unknown error");
