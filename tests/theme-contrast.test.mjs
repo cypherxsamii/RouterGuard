@@ -38,7 +38,7 @@ const palettes = [
   { name: 'app light secondary text on white surface', selector: '.app.light .panel p', backgroundSelector: '.app.light .panel', foreground: '#52647a', background: '#fff', fgProperty: 'color', bgProperty: 'background' },
   { name: 'app light warning text on warning surface', selector: '.app.light .warning', foreground: '#754f10', background: '#fff8e8', fgProperty: 'color', bgProperty: 'background' },
   { name: 'app light safe text on safe surface', selector: '.app.light .safe', foreground: '#245b48', background: '#edf8f2', fgProperty: 'color', bgProperty: 'background' },
-  { name: 'app light input text on input surface', selector: '.app.light input', foreground: '#172334', background: '#ffffff', fgProperty: 'color', bgProperty: 'background' },
+  { name: 'app light form input text on input surface', selector: '.app.light .field input', foreground: '#24364b', background: '#f8fafc', fgProperty: 'color', bgProperty: 'background' },
   { name: 'admin light primary text on canvas', selector: '.admin-portal-shell.light', foreground: '#172334', background: '#f4f7fb', fgProperty: 'color', bgProperty: 'background' },
   { name: 'admin light secondary text on white surface', selector: '.admin-portal-shell.light .admin-console p', backgroundSelector: '.admin-portal-shell.light .admin-console .defaults-group', foreground: '#52647a', background: '#ffffff', fgProperty: 'color', bgProperty: 'background' },
   { name: 'admin login light body text on card', selector: '.admin-login-screen.admin-light .portal-card>p', backgroundSelector: '.admin-login-screen.admin-light .portal-card', foreground: '#52647a', background: '#ffffff', fgProperty: 'color', bgProperty: 'background' },
