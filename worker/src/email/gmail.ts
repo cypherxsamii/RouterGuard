@@ -1,4 +1,4 @@
-import { createPasswordResetEmail, createVerificationEmail } from "./templates";
+import { createEmailOtp, createPasswordResetEmail, createVerificationEmail } from "./templates";
 
 export interface GmailEnv {
   GOOGLE_CLIENT_ID: string;
@@ -193,4 +193,19 @@ export async function sendBrandedGmail(
   if (!response.ok) {
     throw new Error(`Gmail API send failed with HTTP ${response.status}.`);
   }
+}
+
+export async function sendBrandedOtpGmail(
+  env: GmailEnv,
+  input: { to: string; otp: string; recipientName?: string; expiryMinutes: number }
+): Promise<void> {
+  const email = createEmailOtp(input);
+  const raw = await buildMime(env, input.to, email.subject, email.html, email.text);
+  const token = await getAccessToken(env);
+  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ raw })
+  });
+  if (!response.ok) throw new Error("Gmail API send failed with HTTP " + response.status + ".");
 }
