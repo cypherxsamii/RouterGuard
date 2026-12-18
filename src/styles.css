@@ -331,3 +331,19 @@
 .empty-router-data{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;color:#8fa1b8;padding:22px}.empty-router-data b{color:#dce6f2;font-size:13px}.empty-router-data span{max-width:440px;font-size:11px;line-height:1.6}.empty-router-data svg{color:#72dcb4}
 
 .router-vault-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.router-vault-actions .outline{display:inline-flex;align-items:center;gap:7px}.router-vault-actions button:disabled{opacity:.45;cursor:not-allowed}.router-vault-meta{display:flex;flex-wrap:wrap;gap:16px;color:#9aaabd;font-size:11px;margin:12px 0}.router-vault .safe{display:flex;align-items:flex-start;gap:8px;margin-top:12px}.router-vault .paneltitle h2{display:flex;align-items:center;gap:8px}
+
+
+/* Accessible, expandable workspace navigation on narrow screens. */
+.mobile-nav-toggle{display:none;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid #34445a;border-radius:7px;background:transparent;color:inherit;cursor:pointer;flex-shrink:0}
+.mobile-nav-backdrop{display:none}
+@media(max-width:700px){
+ .mobile-nav-toggle{display:inline-flex}
+ .mobile-nav-backdrop{display:block;position:fixed;inset:0;z-index:35;border:0;background:rgba(2,8,16,.62)}
+ .side.mobile-open{position:absolute;z-index:40;top:0;bottom:0;left:0;width:244px;min-height:100vh;box-shadow:12px 0 36px rgba(0,0,0,.34)}
+ .side.mobile-open .brand>div:last-child{display:block}
+ .side.mobile-open .brand{padding:0 9px 28px}
+ .side.mobile-open .workspace{display:flex}
+ .side.mobile-open .navlabel{display:block}
+ .side.mobile-open .sidefoot{display:block}
+ .side.mobile-open .nav{font-size:12px;justify-content:flex-start;padding:0 11px}
+}
