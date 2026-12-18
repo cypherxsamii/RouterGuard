@@ -144,6 +144,25 @@ export async function sendSecurityAlert(
   const heading = safe(input.heading);
   const detail = safe(input.detail);
   const eventTime = safe(input.eventTime);
+  const fields: Array<[string, string]> = [];
+  const extract = (label: string, nextLabels: string) => {
+    const pattern = new RegExp(label + ":\\s*(.*?)(?=\\.\\s*(?:" + nextLabels + "):|$)", "i");
+    const match = input.detail.match(pattern);
+    return match?.[1]?.trim().replace(/\\.$/, "") || "";
+  };
+  const location = extract("Approximate location", "Public IP|Device/browser|Time");
+  const publicIp = extract("Public IP", "Device/browser|Time");
+  const device = extract("Device/browser", "Time");
+  if (location) fields.push(["Approximate location", location]);
+  if (publicIp) fields.push(["Public IP address", publicIp]);
+  if (device) fields.push(["Device / browser", device]);
+  const rows = fields.map(([label, value]) =>
+    '<tr><td style="padding:12px 14px;border-bottom:1px solid #25425f;color:#8fa6c0;font-size:12px;width:36%">' + safe(label) +
+    '</td><td style="padding:12px 14px;border-bottom:1px solid #25425f;color:#e8f1fb;font-size:13px;line-height:1.6;word-break:break-word">' + safe(value) + '</td></tr>'
+  ).join("");
+  const detailBlock = fields.length
+    ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#10243b;border:1px solid #25425f;border-radius:10px;margin:20px 0">' + rows + '</table>'
+    : '<p style="font-size:15px;line-height:1.75;color:#aebfd4">' + detail + '</p>';
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
     '<body style="margin:0;padding:32px 12px;background:#071426;font-family:Arial,Helvetica,sans-serif;color:#e8f1fb">' +
     '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center">' +
@@ -154,15 +173,16 @@ export async function sendSecurityAlert(
     '</tr></table></td></tr><tr><td style="padding:36px 34px 18px">' +
     '<div style="font-size:11px;letter-spacing:2px;color:#57dfc1;font-weight:700">ACCOUNT SECURITY ALERT</div>' +
     '<h1 style="font-size:27px;line-height:1.25;color:#f3f8ff;margin:12px 0 16px">' + heading + '</h1>' +
-    '<p style="font-size:15px;line-height:1.75;color:#aebfd4">' + detail + '</p>' +
+    '<p style="font-size:14px;line-height:1.7;color:#aebfd4">RouterGuard detected the following account-security activity:</p>' +
+    detailBlock +
     '<table role="presentation" width="100%" style="background:#10243b;border:1px solid #25425f;border-radius:10px;margin:20px 0"><tr><td style="padding:16px 18px">' +
     '<div style="font-size:10px;letter-spacing:1.5px;color:#8fa6c0">EVENT TIME · UTC</div><div style="font-size:14px;color:#e8f1fb;margin-top:7px">' + eventTime + '</div>' +
     '</td></tr></table><p style="font-size:13px;line-height:1.7;color:#d5e2ef">If you did not perform this action, reset your password and review your account security immediately.</p>' +
-    '<p style="font-size:12px;line-height:1.7;color:#8298b2">This alert never contains passwords, authenticator codes, backup codes, or recovery links.</p></td></tr>' +
+    '<p style="font-size:12px;line-height:1.7;color:#8298b2">Network location is approximate and may be affected by VPNs or mobile networks. This alert never contains passwords, authenticator codes, backup codes, or recovery links.</p></td></tr>' +
     '<tr><td style="padding:22px 34px 28px;border-top:1px solid #1e3550"><p style="font-size:11px;color:#7f96b0">RouterGuard · Privacy-first network visibility and router security</p>' +
     '<p style="font-size:10px;color:#617b98">Automated security message. Please do not reply.</p></td></tr></table>' +
     '<p style="font-size:10px;color:#5f7895">© RouterGuard · Secure your network. Protect your privacy.</p></td></tr></table></body></html>';
-  const text = "RouterGuard — " + input.heading + "\n\n" + input.detail + "\n\nEvent time: " + input.eventTime + " UTC\n\nIf this was not you, secure your account immediately. This alert never contains credentials or recovery codes.";
+  const text = "RouterGuard — " + input.heading + "\\n\\n" + input.detail + "\\n\\nEvent time: " + input.eventTime + " UTC\\n\\nIf this was not you, secure your account immediately. This alert never contains credentials or recovery codes.";
   const raw = await buildMime(env, input.to, input.subject, html, text);
   const token = await getAccessToken(env);
   const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
