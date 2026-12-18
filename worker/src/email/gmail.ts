@@ -134,6 +134,32 @@ async function buildMime(
   return base64Url(message);
 }
 
+export async function sendSecurityAlert(
+  env: GmailEnv,
+  input: { to: string; subject: string; heading: string; detail: string; eventTime: string }
+): Promise<void> {
+  const safe = (value: string) => value.replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c] ?? c);
+  const heading = safe(input.heading);
+  const detail = safe(input.detail);
+  const eventTime = safe(input.eventTime);
+  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#071426;color:#e8f1fb;padding:28px">
+    <main style="max-width:560px;margin:auto;background:#0d1c31;border:1px solid #203b5b;border-radius:14px;padding:28px">
+    <h2 style="color:#57dfc1">RouterGuard security alert</h2><h1>${heading}</h1><p>${detail}</p>
+    <p style="color:#9bb0c8;font-size:13px">Time: ${eventTime} (UTC)</p>
+    <p style="color:#9bb0c8;font-size:12px">If you did not perform this action, secure your account immediately.</p></main></body></html>`;
+  const text = `RouterGuard security alert\n\n${input.heading}\n${input.detail}\nTime: ${input.eventTime} UTC\n\nIf you did not perform this action, secure your account immediately.`;
+  const raw = await buildMime(env, input.to, input.subject, html, text);
+  const token = await getAccessToken(env);
+  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ raw })
+  });
+  if (!response.ok) throw new Error(`Gmail API send failed with HTTP ${response.status}.`);
+}
+
 export async function sendBrandedGmail(
   env: GmailEnv,
   input: { to: string; kind: "verify" | "reset"; actionUrl: string; recipientName?: string; expiryMinutes: number }
