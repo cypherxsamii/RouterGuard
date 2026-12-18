@@ -257,3 +257,72 @@
 .admin-portal-shell.light .admin-console .admin-requirements{color:#526b66}
 @media(max-width:700px){.admin-portal-header{height:auto;min-height:76px;padding:14px 18px;gap:12px;flex-wrap:wrap}.admin-header-actions{flex-wrap:wrap;justify-content:flex-end}.admin-secure-tag{display:none}.admin-portal-main{padding:35px 18px 55px}.admin-portal-title{padding-bottom:20px}.admin-console .admin-fields{grid-template-columns:1fr}.admin-console .defaults-heading{align-items:flex-start;flex-direction:column}.admin-login-screen .admin-login-card{padding:28px 23px}.admin-login-screen .admin-login-top{align-items:flex-start}.admin-login-screen .admin-login-top .portal-brand strong{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.admin-portal-shell *,.admin-login-screen *{animation:none!important;transition:none!important}}
+
+
+/* Administrator sign-in refresh: match the split account experience while keeping the user portal unchanged. */
+.admin-login-screen{position:relative;isolation:isolate;min-height:100vh;display:grid;place-items:center;overflow:hidden;padding:clamp(22px,5vw,64px);background:#07131d;color:#edf5f7}
+.admin-login-screen.admin-dark{background:radial-gradient(ellipse at 18% 48%,#17443a 0%,#0b2028 38%,#07131d 78%)}
+.admin-login-grid{position:absolute;inset:0;z-index:-1;opacity:.14;background-image:linear-gradient(#78b9a522 1px,transparent 1px),linear-gradient(90deg,#78b9a522 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(90deg,#000,transparent 92%)}
+.admin-login-layout{width:min(1120px,100%);min-height:640px;display:grid;grid-template-columns:1.08fr .92fr;border:1px solid #31534d;border-radius:18px;overflow:hidden;background:#0b1b25;box-shadow:0 32px 110px #0007;position:relative}
+.admin-login-story{padding:clamp(28px,4.5vw,54px);display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(145deg,#12352f,#0b202a 76%);border-right:1px solid #ffffff12}
+.admin-login-brand-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.admin-login-brand-row .portal-brand img{width:46px;height:46px}
+.admin-login-story-copy{max-width:490px;padding:45px 0}
+.admin-login-story-copy .portal-eyebrow{display:flex;align-items:center;gap:9px}
+.admin-login-story-copy .portal-eyebrow span{width:7px;height:7px;border-radius:50%;background:#64e0b3;box-shadow:0 0 14px #64e0b388}
+.admin-login-story-copy h1{font:600 clamp(38px,4.4vw,58px)/1.1 'Space Grotesk';letter-spacing:-2px;color:#f0f8f5;margin:24px 0 18px}
+.admin-login-story-copy h1 em{font-style:normal;color:#70dfb7}
+.admin-login-story-copy>p{max-width:430px;color:#a3b9b4;font-size:13px;line-height:1.85;margin:0}
+.admin-login-points{display:grid;gap:17px;margin-top:38px}
+.admin-login-points>div{display:flex;align-items:flex-start;gap:12px;color:#6fe0b7}
+.admin-login-points span{display:grid;gap:4px}
+.admin-login-points b{font-size:12px;color:#dcece6}
+.admin-login-points small{font-size:10px;color:#91aaa2}
+.admin-login-story-foot{display:flex;justify-content:space-between;gap:12px;padding-top:18px;border-top:1px solid #ffffff16;color:#82a49a;font-size:9px;letter-spacing:1.1px}
+.admin-login-story-foot span:first-child{display:flex;align-items:center;gap:8px}
+.admin-login-story-foot i{width:6px;height:6px;border-radius:50%;background:#62dcb0;box-shadow:0 0 10px #62dcb088}
+.admin-login-panel{padding:clamp(30px,4vw,54px);display:flex;flex-direction:column;justify-content:center;background:linear-gradient(155deg,#10232d,#0a1721)}
+.admin-login-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#7cc4a8;font-size:9px;font-weight:700;letter-spacing:1.6px}
+.admin-login-panel-head small{color:#718a8c;font-size:8px;letter-spacing:1px}
+.admin-login-panel h2{font:600 34px 'Space Grotesk';letter-spacing:-1px;color:#eff7f4;margin:22px 0 10px}
+.admin-login-panel>p{font-size:12px;line-height:1.8;color:#9db2b0;margin:0}
+.admin-login-panel .portal-form{margin-top:30px;gap:18px}
+.admin-login-panel .portal-form label{color:#b6c9c4;font-size:11px}
+.admin-login-panel .portal-form input{height:48px;background:#081720;border-color:#34504e;color:#f1f7f5;border-radius:8px}
+.admin-login-panel .portal-form input:focus{border-color:#65dcb2;box-shadow:0 0 0 3px #65dcb21c}
+.admin-login-panel .portal-primary{height:49px;border:0;border-radius:8px;background:linear-gradient(100deg,#59d5a7,#75e4ba);color:#062219;font-size:12px;box-shadow:0 8px 24px #50d2a51c}
+.admin-login-panel .portal-primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.admin-login-panel .portal-primary:disabled{transform:none;filter:none}
+.admin-login-panel .portal-text-button{color:#82dcb9;text-align:left}
+.admin-login-panel .admin-login-assurance{display:flex;align-items:center;gap:9px;margin-top:28px;padding-top:18px;border-top:1px solid #ffffff16;color:#8fa9a2;font-size:10px}
+.admin-login-panel .admin-login-assurance svg{flex:none;color:#67dcb2}
+.admin-login-screen .admin-theme-toggle{display:flex;align-items:center;gap:7px;border:1px solid #41645b;border-radius:7px;background:#102a29;color:#bfe3d5;padding:8px 10px;font-size:10px;cursor:pointer}
+.admin-login-screen .admin-theme-toggle:hover{border-color:#68dcb2;color:#fff}
+.admin-login-screen .admin-checking{margin-top:28px;padding:14px;border:1px solid #31574b;border-radius:8px;background:#102821;color:#c4e4d7;font-size:11px}
+.admin-login-screen .portal-notice,.admin-login-screen .portal-error{margin-top:16px;padding:11px 12px;border-radius:7px;font-size:11px;line-height:1.6}
+.admin-login-screen .portal-notice{border:1px solid #315b4b;background:#102821;color:#c4e4d7}
+.admin-login-screen .portal-error{border:1px solid #71414c;background:#2b1d27;color:#f0b1bb}
+.admin-login-screen.admin-light{background:radial-gradient(ellipse at 18% 48%,#dff3e9 0%,#f2f8f6 45%,#f4f7fb 80%);color:#172f2a}
+.admin-login-screen.admin-light .admin-login-grid{opacity:.22;background-image:linear-gradient(#3b8d7020 1px,transparent 1px),linear-gradient(90deg,#3b8d7020 1px,transparent 1px)}
+.admin-login-screen.admin-light .admin-login-layout{background:#fff;border-color:#cfe3d9;box-shadow:0 30px 90px #2346381c}
+.admin-login-screen.admin-light .admin-login-story{background:linear-gradient(145deg,#e8f7ef,#f6fbf8 78%);border-color:#d7e9e0}
+.admin-login-screen.admin-light .admin-login-story-copy h1{color:#17372e}
+.admin-login-screen.admin-light .admin-login-story-copy>p,.admin-login-screen.admin-light .admin-login-points small{color:#526d63}
+.admin-login-screen.admin-light .admin-login-points b{color:#244b3d}
+.admin-login-screen.admin-light .admin-login-story-foot{border-color:#d5e7de;color:#607c70}
+.admin-login-screen.admin-light .admin-login-panel{background:linear-gradient(155deg,#fff,#f6fbf8)}
+.admin-login-screen.admin-light .admin-login-panel h2{color:#17372e}
+.admin-login-screen.admin-light .admin-login-panel>p{color:#526d63}
+.admin-login-screen.admin-light .admin-login-panel-head{color:#18765d}
+.admin-login-screen.admin-light .admin-login-panel-head small{color:#71877e}
+.admin-login-screen.admin-light .admin-login-panel .portal-form label{color:#334d43}
+.admin-login-screen.admin-light .admin-login-panel .portal-form input{background:#fff;border-color:#cbded4;color:#17372e}
+.admin-login-screen.admin-light .admin-login-panel .portal-text-button{color:#18765d}
+.admin-login-screen.admin-light .admin-login-panel .admin-login-assurance{border-color:#dcebe3;color:#60786e}
+.admin-login-screen.admin-light .admin-login-screen .admin-theme-toggle{background:#f2f8f5;border-color:#cbded4;color:#315b4a}
+.admin-login-screen.admin-light .admin-login-screen .portal-notice,.admin-login-screen.admin-light .admin-login-screen .admin-checking{background:#edf8f2;border-color:#c6e7d6;color:#245b48}
+@media(max-width:780px){.admin-login-screen{padding:18px}.admin-login-layout{grid-template-columns:1fr;max-width:560px}.admin-login-story{min-height:340px;padding:26px}.admin-login-story-copy{padding:38px 0 28px}.admin-login-story-copy h1{font-size:38px}.admin-login-points{gap:12px;margin-top:24px}.admin-login-panel{padding:30px 26px}.admin-login-brand-row .portal-brand strong{font-size:16px}}
+@media(max-width:430px){.admin-login-story-foot{font-size:8px}.admin-login-brand-row{align-items:flex-start}.admin-login-brand-row .admin-theme-toggle span{display:none}.admin-login-panel h2{font-size:29px}}
+
+.admin-console .admin-section-note{margin:0 0 13px;color:#91a4bb;font-size:10px;line-height:1.7}
+.admin-portal-shell.light .admin-console .admin-section-note{color:#526b66}

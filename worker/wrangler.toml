@@ -10,9 +10,9 @@ database_id = "de714650-2ee3-4cf8-8335-16d1ddf14ff0"
 migrations_dir = "migrations"
 
 [vars]
-APP_ORIGINS = "https://routerguard.pages.dev,https://routerguard-admin.pages.dev"
+APP_ORIGINS = "https://router-guard.pages.dev,https://router-guard-admin.pages.dev,https://admin-login-experience-final.router-guard.pages.dev,https://admin-login-experience-final.router-guard-admin.pages.dev"
 BETTER_AUTH_URL = "https://routerguard.noreplylumichatai.workers.dev"
-ROUTERGUARD_LOGO_URL = "https://routerguard.pages.dev/routerguard-logo.webp"
+ROUTERGUARD_LOGO_URL = "https://router-guard.pages.dev/routerguard-logo.webp"
 
 [observability.logs]
 enabled = true
