@@ -8,7 +8,7 @@ This runbook keeps credentials in the owner's Cloudflare dashboard or local term
 - Worker URL: `https://routerguard.noreplylumichatai.workers.dev`; this is already configured as `BETTER_AUTH_URL`.
 - The current `APP_ORIGINS` values are `https://router-guard.pages.dev` and `https://router-guard-admin.pages.dev`. Treat these as expected values only; verify the actual Pages project domains and replace them if Cloudflare assigned different URLs.
 - Better Auth schema bootstrap completed successfully on 2026-12-17. The temporary migration endpoint is being removed.
-- Account signup must remain disabled until Gmail delivery, database migrations, Pages origins and end-to-end auth tests are complete.
+- Public signup is intentionally disabled by default with `ALLOW_PUBLIC_SIGNUP = "false"`. Keep it disabled until Gmail delivery, database migrations, Pages origins and end-to-end auth tests are complete.
 
 ## 1. Confirm the Worker deployment
 
