@@ -316,12 +316,8 @@ export default {
         const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
         const id = crypto.randomUUID();
         const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
-        await env.DB.batch([
-          env.DB.prepare("INSERT INTO activation_keys (id,key_hash,plan,status,expires_at,max_activations,created_by) VALUES (?,?,?,'active',?,?,?)")
-            .bind(id,keyHash,plan,expiresAt,maxActivations,session.user.id),
-          env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,metadata_json) VALUES (?,?, 'activation_key.created', ?, ?)")
-            .bind(crypto.randomUUID(),session.user.id,id,JSON.stringify({ plan, days, maxActivations, expiresAt }))
-        ]);
+        await env.DB.prepare("INSERT INTO activation_keys (id,key_hash,plan,status,expires_at,max_activations,created_by) VALUES (?,?,?,'active',?,?,?)")
+          .bind(id,keyHash,plan,expiresAt,maxActivations,session.user.id).run();
         return json({ key: rawKey, id, plan, expiresAt, maxActivations, warning: "Copy this key now. It cannot be displayed again." }, 201, origin ?? undefined);
       }
 
@@ -335,8 +331,6 @@ export default {
         const changed = await env.DB.prepare("UPDATE activation_keys SET status='revoked', revoked_at=?, revoke_reason=? WHERE id=? AND status IN ('active','deactivated')")
           .bind(now,reason,keyId).run();
         if (!changed.meta.changes) return json({ error: "Key not found or already revoked." }, 404, origin ?? undefined);
-        await env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,reason) VALUES (?,?, 'activation_key.revoked', ?, ?)")
-          .bind(crypto.randomUUID(),session.user.id,keyId,reason).run();
         return json({ status: "revoked" }, 200, origin ?? undefined);
       }
 
@@ -363,8 +357,6 @@ export default {
           await env.DB.prepare("UPDATE activation_keys SET activation_count=MAX(0,activation_count-1) WHERE id=?").bind(key.id).run();
           return json({ error: "This key could not be activated for this account." }, 409, origin ?? undefined);
         }
-        await env.DB.prepare("INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,metadata_json) VALUES (?,?, 'activation_key.redeemed', ?, ?)")
-          .bind(crypto.randomUUID(),session.user.id,key.id,JSON.stringify({ plan:key.plan })).run();
         return json({ status:"activated",plan:key.plan,expiresAt:key.expiresAt },201,origin ?? undefined);
       }
 
