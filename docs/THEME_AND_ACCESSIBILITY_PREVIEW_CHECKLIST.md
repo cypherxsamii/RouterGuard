@@ -28,3 +28,11 @@ Use this checklist on the exact Cloudflare Pages preview commit before approving
 - [ ] User and admin Cloudflare Pages preview deployments both succeed.
 - [ ] Record the tested commit SHA and preview URLs in the PR.
 - [ ] Keep the change unpublished until the owner confirms browser testing and explicitly approves the merge.
+
+## Expandable mobile workspace navigation
+- [ ] At 320px and 375px widths, the workspace header exposes a clearly labelled navigation toggle.
+- [ ] Open the navigation and confirm all section names, including Settings, About and Contact Us, are visible.
+- [ ] Confirm the current section is announced as the current page and the toggle exposes its expanded state.
+- [ ] Select a section and confirm the drawer closes and the selected section appears in the workspace.
+- [ ] Close the drawer using the backdrop and the Escape key.
+- [ ] Confirm desktop navigation remains unchanged at widths above 700px.
