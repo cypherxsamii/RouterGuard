@@ -39,7 +39,7 @@ Before enabling public signup:
 1. Create a dedicated Gmail mailbox for RouterGuard and enable Google 2-Step Verification.
 2. In Google Cloud Console, create an OAuth client for a confidential web/server application and configure its consent screen.
 3. Authorize the mailbox for the Gmail API `gmail.send` scope and obtain a refresh token through a secure OAuth authorization-code flow. Do not paste credentials into source code.
-4. Add Worker secrets with `npx wrangler secret put GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, and `ROUTERGUARD_FROM_EMAIL`.
+4. Add encrypted Worker secrets with `npx wrangler secret put GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REFRESH_TOKEN`. Set the non-secret `ROUTERGUARD_FROM_EMAIL` Worker variable to the authorized sender address; its canonical value is maintained in `worker/wrangler.toml` under `[vars]`.
 5. Set `ROUTERGUARD_LOGO_URL` to the official logo URL served by the deployed user Pages site. The mailer attaches it inline using Content-ID `routerguard-logo`.
 6. Deploy, then test signup verification, expired/used links, resend, password reset, Gmail delivery failures and rate limits before advertising account signup.
 
