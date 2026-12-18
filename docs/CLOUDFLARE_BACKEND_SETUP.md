@@ -6,17 +6,17 @@ This runbook keeps credentials in the owner's Cloudflare dashboard or local term
 
 - D1 database: `routerguard-auth`; ID is already configured in `worker/wrangler.toml`.
 - Worker URL: `https://routerguard.noreplylumichatai.workers.dev`; this is already configured as `BETTER_AUTH_URL`.
-- The current `APP_ORIGINS` values are `https://routerguard.pages.dev` and `https://routerguard-admin.pages.dev`. Treat these as expected values only; verify the actual Pages project domains and replace them if Cloudflare assigned different URLs.
+- The current `APP_ORIGINS` values are `https://router-guard.pages.dev` and `https://router-guard-admin.pages.dev`. Treat these as expected values only; verify the actual Pages project domains and replace them if Cloudflare assigned different URLs.
 - Better Auth schema bootstrap completed successfully on 2026-12-17. The temporary migration endpoint is being removed.
 - Account signup must remain disabled until Gmail delivery, database migrations, Pages origins and end-to-end auth tests are complete.
 
 ## 1. Confirm the Worker deployment
 
-In Cloudflare Dashboard, open **Workers & Pages → routerguard-api → Deployments** and confirm the latest `main` deployment succeeded. Open:
+In Cloudflare Dashboard, open **Workers & Pages → routerguard → Deployments** and confirm the latest `main` deployment succeeded. Open:
 
 `https://routerguard.noreplylumichatai.workers.dev/health`
 
-Expected JSON: `{"service":"routerguard-api","status":"ok"}`.
+Expected JSON: `{"service":"routerguard","status":"ok"}`.
 
 If the health check fails, inspect the private deployment/runtime logs before proceeding. Do not share secrets or private logs.
 
@@ -39,7 +39,7 @@ Keep `BETTER_AUTH_SECRET` as an encrypted Cloudflare Worker secret (at least 32 
 
 The one-time Better Auth schema migration has completed. The temporary `MIGRATION_SECRET` is no longer needed and must be deleted from both Cloudflare Worker secrets and GitHub Actions repository secrets after the cleanup deployment is confirmed. The migration endpoint and its manual workflow are removed in this cleanup.
 
-The Gmail secrets are separate and can be configured later: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, and `ROUTERGUARD_FROM_EMAIL`.
+Configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REFRESH_TOKEN` as encrypted Worker secrets. Set `ROUTERGUARD_FROM_EMAIL` to the authorized Gmail sender address as a Worker variable. Keep `ROUTERGUARD_LOGO_URL` pointed at `https://router-guard.pages.dev/routerguard-logo.webp`.
 
 ## 6. Pages portals and Gmail
 
