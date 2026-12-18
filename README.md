@@ -22,7 +22,7 @@ RouterGuard is being built as a local-first platform with a web dashboard, a Win
 - Device history, DNS logs, traffic history and PCAP are intended to remain on the user device unless explicitly exported.
 - Router changes will require owner confirmation and safe rollback where possible.
 - HTTPS, VPNs and encrypted DNS limit visibility; RouterGuard will not claim to decrypt encrypted content.
-- Do not expose router administration ports publicly or bypass ISP restrictions.
+- Do not expose router management ports publicly or bypass ISP restrictions.
 
 ## Development
 
