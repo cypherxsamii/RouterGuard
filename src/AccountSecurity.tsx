@@ -2,7 +2,8 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucide-react';
 import ActivationKeyPanel from './ActivationKeyPanel';
 
-const API_BASE=(import.meta.env.VITE_API_BASE_URL || 'https://routerguard.noreplylumichatai.workers.dev').replace(/\/$/,'');
+import {getApiBase} from './apiBase';
+const API_BASE=getApiBase();
 type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment';
 type SessionUser={email?:string;name?:string;image?:string|null;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
