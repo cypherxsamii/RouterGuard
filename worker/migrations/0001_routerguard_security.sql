@@ -1,6 +1,6 @@
 -- RouterGuard-owned application tables.
--- Better Auth core and two-factor tables must be generated from the installed
--- Better Auth version and applied separately before enabling authentication.
+-- Better Auth core and two-factor tables are created by the following
+-- 0002_better_auth_schema.sql migration.
 
 CREATE TABLE IF NOT EXISTS activation_keys (
   id TEXT PRIMARY KEY NOT NULL,
