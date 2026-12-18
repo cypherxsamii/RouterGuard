@@ -298,7 +298,7 @@ export default {
 
     // All privileged key-management routes require a verified admin session and TOTP.
     const adminKeyRoute = url.pathname.startsWith("/api/admin/activation-keys");
-    const adminAccountRoute = url.pathname === "/api/admin/users" || /^\\/api\\/admin\\/users\\/[^/]+\\/(?:disable|enable)$/.test(url.pathname);
+    const adminAccountRoute = url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/");
     const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/account/entitlement";
     if (adminKeyRoute || adminAccountRoute || userKeyRoute) {
       const session = await auth.api.getSession({ headers: request.headers });
@@ -317,7 +317,8 @@ export default {
         ).all();
         return json({ users: rows.results ?? [] }, 200, origin ?? undefined);
       }
-      const accountAccessMatch = url.pathname.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/(disable|enable)$/);
+      const accountAccessParts = url.pathname.split("/");
+      const accountAccessMatch = accountAccessParts.length === 6 && ["disable", "enable"].includes(accountAccessParts[5]) ? [null, accountAccessParts[4], accountAccessParts[5]] : null;
       if (adminAccountRoute && accountAccessMatch && request.method === "POST") {
         const targetId = decodeURIComponent(accountAccessMatch[1]);
         const action = accountAccessMatch[2];
