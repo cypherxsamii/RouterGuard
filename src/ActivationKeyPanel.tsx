@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {KeyRound,ShieldCheck} from 'lucide-react';
-const API=(import.meta.env.VITE_API_BASE_URL||'').replace(/\/$/,'');
+const API=(import.meta.env.VITE_API_BASE_URL||'https://routerguard.noreplylumichatai.workers.dev').replace(/\/$/,'');
 export default function ActivationKeyPanel(){
  const [key,setKey]=useState('');const [plan,setPlan]=useState('basic');const [expires,setExpires]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');const [error,setError]=useState('');
  async function load(){try{const r=await fetch(API+'/api/account/entitlement',{credentials:'include'});const d=await r.json();if(r.ok){setPlan(String(d.plan||'basic'));setExpires(d.expiresAt?String(d.expiresAt):'');}}catch{/* retain basic until service responds */}}
