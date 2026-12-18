@@ -8,7 +8,9 @@ export function resolveApiBase(hostname, configuredValue = '') {
   const configured = typeof configuredValue === 'string' ? configuredValue.trim().replace(/\/$/, '') : '';
 
   if (configured) {
-    if (configured === PRODUCTION_API && !isProductionHost) return '';
+    let targetsProduction = false;
+    try { targetsProduction = new URL(configured).origin === new URL(PRODUCTION_API).origin; } catch { /* Invalid/relative targets are not the production origin. */ }
+    if (targetsProduction && !isProductionHost) return '';
     return configured;
   }
 
