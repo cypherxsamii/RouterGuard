@@ -3,9 +3,11 @@ import {Check,History,LockKeyhole,RotateCcw,Save,ShieldCheck} from 'lucide-react
 type Defaults={readOnly:boolean;confirmChanges:boolean;notifyNewDevice:boolean;guestAccess:boolean;quotaAction:'suspend'|'notify';defaultQuota:string;defaultExpiry:string};
 const initial:Defaults={readOnly:true,confirmChanges:true,notifyNewDevice:true,guestAccess:false,quotaAction:'suspend',defaultQuota:'5 GB',defaultExpiry:'30 days'};
 import {getApiBase} from './apiBase';
+import {networkSettingsStorageKey} from './networkSettingsScope.mjs';
 const API_BASE=getApiBase();
 function readStored(key:string):Partial<Defaults>|null{try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):null}catch{return null}}
-async function currentNetworkStorageKey():Promise<string>{
+async function currentNetworkStorageKey(profileId:string):Promise<string>{
+ if(!profileId)throw new Error('Select or create a router profile first. Settings are kept separate for each router.');
  if(!API_BASE)throw new Error('The API base URL is not configured.');
  const response=await fetch(API_BASE+'/api/network/context',{credentials:'include',cache:'no-store'});
  if(!response.ok)throw new Error('Could not identify the current network.');
@@ -13,18 +15,18 @@ async function currentNetworkStorageKey():Promise<string>{
  if(typeof data.publicIp!=='string'||!data.publicIp.trim())throw new Error('The current public IP is unavailable.');
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data.publicIp.trim()));
  const fingerprint=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
- return 'routerguard-defaults-v1:'+fingerprint;
+ return networkSettingsStorageKey(profileId,fingerprint)!;
 }
-export default function DefaultSettings(){
+export default function DefaultSettings({profileId}:{profileId:string}){
  const [value,setValue]=useState<Defaults>(initial);const [saved,setSaved]=useState(false);const [confirmReset,setConfirmReset]=useState(false);const [canUndo,setCanUndo]=useState(false);const [notice,setNotice]=useState('Checking this network…');const [storageKey,setStorageKey]=useState<string|null>(null);const [loading,setLoading]=useState(true);
- useEffect(()=>{let active=true;void currentNetworkStorageKey().then(key=>{if(!active)return;setStorageKey(key);setValue({...initial,...(readStored(key)??{})});setCanUndo(!!readStored(key+':last-reset'));setNotice('');}).catch(error=>{if(!active)return;setStorageKey(null);setNotice(error instanceof Error?error.message:'Could not identify this network. Settings are not loaded or saved to avoid mixing networks.');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;}},[]);
+ useEffect(()=>{let active=true;setLoading(true);setStorageKey(null);setNotice('Checking the selected router…');void currentNetworkStorageKey(profileId).then(key=>{if(!active)return;setStorageKey(key);setValue({...initial,...(readStored(key)??{})});setCanUndo(!!readStored(key+':last-reset'));setNotice('');}).catch(error=>{if(!active)return;setStorageKey(null);setNotice(error instanceof Error?error.message:'Could not identify this network. Settings are not loaded or saved to avoid mixing networks.');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;}},[profileId]);
  function update<K extends keyof Defaults>(key:K,next:Defaults[K]){setValue(v=>({...v,[key]:next}));setSaved(false);setNotice('')}
  function save(){if(!storageKey){setNotice('Network identity is unavailable. Defaults were not saved.');return}try{localStorage.setItem(storageKey,JSON.stringify(value));setSaved(true);setNotice('')}catch{setNotice('Could not save in this browser. Check available storage.')}}
  function resetToOriginal(){if(!storageKey)return;try{localStorage.setItem(storageKey+':last-reset',JSON.stringify(value));localStorage.setItem(storageKey,JSON.stringify(initial));setValue(initial);setSaved(true);setCanUndo(true);setConfirmReset(false);setNotice('Original defaults restored for this network. Your previous settings are available with Undo last reset.')}catch{setNotice('Reset could not be saved in this browser.')}}
  function undoReset(){if(!storageKey)return;const previous=readStored(storageKey+':last-reset');if(!previous){setNotice('There is no previous reset to undo for this network.');return}const restored={...initial,...previous};try{localStorage.setItem(storageKey,JSON.stringify(restored));localStorage.removeItem(storageKey+':last-reset');setValue(restored);setCanUndo(false);setSaved(true);setNotice('Previous settings restored for this network.')}catch{setNotice('Could not restore the previous settings.')}}
  return <section className="defaults-panel">
-  <div className="defaults-heading"><div><span className="eyebrow">WORKSPACE CONFIGURATION</span><h2>Default security settings</h2><p>Starting policies for the current network. A different public IP starts with the original defaults.</p></div><span className="safe-default"><ShieldCheck size={15}/> Safe defaults</span></div>
-  <div className="defaults-warning"><LockKeyhole size={16}/><span>{loading?'Identifying the current network…':'Settings are stored only in this browser and scoped to a one-way fingerprint of the current public IP. They are RouterGuard application policies only: they do not change modem/router configuration or affect another network. A supported router integration with a unique device identity would be needed to distinguish two routers sharing the same public IP.'}</span></div>
+  <div className="defaults-heading"><div><span className="eyebrow">WORKSPACE CONFIGURATION</span><h2>Default security settings</h2><p>Starting policies for the selected router profile. Each saved modem/router profile has separate defaults.</p></div><span className="safe-default"><ShieldCheck size={15}/> Safe defaults</span></div>
+  <div className="defaults-warning"><LockKeyhole size={16}/><span>{loading?'Identifying the current network…':'Settings are stored only in this browser and scoped to the selected router profile plus a one-way fingerprint of the current public IP. They are RouterGuard application policies only: they do not change modem/router configuration. Select a router profile before editing defaults.'}</span></div>
   <div className="defaults-group"><h3>Connection & change safety</h3>
    <label className="setting-row"><span><b>Read-only mode by default</b><small>Do not apply router changes until the owner explicitly enables control.</small></span><input type="checkbox" checked={value.readOnly} disabled={loading||!storageKey} onChange={e=>update('readOnly',e.target.checked)}/></label>
    <label className="setting-row"><span><b>Require confirmation for every change</b><small>Ask the owner before applying a block, firewall or access change.</small></span><input type="checkbox" checked={value.confirmChanges} disabled={loading||!storageKey} onChange={e=>update('confirmChanges',e.target.checked)}/></label>
