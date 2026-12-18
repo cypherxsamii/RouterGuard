@@ -75,19 +75,36 @@ export default function AdminPortal(){
     </main>
   </div>;
 
-  return <main className={"portal-screen admin-login-screen "+(theme==='light'?"admin-light":"admin-dark")}>
-    <section className="portal-card admin-login-card">
-      <div className="admin-login-top"><div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>ADMINISTRATION</span></div></div><button className="admin-theme-toggle" type="button" onClick={toggleTheme}>{theme==='dark'?<Sun size={15}/>:<Moon size={15}/>}<span>{theme==='dark'?"Light mode":"Dark mode"}</span></button></div>
-      <div className="portal-eyebrow">RESTRICTED ADMIN ACCESS</div>
-      <h1>{phase==='mfa'?'Verify your identity':'Welcome back.'}</h1>
-      <p>{phase==='mfa'?'Complete your authenticator check to enter the administration workspace.':'Sign in with your authorized administrator account to manage RouterGuard securely.'}</p>
-      {phase==='checking'?<div className="admin-checking"><span className="admin-loading-dot"/>Checking secure administrator session…</div>:phase==='mfa'?
-        <form onSubmit={verifyMfa} className="portal-form"><label>{backupMode?'One-time recovery code':'Authenticator code'}<input value={code} onChange={e=>setCode(backupMode?e.target.value.slice(0,32):e.target.value.replace(/\D/g,'').slice(0,6))} inputMode={backupMode?'text':'numeric'} autoComplete="one-time-code" placeholder={backupMode?'Enter recovery code':'6-digit code'} required minLength={backupMode?8:6} maxLength={backupMode?32:6}/></label><button className="portal-primary" disabled={busy||(backupMode?code.length<8:code.length!==6)}>{busy?'Verifying…':'Verify and continue'}</button><button type="button" className="portal-text-button" onClick={()=>{setBackupMode(v=>!v);setCode('');setError('');}}>{backupMode?'Use authenticator code':'Use a recovery code instead'}</button><button type="button" className="portal-text-button" onClick={()=>{setPhase('login');setCode('');setBackupMode(false);setError('');}}>Back to sign in</button></form>:
-        <form onSubmit={signIn} className="portal-form"><label>Admin email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label><label>Password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label><button className="portal-primary" disabled={busy}>{busy?'Signing in…':'Continue securely'}</button></form>}
-      {error&&<div className="portal-error" role="alert">{error}</div>}
-      {notice&&phase!=='checking'&&<div className="portal-notice">{notice}</div>}
-      <div className="admin-login-assurance"><LockKeyhole size={15}/><span>Protected account access · MFA verification required</span></div>
-      <div className="portal-foot"><span><i/> Privacy-first administration</span><span>RouterGuard</span></div>
+  return <main className={"admin-login-screen "+(theme==='light'?"admin-light":"admin-dark")}>
+    <div className="admin-login-grid" aria-hidden="true"/>
+    <section className="admin-login-layout">
+      <aside className="admin-login-story">
+        <div className="admin-login-brand-row">
+          <div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>ADMINISTRATION</span></div></div>
+          <button className="admin-theme-toggle" type="button" onClick={toggleTheme}>{theme==='dark'?<Sun size={15}/>:<Moon size={15}/>}<span>{theme==='dark'?"Light mode":"Dark mode"}</span></button>
+        </div>
+        <div className="admin-login-story-copy">
+          <div className="portal-eyebrow"><span/> PRIVATE CONTROL CENTER</div>
+          <h1>Security starts with <em>verified access.</em></h1>
+          <p>Manage RouterGuard access and activation securely from a dedicated administrator workspace.</p>
+          <div className="admin-login-points">
+            <div><ShieldCheck size={17}/><span><b>Protected administration</b><small>Privileged access is checked by the server.</small></span></div>
+            <div><LockKeyhole size={17}/><span><b>Authenticator verification</b><small>A second step protects administrator sign-in.</small></span></div>
+          </div>
+        </div>
+        <div className="admin-login-story-foot"><span><i/> PRIVATE BY DESIGN</span><span>RouterGuard Security</span></div>
+      </aside>
+      <section className="admin-login-panel">
+        <div className="admin-login-panel-head"><span>RESTRICTED ADMIN ACCESS</span><small>SECURE SIGN IN</small></div>
+        <h2>{phase==='mfa'?'Verify your identity':'Welcome back.'}</h2>
+        <p>{phase==='mfa'?'Complete your authenticator check to enter the administration workspace.':'Sign in with your authorized administrator account to continue.'}</p>
+        {phase==='checking'?<div className="admin-checking"><span className="admin-loading-dot"/>Checking secure administrator session…</div>:phase==='mfa'?
+          <form onSubmit={verifyMfa} className="portal-form"><label>{backupMode?'One-time recovery code':'Authenticator code'}<input value={code} onChange={e=>setCode(backupMode?e.target.value.slice(0,32):e.target.value.replace(/\D/g,'').slice(0,6))} inputMode={backupMode?'text':'numeric'} autoComplete="one-time-code" placeholder={backupMode?'Enter recovery code':'6-digit code'} required minLength={backupMode?8:6} maxLength={backupMode?32:6}/></label><button className="portal-primary" disabled={busy||(backupMode?code.length<8:code.length!==6)}>{busy?'Verifying…':'Verify and continue'}</button><button type="button" className="portal-text-button" onClick={()=>{setBackupMode(v=>!v);setCode('');setError('');}}>{backupMode?'Use authenticator code':'Use a recovery code instead'}</button><button type="button" className="portal-text-button" onClick={()=>{setPhase('login');setCode('');setBackupMode(false);setError('');}}>Back to sign in</button></form>:
+          <form onSubmit={signIn} className="portal-form"><label>Admin email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label><label>Password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label><button className="portal-primary" disabled={busy}>{busy?'Signing in…':'Continue securely'}</button></form>}
+        {error&&<div className="portal-error" role="alert">{error}</div>}
+        {notice&&phase!=='checking'&&<div className="portal-notice">{notice}</div>}
+        <div className="admin-login-assurance"><LockKeyhole size={15}/><span>Protected account access · MFA verification required</span></div>
+      </section>
     </section>
   </main>;
 }
