@@ -3,7 +3,7 @@ import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucid
 import ActivationKeyPanel from './ActivationKeyPanel';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
-type Phase='checking'|'signed-out'|'sign-up'|'otp'|'signed-in'|'challenge'|'enrollment';
+type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment';
 type SessionUser={email?:string;name?:string;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
 
@@ -43,13 +43,14 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
 
  const passwordRules=[{label:'At least 12 characters',ok:password.length>=12},{label:'Uppercase letter',ok:/[A-Z]/.test(password)},{label:'Lowercase letter',ok:/[a-z]/.test(password)},{label:'Number',ok:/[0-9]/.test(password)},{label:'Special character',ok:/[^A-Za-z0-9]/.test(password)}];
  const passwordValid=passwordRules.every(rule=>rule.ok);
- async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('sign-up/email',{name,email,password});setPassword('');setConfirmPassword('');setCode('');setPhase('otp');setNotice('A 6-digit verification code has been sent. Check your inbox, then Junk or Spam if it is missing.');}catch(e){setError(e instanceof Error?e.message:'Registration failed.');}finally{setBusy(false);}}
+ async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'sign-in'});setCode('');setPhase('otp');setNotice('A 6-digit verification code has been sent. Check your inbox, then Junk or Spam if it is missing.');}catch(e){setError(e instanceof Error?e.message:'Could not send verification code.');}finally{setBusy(false);}}
  async function verifySignupOtp(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
-  try{await authRequest('email-otp/verify-email',{email,otp:code});setCode('');setPhase('signed-out');setNotice('Email verified successfully. You can now sign in.');onNavigate?.('/login');}
+  try{await authRequest('sign-in/email-otp',{email,otp:code,name});setCode('');setPhase('password-setup');setNotice('Email verified. Now create a password to finish setting up your account.');}
   catch(e){setError(e instanceof Error?e.message:'Verification code was not accepted.');}
   finally{setBusy(false);}
  }
+ async function finishPasswordSetup(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('account/set-password',{newPassword:password});setPassword('');setConfirmPassword('');await refreshSession();setNotice('Account created successfully.');}catch(e){setError(e instanceof Error?e.message:'Could not set password.');}finally{setBusy(false);}}
  async function signIn(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
@@ -111,10 +112,8 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
    {phase==='sign-up'?<form className="account-security-form" onSubmit={signUp}>
     <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
-    <label>Create password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
-    <div className="password-rules">{passwordRules.map(r=><span className={r.ok?'password-rule-ok':'password-rule-pending'} key={r.label}>{r.ok?'✓':'○'} {r.label}</span>)}</div>
-    <label>Confirm password<div className="password-input-wrap"><input type={showConfirm?'text':'password'} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" required/><button type="button" className="password-visibility" onClick={()=>setShowConfirm(v=>!v)} aria-label={showConfirm?'Hide confirmation':'Show confirmation'}>{showConfirm?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
-    <button className="account-security-primary" disabled={busy||!API_BASE||!passwordValid||password!==confirmPassword}>{busy?'Creating…':'Create account'}</button><button type="button" className="account-security-secondary" onClick={()=>onNavigate?onNavigate('/login'):setPhase('signed-out')}>Back to sign in</button>
+    <p className="account-security-muted">First verify your email. You will create your password in the next step.</p>
+    <button className="account-security-primary" disabled={busy||!API_BASE}>{busy?'Sending code…':'Send verification code'}</button><button type="button" className="account-security-secondary" onClick={()=>onNavigate?onNavigate('/login'):setPhase('signed-out')}>Back to sign in</button>
    </form>:<><form className="account-security-form" onSubmit={signIn}>
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label>
     <label>Password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
@@ -126,7 +125,14 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
    <div className="account-security-note"><ShieldCheck size={16}/><span>Enter the 6-digit code sent to <b>{email}</b>. It expires in 5 minutes and allows 3 attempts. Check your inbox; if it is missing, check your Junk or Spam folder.</span></div>
    <label>Email verification code<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" minLength={6} maxLength={6} required/></label>
    <button className="account-security-primary" disabled={busy||code.length!==6}>{busy?'Verifying…':'Verify email'}</button>
-   <button type="button" className="account-security-secondary" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'email-verification'});setNotice('A new verification code has been sent. Check your inbox, Junk or Spam folder.');}catch(e){setError(e instanceof Error?e.message:'Could not resend code.');}finally{setBusy(false);}}}>Resend code</button>
+   <button type="button" className="account-security-secondary" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'sign-in'});setNotice('A new verification code has been sent. Check your inbox, Junk or Spam folder.');}catch(e){setError(e instanceof Error?e.message:'Could not resend code.');}finally{setBusy(false);}}}>Resend code</button>
+  </form>:null}
+  {phase==='password-setup'?<form className="account-security-form" onSubmit={finishPasswordSetup}>
+   <div className="account-security-note"><ShieldCheck size={16}/><span>Email verified for <b>{email}</b>. Set a strong password to complete account creation.</span></div>
+   <label>Create password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
+   <div className="password-rules">{passwordRules.map(r=><span className={r.ok?'password-rule-ok':'password-rule-pending'} key={r.label}>{r.ok?'✓':'○'} {r.label}</span>)}</div>
+   <label>Confirm password<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" required/></label>
+   <button className="account-security-primary" disabled={busy||!passwordValid||password!==confirmPassword}>{busy?'Saving…':'Complete account'}</button>
   </form>:null}
   {phase==='challenge'?<form className="account-security-form" onSubmit={verifyChallenge}>
    <p className="account-security-muted">Two-step verification is enabled on this account. Your account session will not be created until verification succeeds.</p>
