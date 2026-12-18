@@ -401,20 +401,22 @@ export default {
       }
       if (url.pathname === "/api/admin/activation-keys" && request.method === "GET") {
         const rows = await env.DB.prepare(
-          "SELECT id, plan, status, expires_at AS expiresAt, max_activations AS maxActivations, activation_count AS activationCount, created_at AS createdAt, revoked_at AS revokedAt, revoke_reason AS revokeReason FROM activation_keys ORDER BY created_at DESC LIMIT 100"
+          "SELECT id, plan, status, expires_at AS expiresAt, max_activations AS maxActivations, activation_count AS activationCount, max_routers AS maxRouters, created_at AS createdAt, revoked_at AS revokedAt, revoke_reason AS revokeReason FROM activation_keys ORDER BY created_at DESC LIMIT 100"
         ).all();
         return json({ keys: rows.results ?? [] }, 200, origin ?? undefined);
       }
 
       if (url.pathname === "/api/admin/activation-keys" && request.method === "POST") {
-        let body: { plan?: unknown; days?: unknown; maxActivations?: unknown };
+        let body: { plan?: unknown; days?: unknown; maxActivations?: unknown; maxRouters?: unknown };
         try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
         const plan = body.plan;
         const days = Number(body.days);
         const maxActivations = Number(body.maxActivations);
+        const maxRouters = Number(body.maxRouters ?? 1);
         if (!["advanced", "pro"].includes(String(plan)) || !Number.isInteger(days) || days < 1 || days > 3650 ||
-            !Number.isInteger(maxActivations) || maxActivations < 1 || maxActivations > 1000) {
-          return json({ error: "Choose Advanced or Pro, 1–3650 days, and 1–1000 activations." }, 400, origin ?? undefined);
+            !Number.isInteger(maxActivations) || maxActivations < 1 || maxActivations > 1000 ||
+            !Number.isInteger(maxRouters) || maxRouters < 1 || maxRouters > 100) {
+          return json({ error: "Choose Advanced or Pro, 1–3650 days, 1–1000 activations, and 1–100 routers." }, 400, origin ?? undefined);
         }
         const random = new Uint8Array(24);
         crypto.getRandomValues(random);
@@ -423,9 +425,9 @@ export default {
         const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
         const id = crypto.randomUUID();
         const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
-        await env.DB.prepare("INSERT INTO activation_keys (id,key_hash,plan,status,expires_at,max_activations,created_by) VALUES (?,?,?,'active',?,?,?)")
-          .bind(id,keyHash,plan,expiresAt,maxActivations,session.user.id).run();
-        return json({ key: rawKey, id, plan, expiresAt, maxActivations, warning: "Copy this key now. It cannot be displayed again." }, 201, origin ?? undefined);
+        await env.DB.prepare("INSERT INTO activation_keys (id,key_hash,plan,status,expires_at,max_activations,max_routers,created_by) VALUES (?,?,?,'active',?,?,?,?)")
+          .bind(id,keyHash,plan,expiresAt,maxActivations,maxRouters,session.user.id).run();
+        return json({ key: rawKey, id, plan, expiresAt, maxActivations, maxRouters, warning: "Copy this key now. It cannot be displayed again." }, 201, origin ?? undefined);
       }
 
       const revokeMatch = url.pathname.match(/^\/api\/admin\/activation-keys\/([a-f0-9-]+)\/revoke$/i);
@@ -448,8 +450,8 @@ export default {
         if (!/^RG-[A-F0-9]{48}$/.test(rawKey)) return json({ error: "Invalid activation key." }, 400, origin ?? undefined);
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawKey));
         const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-        const key = await env.DB.prepare("SELECT id, plan, expires_at AS expiresAt FROM activation_keys WHERE key_hash=? AND status='active' AND expires_at>? AND activation_count<max_activations")
-          .bind(keyHash,now).first<{id:string;plan:string;expiresAt:string}>();
+        const key = await env.DB.prepare("SELECT id, plan, max_routers AS maxRouters, expires_at AS expiresAt FROM activation_keys WHERE key_hash=? AND status='active' AND expires_at>? AND activation_count<max_activations")
+          .bind(keyHash,now).first<{id:string;plan:string;maxRouters:number;expiresAt:string}>();
         if (!key) return json({ error: "Key is invalid, expired, revoked or fully used." }, 400, origin ?? undefined);
         const existing = await env.DB.prepare("SELECT id FROM activation_key_activations WHERE key_id=? AND account_id=? AND deactivated_at IS NULL")
           .bind(key.id,session.user.id).first();
@@ -464,14 +466,14 @@ export default {
           await env.DB.prepare("UPDATE activation_keys SET activation_count=MAX(0,activation_count-1) WHERE id=?").bind(key.id).run();
           return json({ error: "This key could not be activated for this account." }, 409, origin ?? undefined);
         }
-        return json({ status:"activated",plan:key.plan,expiresAt:key.expiresAt },201,origin ?? undefined);
+        return json({ status:"activated",plan:key.plan,maxRouters:key.maxRouters,expiresAt:key.expiresAt },201,origin ?? undefined);
       }
 
       if (url.pathname === "/api/account/entitlement" && request.method === "GET") {
         const entitlement = await env.DB.prepare(
-          "SELECT k.plan, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
-        ).bind(session.user.id,now).first<{plan:string;expiresAt:string}>();
-        return json({ plan: entitlement?.plan ?? "basic", expiresAt: entitlement?.expiresAt ?? null },200,origin ?? undefined);
+          "SELECT k.plan, k.max_routers AS maxRouters, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
+        ).bind(session.user.id,now).first<{plan:string;maxRouters:number;expiresAt:string}>();
+        return json({ plan: entitlement?.plan ?? "basic", maxRouters: entitlement?.maxRouters ?? 1, expiresAt: entitlement?.expiresAt ?? null },200,origin ?? undefined);
       }
     }
 
