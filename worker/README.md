@@ -54,3 +54,10 @@ Never commit credentials or place OAuth secrets in Vite variables, D1, browser s
 - Router profiles are browser-local metadata only. Automated router monitoring/control is not implemented until a verified local browser-accessible adapter is available.
 - The account Worker does not accept router credentials, router cookies, packet captures, DNS history or traffic payloads.
 - Keep router credentials, packet captures, device history and traffic contents local; do not store them in D1.
+
+
+## Practical release status (December 2026)
+
+The repository contains the public ordinary-user signup flow, email OTP, first-password setup, email/password sign-in, user MFA, separate admin sign-in with server-side role + MFA checks, and branded Gmail templates. Public signup is enabled in the checked-in Worker configuration; public admin registration is not supported. These are implementation facts, not evidence of a successful live deployment or inbox delivery.
+
+Before real users are invited, complete the account/email live-verification checklist in `docs/RELEASE_AND_PRE_RELEASE_TESTING.md` against a dedicated non-production Worker and D1 database. `/ready` verifies required configuration values are present; it does not authenticate with Google or prove that messages arrive. Do not share or commit OAuth secrets.
