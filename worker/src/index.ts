@@ -322,10 +322,10 @@ export default {
         return json({ users: rows.results ?? [] }, 200, origin ?? undefined);
       }
       const accountAccessParts = url.pathname.split("/");
-      const accountAccessMatch = accountAccessParts.length === 6 && ["disable", "enable"].includes(accountAccessParts[5]) ? [null, accountAccessParts[4], accountAccessParts[5]] : null;
+      const accountAccessMatch = accountAccessParts.length === 6 && ["disable", "enable"].includes(accountAccessParts[5]) ? { id: accountAccessParts[4], action: accountAccessParts[5] } : null;
       if (adminAccountRoute && accountAccessMatch && request.method === "POST") {
-        const targetId = decodeURIComponent(accountAccessMatch[1]);
-        const action = accountAccessMatch[2];
+        const targetId = decodeURIComponent(accountAccessMatch.id);
+        const action = accountAccessMatch.action;
         const target = await env.DB.prepare("SELECT id, role FROM user WHERE id=? LIMIT 1").bind(targetId).first<{id:string;role?:string}>();
         if (!target) return json({ error: "Account not found." }, 404, origin ?? undefined);
         if (target.role === "admin" || target.id === session.user.id) return json({ error: "Administrator accounts cannot be changed here." }, 403, origin ?? undefined);
