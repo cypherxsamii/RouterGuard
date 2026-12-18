@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import AdminPanel from './AdminPanel';
 import {Eye,EyeOff,Sun,Moon,ShieldCheck,LockKeyhole} from 'lucide-react';
 
-const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
+const API_BASE=(import.meta.env.VITE_API_BASE_URL || 'https://routerguard.noreplylumichatai.workers.dev').replace(/\/$/,'');
 type Phase='checking'|'login'|'mfa'|'dashboard';
 
 async function api(path:string,body?:Record<string,unknown>) {
@@ -55,7 +55,7 @@ export default function AdminPortal(){
       await api(backupMode?'/api/auth/two-factor/verify-backup-code':'/api/auth/two-factor/verify-totp',backupMode?{code}:{code,trustDevice:false});
       setCode('');setBackupMode(false);
       await checkAdmin();
-    }catch{setError('The verification code was not accepted. Please try again.');}
+    }catch(e){setError(e instanceof Error&&e.message.length<=220?e.message:'The verification code was not accepted. Please try again.');}
     finally{setBusy(false);}
   }
   async function signOut(){
