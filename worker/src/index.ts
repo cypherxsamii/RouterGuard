@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { twoFactor } from "better-auth/plugins";
-import { sendBrandedGmail, type GmailEnv } from "./email/gmail";
+import { sendBrandedGmail, sendSecurityAlert, type GmailEnv } from "./email/gmail";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -11,6 +11,15 @@ interface Env extends GmailEnv {
 
 function allowedOrigins(env: Env): string[] {
   return (env.APP_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);
+}
+
+const ADMIN_SECURITY_EMAIL = "cypherxsamii@gmail.com";
+
+async function notifySecurity(env: Env, recipients: string[], subject: string, heading: string, detail: string) {
+  const unique = [...new Set(recipients.map((value) => value.trim().toLowerCase()).filter(Boolean))];
+  await Promise.all(unique.map((to) => sendSecurityAlert(env, {
+    to, subject, heading, detail, eventTime: new Date().toISOString()
+  })));
 }
 
 function createAuth(env: Env) {
@@ -39,7 +48,12 @@ function createAuth(env: Env) {
           recipientName: user.name,
           expiryMinutes: 30
         });
-      }
+        await notifySecurity(env, [ADMIN_SECURITY_EMAIL], "RouterGuard password recovery requested", "Password recovery requested", "A password-reset link was requested for account " + user.email + ". The private reset link was sent only to that account email.");
+      },
+      onPasswordReset: async ({ user }) => {
+        await notifySecurity(env, [user.email, ADMIN_SECURITY_EMAIL], "RouterGuard password changed", "Password successfully changed", "The password for RouterGuard account " + user.email + " was successfully changed.");
+      },
+      revokeSessionsOnPasswordReset: true
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -130,7 +144,22 @@ export default {
 
     const auth = createAuth(env);
     if (url.pathname.startsWith("/api/auth/")) {
+      const securityPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/disable";
+      const beforeSession = securityPath ? await auth.api.getSession({ headers: request.headers }) : null;
+      const beforeEnabled = Boolean(beforeSession?.user && (beforeSession.user as typeof beforeSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
       const response = await auth.handler(request);
+      if (response.ok && beforeSession?.user?.email && securityPath) {
+        try {
+          const afterSession = await auth.api.getSession({ headers: request.headers });
+          const afterEnabled = Boolean(afterSession?.user && (afterSession.user as typeof afterSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
+          const event = !beforeEnabled && afterEnabled ? "enabled" : beforeEnabled && !afterEnabled ? "disabled" : null;
+          if (event) await notifySecurity(env, [beforeSession.user.email, ADMIN_SECURITY_EMAIL],
+            "RouterGuard two-factor authentication " + event, "Two-factor authentication " + event,
+            "Authenticator-based two-factor authentication was " + event + " for account " + beforeSession.user.email + ".");
+        } catch (error) {
+          console.error("Security notification delivery failed after completed 2FA change.", error instanceof Error ? error.message : "unknown error");
+        }
+      }
       if (!origin) return response;
       const headers = new Headers(response.headers);
       headers.set("access-control-allow-origin", origin);
