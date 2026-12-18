@@ -14,7 +14,7 @@ RouterGuard is being built as a local-first platform with a web dashboard, a Win
 - Separate Cloudflare Worker API foundation using Better Auth, D1 and TOTP.
 - Cloudflare Pages static deployment configuration and CI workflow.
 
-**Important:** This is a development foundation, not a live monitoring release. Dashboard device rows are demo data. The local agent currently reports process health and cached OS neighbor information; it does not log into a router, perform active scans, capture packets or change settings. The account API is not yet connected to the dashboard or ready for public signup. The D1 schema bootstrap is available but still requires owner-side Cloudflare configuration and verification.
+**Important:** This is a development foundation, not a live monitoring release. Dashboard device rows are demo data. The local agent currently reports process health and cached OS neighbor information; it does not log into a router, perform active scans, capture packets or change settings. The account API is connected to the separate user and admin portals. Public signup availability is controlled by `ALLOW_PUBLIC_SIGNUP`; PR #57 enables it while preserving backend-only admin provisioning. Production readiness still depends on deployed configuration, verified Gmail delivery, and end-to-end browser tests. The D1 schema bootstrap is available but still requires owner-side Cloudflare configuration and verification.
 
 ## Privacy and safety
 
@@ -40,7 +40,7 @@ See [architecture](docs/ARCHITECTURE.md), [adapter development](docs/ROUTER_ADAP
 
 ## Separate portals and Guest Mode
 
-The same Vite app builds into two distinct Cloudflare Pages deployments. Set `VITE_PORTAL=user` for the user site and `VITE_PORTAL=admin` for the separate admin site. Both deployments must set `VITE_API_BASE_URL` to the Worker URL. The Worker `APP_ORIGINS` allowlist must include both exact production origins. See [portal deployment and Guest Mode](docs/PORTALS_AND_GUEST_MODE.md). Guest Mode needs no signup; account signup remains disabled until email verification and recovery are connected.
+The same Vite app builds into two distinct Cloudflare Pages deployments. Set `VITE_PORTAL=user` for the user site and `VITE_PORTAL=admin` for the separate admin site. Both deployments must set `VITE_API_BASE_URL` to the Worker URL. The Worker `APP_ORIGINS` allowlist must include both exact production origins. See [portal deployment and Guest Mode](docs/PORTALS_AND_GUEST_MODE.md). Guest Mode needs no signup. Public user registration is enabled by the Worker configuration change in PR #57; every public registration receives the server-assigned `user` role. Admin accounts are provisioned separately through a trusted backend/operator process and cannot be created or promoted through public signup. Do not advertise live signup until PR #57 is merged, the Worker is deployed, and real OTP/email end-to-end tests pass.
 
 ## Brand identity
 
