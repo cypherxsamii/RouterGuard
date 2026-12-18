@@ -1,0 +1,44 @@
+import { spawnSync } from "node:child_process";
+
+function run(args) {
+  const result = spawnSync("npx", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  if (result.status !== 0) {
+    process.stderr.write(result.stdout || "");
+    process.stderr.write(result.stderr || "");
+    throw new Error(`Command failed: npx ${args.join(" ")}`);
+  }
+  return result.stdout + result.stderr;
+}
+
+run(["wrangler", "d1", "migrations", "apply", "routerguard-auth", "--local"]);
+
+const query = `
+SELECT 'table:' || name AS item
+FROM sqlite_master
+WHERE type = 'table'
+  AND name IN ('user', 'session', 'account', 'verification', 'twoFactor',
+               'activation_keys', 'activation_key_activations',
+               'admin_audit_events', 'account_access_controls')
+UNION ALL
+SELECT 'column:user.' || name FROM pragma_table_info('user')
+WHERE name IN ('role', 'twoFactorEnabled')
+UNION ALL
+SELECT 'column:twoFactor.' || name FROM pragma_table_info('twoFactor')
+WHERE name IN ('secret', 'backupCodes', 'verified', 'failedVerificationCount', 'lockedUntil');
+`;
+const output = run(["wrangler", "d1", "execute", "routerguard-auth", "--local", "--command", query]);
+const expected = [
+  "table:user", "table:session", "table:account", "table:verification",
+  "table:twoFactor", "table:activation_keys", "table:activation_key_activations",
+  "table:admin_audit_events", "table:account_access_controls",
+  "column:user.role", "column:user.twoFactorEnabled",
+  "column:twoFactor.secret", "column:twoFactor.backupCodes",
+  "column:twoFactor.verified", "column:twoFactor.failedVerificationCount",
+  "column:twoFactor.lockedUntil"
+];
+const missing = expected.filter((item) => !output.includes(item));
+if (missing.length) {
+  process.stderr.write(output);
+  throw new Error(`D1 schema is missing: ${missing.join(", ")}`);
+}
+process.stdout.write("Local D1 migration and account-schema checks passed.\n");
