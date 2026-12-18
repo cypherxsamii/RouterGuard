@@ -3,7 +3,7 @@ import AdminPanel from './AdminPanel';
 import {Eye,EyeOff,Sun,Moon} from 'lucide-react';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
-type Phase='checking'|'login'|'mfa'|'denied'|'dashboard';
+type Phase='checking'|'login'|'mfa'|'dashboard';
 
 async function api(path:string,body?:Record<string,unknown>) {
   const response=await fetch(`${API_BASE}${path}`,{
@@ -16,6 +16,9 @@ async function api(path:string,body?:Record<string,unknown>) {
   if(!response.ok) throw new Error(data.error || data.message || `Request failed (${response.status})`);
   return data;
 }
+function unwrap(value:Record<string,unknown>):Record<string,unknown>{
+  return value.data&&typeof value.data==='object'?value.data as Record<string,unknown>:value;
+}
 
 export default function AdminPortal(){
   const [theme,setTheme]=useState<'dark'|'light'>(()=>localStorage.getItem('routerguard-admin-theme')==='light'?'light':'dark');
@@ -25,6 +28,7 @@ export default function AdminPortal(){
   const [password,setPassword]=useState('');
   const [showPassword,setShowPassword]=useState(false);
   const [code,setCode]=useState('');
+  const [backupMode,setBackupMode]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [notice,setNotice]=useState('Checking secure admin session…');
@@ -38,8 +42,9 @@ export default function AdminPortal(){
   async function signIn(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError('');
     try{
-      const result=await api('/api/auth/sign-in/email',{email,password});
-      if(result.twoFactorRedirect){setPhase('mfa');setNotice('Enter the current code from your authenticator app.');}
+      const result=unwrap(await api('/api/auth/sign-in/email',{email,password}));
+      setPassword('');
+      if(result.twoFactorRedirect){setPhase('mfa');setCode('');setBackupMode(false);setNotice('Enter the current authenticator code. You can also use a one-time recovery code.');}
       else {await checkAdmin();}
     }catch(e){setError(e instanceof Error?e.message:'Sign-in failed.');}
     finally{setBusy(false);}
@@ -47,14 +52,15 @@ export default function AdminPortal(){
   async function verifyMfa(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError('');
     try{
-      await api('/api/auth/two-factor/verify-totp',{code,trustDevice:false});
+      await api(backupMode?'/api/auth/two-factor/verify-backup-code':'/api/auth/two-factor/verify-totp',backupMode?{code}:{code,trustDevice:false});
+      setCode('');setBackupMode(false);
       await checkAdmin();
     }catch(e){setError(e instanceof Error?e.message:'MFA verification failed.');}
     finally{setBusy(false);}
   }
   async function signOut(){
     try{await api('/api/auth/sign-out',{});}catch{/* session may already be expired */}
-    setPhase('login');setPassword('');setCode('');setNotice('You have been signed out.');
+    setPhase('login');setPassword('');setCode('');setBackupMode(false);setError('');setNotice('You have been signed out.');
   }
 
   if(phase==='dashboard') return <div className={"admin-portal-shell "+(theme==='light'?"light":"dark")}>
