@@ -66,6 +66,7 @@ async function getAccessToken(env: GmailEnv): Promise<string> {
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
+    signal: AbortSignal.timeout(10000),
     body: new URLSearchParams({
       client_id: env.GOOGLE_CLIENT_ID,
       client_secret: env.GOOGLE_CLIENT_SECRET,
@@ -188,7 +189,8 @@ export async function sendSecurityAlert(
   const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
     method: "POST",
     headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-    body: JSON.stringify({ raw })
+    body: JSON.stringify({ raw }),
+    signal: AbortSignal.timeout(15000)
   });
   if (!response.ok) throw new Error("Gmail API send failed with HTTP " + response.status + ".");
 }
