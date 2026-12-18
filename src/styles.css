@@ -323,3 +323,6 @@
 .admin-login-screen.admin-light .admin-login-screen .portal-notice,.admin-login-screen.admin-light .admin-login-screen .admin-checking{background:#edf8f2;border-color:#c6e7d6;color:#245b48}
 @media(max-width:780px){.admin-login-screen{padding:18px}.admin-login-layout{grid-template-columns:1fr;max-width:560px}.admin-login-story{min-height:340px;padding:26px}.admin-login-story-copy{padding:38px 0 28px}.admin-login-story-copy h1{font-size:38px}.admin-login-points{gap:12px;margin-top:24px}.admin-login-panel{padding:30px 26px}.admin-login-brand-row .portal-brand strong{font-size:16px}}
 @media(max-width:430px){.admin-login-story-foot{font-size:8px}.admin-login-brand-row{align-items:flex-start}.admin-login-brand-row .admin-theme-toggle span{display:none}.admin-login-panel h2{font-size:29px}}
+
+.admin-console .admin-section-note{margin:0 0 13px;color:#91a4bb;font-size:10px;line-height:1.7}
+.admin-portal-shell.light .admin-console .admin-section-note{color:#526b66}
