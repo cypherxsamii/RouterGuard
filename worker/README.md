@@ -15,9 +15,9 @@ The Cloudflare Worker provides the account and privileged activation-key API use
 
 ## Data storage approach
 
-RouterGuard uses its existing Cloudflare D1 database because Better Auth needs persistent storage for account credentials, password hashes, verified-email state, sessions and MFA data. Activation-key records are also stored because key redemption and entitlement checks depend on them.
+RouterGuard uses its existing Cloudflare D1 database because Better Auth needs persistent storage for account credentials, password hashes, verified-email state, sessions and MFA data. Activation-key hashes, activation counts and entitlement records are also stored because key redemption and plan checks depend on them.
 
-This revision removes the optional `account_access_controls` and `security_events` tables, the Admin user disable/re-enable and security-history endpoints, and the corresponding Admin Panel sections. It does not add a new database or require migration `0002_account_controls_security_events.sql`.
+This revision removes the optional `account_access_controls` and `security_events` tables, the Admin user disable/re-enable and security-history endpoints, the corresponding Admin Panel sections, and writes to the separate admin-action audit table. It does not add a new database or require migration `0002_account_controls_security_events.sql`.
 
 Security-alert context (IP, approximate location and device/browser) is included in notification emails only; it is not retained as a separate login/activity history by this Worker.
 
