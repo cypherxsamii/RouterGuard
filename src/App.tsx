@@ -10,7 +10,7 @@ import type {RouterIdentity,Capability} from './types';
 
 const seed:RouterIdentity={manufacturer:'',model:'',firmware:'',confidence:'unknown'};
 function readRouterProfile():RouterIdentity{try{const value=localStorage.getItem('routerguard-router-profile');return value?{...seed,...JSON.parse(value)}:seed}catch{return seed}}
-function isPrivateGateway(value:string):boolean{return /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/.test(value)&&value.split('.').length===4&&value.split('.').every(part=>/^\\d{1,3}$/.test(part)&&Number(part)<=255)}
+function isPrivateGateway(value:string):boolean{const parts=value.split('.');return parts.length===4&&parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31))}
 const nav=[['Overview',LayoutDashboard],['Devices',Network],['Live traffic',Activity],['DNS insights',Globe],['Security',Shield],['Router compatibility',Router],['Plans & access',LockKeyhole],['Settings',Settings],['About',Info],['Contact Us',CircleHelp]] as const;
 const contactEmail='routerguard.official@gmail.com';
 const contactPhone='+923393817860';
