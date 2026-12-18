@@ -1,68 +1,64 @@
 # RouterGuard
 
-**Privacy-first, adaptive network monitoring and router security.**
+**Privacy-first, local-network router monitoring and security.**
 
-RouterGuard is being built as a local-first platform with a web dashboard, a Windows/Linux companion agent, a secure account API, and modular router adapters. It exposes only features genuinely supported by connected hardware, firmware, management protocol and user permissions.
+RouterGuard is a hosted web dashboard for the user's currently connected network, with router-specific profiles and modular vendor integrations. It must show only verified information from an authorized router on the same local network. Remote router monitoring is out of scope.
 
-## Current milestone: foundation
+## Current implementation status
 
-- React + TypeScript + Vite dashboard.
-- Responsive network overview and router identity profile.
-- Feature compatibility matrix: available, setup needed, unsupported and not verified.
-- Conservative Huawei GPON/ONT and generic router adapter profiles.
-- Windows local-agent FastAPI starter, bound to `127.0.0.1`.
-- Cloudflare Worker account API foundation using Better Auth, D1 and TOTP.
-- Cloudflare Pages static deployment configuration and CI workflow.
+- React + TypeScript + Vite user and admin portals.
+- Cloudflare Worker account API with email verification, password authentication, TOTP MFA, account controls and activation-key entitlements.
+- Basic / Advanced / Pro entitlement foundation and server-side activation-key validation.
+- Router identity profile stored in the current browser.
+- Local router management page can be opened using a validated private gateway address.
+- Compatibility states distinguish available, setup needed, unsupported and not verified.
+- Illustrative device rows and the Windows/Linux local-agent implementation have been removed.
 
-**Important:** This is a development foundation, not a live monitoring release. Dashboard device rows are demo data. The local agent currently reports process health and cached OS neighbor information; it does not log into a router, perform active scans, capture packets or change settings. Account features include email verification, password setup and sign-in, authenticator-based two-step verification, profile updates, password changes and security notifications. Public account registration is controlled by the Worker configuration. Production readiness still depends on deployed configuration, verified email delivery, and end-to-end browser tests. The D1 schema bootstrap is available but still requires owner-side Cloudflare configuration and verification.
+**This is not yet a live router-monitoring release.** The current router profile is metadata only. Opening a router's own management page does not grant RouterGuard permission to read or change its settings. No connected-device inventory, traffic counters, packet capture, router configuration changes, reboot schedule or recovery operation is claimed as live until a model/firmware integration has been implemented and tested end-to-end.
 
-## Privacy and safety
+## Local-network and privacy rules
 
-- Router credentials must never be sent to the dashboard or stored in Cloudflare.
-- Device history, DNS logs, traffic history and PCAP are intended to remain on the user device unless explicitly exported.
-- Router changes will require owner confirmation and safe rollback where possible.
+- Only the router associated with the current local network may be configured.
+- A new router receives a separate profile; router-specific settings must never overwrite global RouterGuard defaults or another router's profile.
+- Router credentials and router session cookies must remain in the router's own browser origin/session. They must not be sent to the RouterGuard cloud API, D1 or application local storage.
+- No remote router access, cloud relay, exposed management port or companion agent.
+- Device inventory, traffic history, DNS history and packet captures are not uploaded to D1.
 - HTTPS, VPNs and encrypted DNS limit visibility; RouterGuard will not claim to decrypt encrypted content.
-- Do not expose router management ports publicly or bypass ISP restrictions.
+- All write operations must require owner confirmation, a verified adapter, a pre-change backup where supported and an audit record.
+- Factory reset is distinct from restoring a saved configuration and can interrupt ISP/ONT provisioning. It must never be silently scheduled.
+
+## Browser integration limitation
+
+A hosted HTTPS page cannot generally read another origin's router cookies or bypass browser same-origin/CORS/private-network protections. RouterGuard may open the router's local management UI, but automated monitoring and configuration require a router-supported interface that the browser can access safely (for example, an explicitly CORS-enabled local API) or a separately approved local integration. This project intentionally does not use a Windows/Linux agent. Unsupported firmware must be labelled unsupported rather than simulated.
 
 ## Development
 
-Requirements: Node.js 20+, npm, and Python 3.10+ for the local-agent starter.
+Requirements: Node.js 20+ and npm.
 
 ```bash
 npm install
 npm run dev
+npm test
 npm run build
 ```
 
-The account API is a separate project in `worker/`; see [secure auth backend](docs/SECURE_AUTH_BACKEND.md) and [Worker instructions](worker/README.md).
+The account API is in `worker/`; see [secure auth backend](docs/SECURE_AUTH_BACKEND.md) and [Worker instructions](worker/README.md). See [architecture](docs/ARCHITECTURE.md), [router local access](docs/LOCAL_ROUTER_ACCESS.md), [adapter development](docs/ROUTER_ADAPTERS.md), [privacy](docs/PRIVACY.md), and [Cloudflare Pages deployment](docs/DEPLOY_CLOUDFLARE_PAGES.md).
 
-See [architecture](docs/ARCHITECTURE.md), [adapter development](docs/ROUTER_ADAPTERS.md), [privacy](docs/PRIVACY.md), [Windows agent quick start](docs/WINDOWS_AGENT_QUICKSTART.md), [agent security](docs/AGENT_SECURITY.md), [Cloudflare Pages deployment](docs/DEPLOY_CLOUDFLARE_PAGES.md), and [brand identity](docs/BRAND_IDENTITY.md).
+## Account access and releases
 
-## Account access and Guest Mode
+The user-facing website supports email-verified registration, login, authenticator-based two-step verification, profile updates, password changes and security notifications. Privileged accounts are provisioned by an operator. Admin-generated activation keys unlock account entitlements; stable web releases are public, while pre-release testing is restricted to admin.
 
-The user-facing website supports account login, email-verified registration, and guest access. Guest Mode needs no signup. Registration uses a six-digit email code before password creation. Signed-in users can manage their display name and picture, change their password, enable or disable authenticator-based two-step verification, and use one-time recovery codes. Security notifications are designed to include the public IP address, approximate network location and device/browser context when available.
-
-The account API URL should be configured explicitly for non-production deployments. The production website uses its production API only on its exact production hostname; preview and other hosts fail closed unless `VITE_API_BASE_URL` is explicitly set. This prevents preview testing from accidentally using production accounts or data.
-
-## Brand identity
-
-The official RouterGuard mark is stored at `public/routerguard-logo.webp` and is used by the web app and favicon. Branded verification and password-reset HTML templates are in `worker/src/email/templates.ts`. Gmail OAuth delivery is implemented in code but actual inbox delivery must be verified with an end-to-end test.
-
-See [brand identity and email design](docs/BRAND_IDENTITY.md).
+The production website uses its production API only on its exact production hostname. Preview and other hosts fail closed unless explicitly configured with a dedicated non-production API.
 
 ## Deployment
 
-The initial web app is a static Vite build intended for Cloudflare Pages free-tier hosting. The API requires a separate Worker and D1 database. No paid domain or paid API is assumed. Cloudflare account authorization and deployment still require the owner. Follow the [Cloudflare backend setup runbook](docs/CLOUDFLARE_BACKEND_SETUP.md) for D1 migrations, secrets, and production gates.
+The web app is a static Vite build for Cloudflare Pages. The account API uses the existing Cloudflare Worker and D1 database. No paid domain or paid API is assumed. Production deployments, D1 migrations and secret changes require owner approval.
 
 ## Roadmap
 
-1. Complete and verify the dashboard build.
-2. Finish secure account signup, login, verified TOTP enrollment and recovery.
-3. Enforce server-side account access, plan entitlements and activation-key lifecycle.
-4. Verify read-only discovery for exact router model/firmware.
-5. Expand vendor adapters with tests and explicit setup guides.
-6. Add opt-in local telemetry, retention controls and safe capture workflows.
-
-## License
-
-License selection is pending. Until a license is added, standard copyright applies.
+1. Verify local router access and exact Huawei HG8546M firmware capabilities.
+2. Implement and test a read-only Huawei adapter before showing live devices or counters.
+3. Add router-specific configuration snapshots, undo/redo and safe restore only where the firmware supports export/import.
+4. Add owner-confirmed reboot and schedule controls only where the router exposes a verified local action/scheduler.
+5. Expand other vendor/firmware adapters with capability tests.
+6. Extend admin activation-key limits to router count, quota and per-feature entitlements.
