@@ -11,6 +11,8 @@ The Cloudflare Worker provides the account and privileged activation-key API use
 - Security alerts for successful sign-in/MFA activity, password changes, authenticator changes, and profile name/photo changes. Where Cloudflare provides the data, alerts include approximate city/region/country, public IP and device/browser. IP-based location can be inaccurate, particularly with VPNs and mobile networks.
 - Admin access requires the server-controlled `admin` role and enrolled TOTP MFA.
 - Admin activation-key create/list/revoke endpoints; key hashes, not raw keys, are stored in D1. Creation, redemption and revocation are written to the admin audit table.
+- Admin user listing and disable/re-enable controls for non-administrator accounts. Disabled accounts are blocked from sign-in and account API use; administrator accounts cannot be changed from this screen.
+- Searchable recent security events for sign-in, MFA, profile, password and account-access changes, including IP and approximate location where available.
 - Account entitlement lookup and activation-key redemption.
 
 ## Required Cloudflare configuration
@@ -56,8 +58,8 @@ The code path and HTML templates are implemented, but real inbox delivery is not
 
 ## Current limitations
 
-- The Admin Panel currently manages activation keys; a full user-management console and searchable security-event viewer are not implemented yet.
-- The audit table currently records activation-key administration events. Sign-in/profile/password/MFA alerts are emailed but are not yet retained as a searchable security-event history.
+- The new account-control and security-event features require migration `0002_account_controls_security_events.sql` to be applied before they are available in the Admin Panel.
+- The audit table records administrator actions; the separate security-events table records account security activity. Keep retention and access restricted to verified administrators.
 - Dashboard network/device rows remain demo data; the local agent is a foundation and does not yet perform router logins, packet capture, active scans or router configuration changes.
 - Gmail delivery, D1 migration state, Worker secrets, admin role assignment and real browser session behavior require owner-side Cloudflare/Gmail verification.
 - Keep router credentials, packet captures, device history and traffic contents local; do not store them in D1.
