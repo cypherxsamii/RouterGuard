@@ -2,7 +2,9 @@ import {useEffect,useState} from 'react';
 import AdminPanel from './AdminPanel';
 import {Eye,EyeOff,Sun,Moon,ShieldCheck,LockKeyhole} from 'lucide-react';
 
-const API_BASE=(import.meta.env.VITE_API_BASE_URL || 'https://routerguard.noreplylumichatai.workers.dev').replace(/\/$/,'');
+import {getApiBase} from './apiBase';
+
+const API_BASE=getApiBase();
 type Phase='checking'|'login'|'mfa'|'dashboard';
 
 async function api(path:string,body?:Record<string,unknown>) {
