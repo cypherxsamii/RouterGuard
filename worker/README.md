@@ -15,7 +15,9 @@ The Cloudflare Worker provides the secure account API used by the RouterGuard we
 
 RouterGuard uses its existing Cloudflare D1 database for account credentials, password hashes, verified-email state, sessions, MFA data, activation-key hashes and entitlement records. It does not store router login credentials, packet captures, DNS history or traffic payloads.
 
-The account access controls table holds only the current account access state. It is not a login or activity event log. Migration 0003 creates this table in the existing database; no new database or paid storage is required.
+The account access controls table holds only the current account access state. It is not a login or activity event log. Migrations 0001–0004 create the application tables, Better Auth core + two-factor schema, account access controls and activation-key router limits in the existing database; no new database or paid storage is required.
+
+The Better Auth D1 schema is checked into `worker/migrations/0002_better_auth_schema.sql`. Run `npm run test:migrations` from `worker/` to apply every migration to an isolated local D1 database and assert the required auth, MFA and account tables/columns. CI runs this check automatically. It does not touch the remote database.
 
 ## Required service configuration
 
@@ -42,7 +44,7 @@ Never commit credentials or place OAuth secrets in Vite variables, D1, browser s
 
 1. Confirm the Worker is deployed from the intended release and `GET /health` returns a healthy response.
 2. Confirm `GET /ready` returns HTTP 200 and the database schema and authentication configuration checks are true before account testing. When public signup is enabled, `emailDeliveryConfigured` must also be true. The endpoint checks required D1 tables and presence of configuration only; it does not prove that Google credentials are valid or that an email reaches an inbox. It never returns secret values.
-3. Confirm the existing D1 binding and Better Auth schema are available.
+3. Confirm the existing D1 binding and Better Auth schema are available. The checked-in migration sequence includes Better Auth core and two-factor tables; apply pending migrations to the intended database only after reviewing the target and backup status.
 4. Confirm exact website origins are present in the Worker origin allowlist and test cross-origin session cookies.
 5. Test registration OTP, expiry, resend, password creation, login/logout, authenticator enrollment/challenge, recovery-code single use, lockout, profile update and password change.
 6. Test activation-key redemption and account entitlement responses.
