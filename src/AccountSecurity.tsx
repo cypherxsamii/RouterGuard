@@ -37,8 +37,10 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
 
  async function refreshSession(){
   const result=await authRequest('get-session');
-  const session=(result.session&&typeof result.session==='object'?result.session:result) as ApiResult;
-  const account=session.user&&typeof session.user==='object'?session.user as SessionUser:null;
+  const payload=(result.data&&typeof result.data==='object'?result.data:result) as ApiResult;
+  const session=(payload.session&&typeof payload.session==='object'?payload.session:payload) as ApiResult;
+  const accountValue=payload.user??session.user;
+  const account=accountValue&&typeof accountValue==='object'?accountValue as SessionUser:null;
   if(account){setUser(account);setProfileName(account.name||'');setProfileImage(account.image||'');setPhase('signed-in');setNotice('');onAuthenticated?.();}
   else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');onUnauthenticated?.();}
  }
