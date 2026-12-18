@@ -9,6 +9,7 @@ type SessionUser={email?:string;name?:string;image?:string|null;twoFactorEnabled
 type ApiResult=Record<string,unknown>;
 
 async function authRequest(path:string,body?:Record<string,unknown>):Promise<ApiResult>{
+ if(!API_BASE) throw new Error('Account service is not configured for this preview.');
  const response=await fetch(`${API_BASE}/api/auth/${path}`,{
   method:body?'POST':'GET',credentials:'include',
   headers:body?{'content-type':'application/json'}:undefined,
