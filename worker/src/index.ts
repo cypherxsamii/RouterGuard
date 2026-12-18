@@ -211,9 +211,9 @@ export default {
         service: "routerguard",
         status: ready ? "ready" : "not-ready",
         checks: {
-          database: databaseReady,
-          authentication: authReady,
-          emailDelivery: emailReady,
+          databaseSchema: databaseReady,
+          authenticationConfig: authReady,
+          emailDeliveryConfigured: emailReady,
           publicSignupEnabled: signupEnabled
         }
       }, ready ? 200 : 503, origin ?? undefined);
