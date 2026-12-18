@@ -148,7 +148,7 @@ export async function sendSecurityAlert(
   const extract = (label: string, nextLabels: string) => {
     const pattern = new RegExp(label + ":\\s*(.*?)(?=\\.\\s*(?:" + nextLabels + "):|$)", "i");
     const match = input.detail.match(pattern);
-    return match?.[1]?.trim().replace(/\\.$/, "") || "";
+    return match?.[1]?.trim().replace(/\.$/, "") || "";
   };
   const location = extract("Approximate location", "Public IP|Device/browser|Time");
   const publicIp = extract("Public IP", "Device/browser|Time");
