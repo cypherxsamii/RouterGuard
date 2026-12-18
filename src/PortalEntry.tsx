@@ -3,7 +3,6 @@ import {ArrowRight,ArrowUpRight,ShieldCheck,LockKeyhole,Globe2,Activity,Eye,Netw
 import App from './App';
 import AdminPortal from './AdminPortal';
 import AccountSecurity from './AccountSecurity';
-import './welcome.css';
 
 type PortalMode='welcome'|'guest';
 function Brand(){return <div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>SMART NETWORK SECURITY</span></div></div>;}
