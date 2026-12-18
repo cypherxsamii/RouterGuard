@@ -195,7 +195,8 @@ export default {
           account: ["id", "userId", "accountId", "providerId", "password"],
           verification: ["id", "identifier", "value", "expiresAt"],
           twoFactor: ["id", "userId", "secret", "backupCodes", "verified", "failedVerificationCount", "lockedUntil"],
-          account_access_controls: ["account_id", "status"]
+          account_access_controls: ["account_id", "status"],
+          activation_keys: ["id", "key_hash", "max_activations", "max_routers", "activation_count"]
         };
         databaseReady = true;
         for (const [table, required] of Object.entries(requiredColumns)) {

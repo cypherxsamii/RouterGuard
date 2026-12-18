@@ -24,7 +24,11 @@ SELECT 'column:user.' || name FROM pragma_table_info('user')
 WHERE name IN ('role', 'twoFactorEnabled')
 UNION ALL
 SELECT 'column:twoFactor.' || name FROM pragma_table_info('twoFactor')
-WHERE name IN ('secret', 'backupCodes', 'verified', 'failedVerificationCount', 'lockedUntil');
+WHERE name IN ('secret', 'backupCodes', 'verified', 'failedVerificationCount', 'lockedUntil')
+UNION ALL
+SELECT 'column:activation_keys.' || name FROM pragma_table_info('activation_keys')
+WHERE name IN ('max_routers');
+
 `;
 const output = run(["wrangler", "d1", "execute", "routerguard-auth", "--local", "--command", query]);
 const expected = [
@@ -34,7 +38,7 @@ const expected = [
   "column:user.role", "column:user.twoFactorEnabled",
   "column:twoFactor.secret", "column:twoFactor.backupCodes",
   "column:twoFactor.verified", "column:twoFactor.failedVerificationCount",
-  "column:twoFactor.lockedUntil"
+  "column:twoFactor.lockedUntil", "column:activation_keys.max_routers"
 ];
 const missing = expected.filter((item) => !output.includes(item));
 if (missing.length) {
