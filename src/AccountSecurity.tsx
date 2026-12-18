@@ -3,7 +3,7 @@ import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucid
 import ActivationKeyPanel from './ActivationKeyPanel';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/,'');
-type Phase='checking'|'signed-out'|'sign-up'|'signed-in'|'challenge'|'enrollment';
+type Phase='checking'|'signed-out'|'sign-up'|'otp'|'signed-in'|'challenge'|'enrollment';
 type SessionUser={email?:string;name?:string;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
 
@@ -43,7 +43,13 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
 
  const passwordRules=[{label:'At least 12 characters',ok:password.length>=12},{label:'Uppercase letter',ok:/[A-Z]/.test(password)},{label:'Lowercase letter',ok:/[a-z]/.test(password)},{label:'Number',ok:/[0-9]/.test(password)},{label:'Special character',ok:/[^A-Za-z0-9]/.test(password)}];
  const passwordValid=passwordRules.every(rule=>rule.ok);
- async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('sign-up/email',{name,email,password});setPassword('');setConfirmPassword('');setPhase('signed-out');setNotice('Account request received. Check your email for the verification link before signing in.');onNavigate?.('/login');}catch(e){setError(e instanceof Error?e.message:'Registration failed.');}finally{setBusy(false);}}
+ async function signUp(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('sign-up/email',{name,email,password});setPassword('');setConfirmPassword('');setCode('');setPhase('otp');setNotice('A 6-digit verification code has been sent. Check your inbox, then Junk or Spam if it is missing.');}catch(e){setError(e instanceof Error?e.message:'Registration failed.');}finally{setBusy(false);}}
+ async function verifySignupOtp(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setBusy(true);setError('');
+  try{await authRequest('email-otp/verify-email',{email,otp:code});setCode('');setPhase('signed-out');setNotice('Email verified successfully. You can now sign in.');onNavigate?.('/login');}
+  catch(e){setError(e instanceof Error?e.message:'Verification code was not accepted.');}
+  finally{setBusy(false);}
+ }
  async function signIn(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
@@ -101,7 +107,7 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
   {!API_BASE?<div className="account-security-note">Account service is not connected yet. This panel becomes active after the RouterGuard API is deployed and configured.</div>:null}
   {phase==='checking'?<p className="account-security-note">{notice}</p>:null}
   {phase==='signed-out'||phase==='sign-up'?<div className="account-security-content">
-   <div className="account-security-note"><LockKeyhole size={16}/><span>Guest mode works without an account. New accounts must verify their email before signing in.</span></div>
+   <div className="account-security-note"><LockKeyhole size={16}/><span>Guest mode works without an account. New accounts must verify their email with a one-time code before signing in.</span></div>
    {phase==='sign-up'?<form className="account-security-form" onSubmit={signUp}>
     <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" maxLength={80} required/></label>
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
@@ -116,6 +122,12 @@ export default function AccountSecurity({routeMode,onNavigate}:AccountSecurityPr
    </form><button type="button" className="account-security-secondary" onClick={()=>onNavigate?onNavigate('/signup'):(setPhase('sign-up'),setPassword(''),setError(''))}>Create a new account</button></>}
    {notice&&<p className="account-security-muted">{notice}</p>}
   </div>:null}
+  {phase==='otp'?<form className="account-security-form" onSubmit={verifySignupOtp}>
+   <div className="account-security-note"><ShieldCheck size={16}/><span>Enter the 6-digit code sent to <b>{email}</b>. It expires in 5 minutes and allows 3 attempts. Check your inbox; if it is missing, check your Junk or Spam folder.</span></div>
+   <label>Email verification code<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" minLength={6} maxLength={6} required/></label>
+   <button className="account-security-primary" disabled={busy||code.length!==6}>{busy?'Verifying…':'Verify email'}</button>
+   <button type="button" className="account-security-secondary" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{await authRequest('email-otp/send-verification-otp',{email,type:'email-verification'});setNotice('A new verification code has been sent. Check your inbox, Junk or Spam folder.');}catch(e){setError(e instanceof Error?e.message:'Could not resend code.');}finally{setBusy(false);}}}>Resend code</button>
+  </form>:null}
   {phase==='challenge'?<form className="account-security-form" onSubmit={verifyChallenge}>
    <p className="account-security-muted">Two-step verification is enabled on this account. Your account session will not be created until verification succeeds.</p>
    <label>{backupMode?'One-time backup code':'Authenticator code'}<input value={code} onChange={e=>setCode(backupMode?e.target.value.slice(0,32):e.target.value.replace(/\D/g,'').slice(0,6))} inputMode={backupMode?'text':'numeric'} autoComplete="one-time-code" placeholder={backupMode?'Enter a recovery code':'6-digit code'} minLength={backupMode?8:6} maxLength={backupMode?32:6} required/></label>
