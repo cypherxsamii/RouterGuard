@@ -39,7 +39,6 @@ export default function PortalEntry(){
   window.scrollTo({top:0,behavior:'auto'});
  }
  if(isAdminPortal)return <AdminPortal/>;
- if(path==='/login'||path==='/signup')return <div className="portal-screen"><div className="portal-card"><Brand/><div className="portal-eyebrow">SECURE ACCOUNT ACCESS</div><AccountSecurity routeMode={path==='/signup'?'signup':'login'} onNavigate={navigate}/><div className="portal-foot"><a href="/" onClick={e=>{e.preventDefault();navigate('/')}}>Back to home</a><span>Privacy-first by design</span></div></div></div>;
- if(path!=='/')navigate('/');
+ if(path==='/login'||path==='/signup')return <div className="portal-screen"><div className="portal-card"><Brand/><div className="portal-eyebrow">SECURE ACCOUNT ACCESS</div><AccountSecurity key={path} routeMode={path==='/signup'?'signup':'login'} onNavigate={navigate}/><div className="portal-foot"><a href="/" onClick={e=>{e.preventDefault();navigate('/')}}>Back to home</a><span>Privacy-first by design</span></div></div></div>;
  return <UserPortalWelcome navigate={navigate}/>;
 }
