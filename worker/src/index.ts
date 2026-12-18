@@ -354,7 +354,7 @@ export default {
         ).all();
         return json({ users: rows.results ?? [] }, 200, origin ?? undefined);
       }
-      const userControlMatch = url.pathname.match(/^\/api\/admin\/users\/([a-f0-9-]+)\/(disable|enable)$/i);
+      const userControlMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/(disable|enable)$/i);
       if (userControlMatch && request.method === "POST") {
         let body: { reason?: unknown } = {};
         try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
