@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {Clock3,KeyRound,ShieldCheck,Copy,RefreshCw} from 'lucide-react';
+import {Clock3,KeyRound,ShieldCheck,Copy,RefreshCw,Ban} from 'lucide-react';
 
 const API_BASE=(import.meta.env.VITE_API_BASE_URL||'').replace(/\/$/,'');
 type KeyRow={id:string;plan:string;status:string;expiresAt:string;maxActivations:number;activationCount:number;createdAt:string;revokedAt?:string|null;revokeReason?:string|null};
@@ -29,6 +29,6 @@ export default function AdminPanel(){
    {keys.length===0?<div className="admin-empty"><KeyRound size={22}/><b>No activation keys yet</b><p>New keys will appear here with usage and expiry details.</p></div>:<div className="activation-key-list">{keys.map(key=><article className="activation-key-row" key={key.id}><div><b>{key.plan.toUpperCase()} · {key.status.toUpperCase()}</b><small>Uses: {key.activationCount}/{key.maxActivations} · Expires: {new Date(key.expiresAt).toLocaleString()}</small><small>Created: {new Date(key.createdAt).toLocaleString()}</small>{key.revokeReason&&<small>Reason: {key.revokeReason}</small>}</div>{key.status==='active'&&new Date(key.expiresAt)>new Date()&&<button className="admin-revoke" disabled={busy} onClick={()=>void revoke(key.id)}><Ban size={13}/> Revoke</button>}</article>)}</div>}
   </div>
   {error&&<p className="admin-action-error" role="alert">{error}</p>}{notice&&<p className="admin-action-notice" role="status">{notice}</p>}
-  <div className="defaults-group"><h3><Clock3 size={15}/> Key safeguards</h3><ul className="admin-requirements"><li>Keys expire automatically and have a fixed activation limit.</li><li>Only verified accounts can redeem a key; each account can redeem a given key once.</li><li>Revoked keys immediately stop granting entitlements.</li><li>Creation, redemption and revocation events are written to the audit table.</li></ul></div>
+  <div className="defaults-group"><h3><Clock3 size={15}/> Key safeguards</h3><ul className="admin-requirements"><li>Keys expire automatically and have a fixed activation limit.</li><li>Only verified accounts can redeem a key; each account can redeem a given key once.</li><li>Revoked keys immediately stop granting entitlements.</li><li>Account activity and admin-action history are not stored by RouterGuard.</li></ul></div>
  </section>;
 }
