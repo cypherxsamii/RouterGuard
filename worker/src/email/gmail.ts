@@ -182,7 +182,7 @@ export async function sendSecurityAlert(
     '<tr><td style="padding:22px 34px 28px;border-top:1px solid #1e3550"><p style="font-size:11px;color:#7f96b0">RouterGuard · Privacy-first network visibility and router security</p>' +
     '<p style="font-size:10px;color:#617b98">Automated security message. Please do not reply.</p></td></tr></table>' +
     '<p style="font-size:10px;color:#5f7895">© RouterGuard · Secure your network. Protect your privacy.</p></td></tr></table></body></html>';
-  const text = "RouterGuard — " + input.heading + "\\n\\n" + input.detail + "\\n\\nEvent time: " + input.eventTime + " UTC\\n\\nIf this was not you, secure your account immediately. This alert never contains credentials or recovery codes.";
+  const text = "RouterGuard — " + input.heading + "\n\n" + input.detail + "\n\nEvent time: " + input.eventTime + " UTC\n\nIf this was not you, secure your account immediately. This alert never contains credentials or recovery codes.";
   const raw = await buildMime(env, input.to, input.subject, html, text);
   const token = await getAccessToken(env);
   const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
