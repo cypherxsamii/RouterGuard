@@ -167,6 +167,12 @@ export default {
       });
     }
 
+    if (url.pathname === "/api/network/context" && request.method === "GET") {
+      // Return the caller's current public IP for browser-local settings scoping.
+      // This value is never written to D1 or an activity log by this route.
+      return json({ publicIp: request.headers.get("cf-connecting-ip") || null }, 200, origin ?? undefined);
+    }
+
     const auth = createAuth(env);
     if (url.pathname === "/api/account/set-password" && request.method === "POST") {
       const session = await auth.api.getSession({ headers: request.headers });
