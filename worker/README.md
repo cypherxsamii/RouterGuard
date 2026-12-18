@@ -41,7 +41,7 @@ Never commit credentials or place OAuth secrets in Vite variables, D1, browser s
 ## Verification checklist
 
 1. Confirm the Worker is deployed from the intended release and `GET /health` returns a healthy response.
-2. Confirm `GET /ready` returns HTTP 200 and all required checks are true before advertising signup. It checks D1 tables, Better Auth configuration, Gmail OAuth/sender settings and the public-signup flag; it never returns secret values.
+2. Confirm `GET /ready` returns HTTP 200 and the database schema and authentication configuration checks are true before account testing. When public signup is enabled, `emailDeliveryConfigured` must also be true. The endpoint checks required D1 tables and presence of configuration only; it does not prove that Google credentials are valid or that an email reaches an inbox. It never returns secret values.
 3. Confirm the existing D1 binding and Better Auth schema are available.
 4. Confirm exact website origins are present in the Worker origin allowlist and test cross-origin session cookies.
 5. Test registration OTP, expiry, resend, password creation, login/logout, authenticator enrollment/challenge, recovery-code single use, lockout, profile update and password change.
