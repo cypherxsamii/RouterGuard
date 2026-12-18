@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';
-import {Activity,AlertTriangle,ArrowUpRight,Check,ChevronDown,CircleHelp,Cpu,Globe,HardDrive,Info,LayoutDashboard,LockKeyhole,Network,Router,Search,Settings,Shield,ShieldCheck,Signal,Wifi,X} from 'lucide-react';
+import {Activity,AlertTriangle,ArrowUpRight,Check,ChevronDown,CircleHelp,Cpu,Globe,HardDrive,Info,LayoutDashboard,LockKeyhole,Network,Router,Search,Settings,Shield,ShieldCheck,Signal,Wifi,X,Sun,Moon} from 'lucide-react';
 import {assessCapabilities} from './adapters/registry';
 import AgentPanel from './AgentPanel';
 import PlanCenter from './PlanCenter';
@@ -18,7 +18,7 @@ function LockedPage({title,tier,description,features}:{title:string;tier:string;
 export default function App(){
  const [active,setActive]=useState('Overview');const [router,setRouter]=useState(seed);const [query,setQuery]=useState('');const [modal,setModal]=useState(false);
  const caps=useMemo(()=>assessCapabilities(router),[router]);const rows=demo.filter(d=>(d[0]+d[1]).toLowerCase().includes(query.toLowerCase()));
- return <div className="app">
+ return <div className={'app '+(theme==='light'?'light':'dark')}>
   <aside className="side">
    <div className="brand"><img className="brand-image" src="/routerguard-logo.webp" alt="RouterGuard secure network logo"/><div><b>RouterGuard</b><small>NETWORK SECURITY</small></div></div>
    <div className="workspace"><i/> Local workspace <ChevronDown size={14}/></div>
@@ -27,7 +27,7 @@ export default function App(){
    <div className="sidefoot"><div className="privacy"><LockKeyhole/><b>Local-first privacy</b><p>Network history and captures stay on your device. Cloud sync is off.</p><span><Check size={13}/> Privacy mode on</span></div><p className="agent"><i/> Agent not connected</p><small>ROUTERGUARD 0.1.0 · FOUNDATION</small></div>
   </aside>
   <main>
-   <header><span>Workspace <em>/</em> {active}</span><div className="topright"><b><HardDrive size={13}/> LOCAL MODE</b><CircleHelp size={18}/><i>RG</i></div></header>
+   <header><span>Workspace <em>/</em> {active}</span><div className="topright"><b><HardDrive size={13}/> LOCAL MODE</b><button className="theme-toggle" type="button" onClick={()=>setTheme(current=>{const next=current==='dark'?'light':'dark';localStorage.setItem('routerguard-theme',next);return next;})} aria-label={theme==='dark'?'Switch to light mode':'Switch to dark mode'}>{theme==='dark'?<Sun size={16}/>:<Moon size={16}/>}<span>{theme==='dark'?'Light mode':'Dark mode'}</span></button><CircleHelp size={18}/><i>RG</i></div></header>
    <div className="content">
     <div className="heading"><div><label>NETWORK COMMAND CENTER</label><h1>{active==='Overview'?'Network overview':active}</h1><p>Monitor your network with transparent, privacy-first insights.</p></div><button className="outline" onClick={()=>setModal(true)}><Router size={16}/> Configure router</button></div>
     <div className="warning"><AlertTriangle/><div><b>Demo workspace — no live router connection</b><p>Device rows and activity are illustrative. RouterGuard has not logged into or changed your router.</p></div><button onClick={()=>setModal(true)}>Review setup</button></div>
