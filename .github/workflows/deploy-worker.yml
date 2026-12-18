@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   deploy-worker:
-    if: ${{ inputs.confirm_deploy == 'deploy-routerguard' }}
+    if: ${{ inputs.confirm_deploy == 'deploy-routerguard' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     defaults:
       run:
