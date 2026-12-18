@@ -1,4 +1,4 @@
-import {LockKeyhole,ShieldCheck,Sparkles,Star} from 'lucide-react';
+import {LockKeyhole,Mail,Phone,ShieldCheck,Sparkles,Star} from 'lucide-react';
 
 type Tier = {name:string;price:string;tagline:string;icon:typeof ShieldCheck;features:{name:string;detail:string}[];locked?:boolean};
 const tiers:Tier[]=[
@@ -27,7 +27,9 @@ const tiers:Tier[]=[
   {name:'Advanced analytics & update channels',detail:'Expanded security reporting and staged adapter/rule updates.'}
  ]}
 ];
-const contactUrl='https://github.com/cypherxsamii/RouterGuard/issues/new?title=RouterGuard%20plan%20inquiry';
+const supportEmail='routerguard.official@gmail.com';
+const supportPhone='+923393817860';
+const emailHref=`mailto:${supportEmail}?subject=${encodeURIComponent('RouterGuard plan inquiry')}&body=${encodeURIComponent('Hello RouterGuard team,\\n\\nI would like to ask about the Advanced / Pro plan.\\n\\n')}`;
 export default function PlanCenter(){
  return <section className="plan-center">
   <div className="plan-intro"><div><span className="eyebrow">PLANS & FEATURE ACCESS</span><h2>Choose your RouterGuard capability tier</h2><p>Basic is free. Advanced and Pro remain visible so you can see what each tier includes.</p></div><span className="current-plan"><ShieldCheck size={15}/> Current plan: Basic · Free</span></div>
@@ -35,8 +37,8 @@ export default function PlanCenter(){
    <div className="plan-card-head"><span className="plan-icon"><Icon size={19}/></span>{t.locked?<span className="locked-label"><LockKeyhole size={12}/> Locked</span>:<span className="free-label">ACTIVE PLAN</span>}</div>
    <h3>{t.name}</h3><div className="plan-price">{t.price}</div><p className="plan-tagline">{t.tagline}</p>
    <ul>{t.features.map(f=><li key={f.name}><span className="feature-check">{t.locked?<LockKeyhole size={14}/>:<ShieldCheck size={14}/>}</span><span><b>{f.name}</b><small>{f.detail}</small></span></li>)}</ul>
-   {t.locked?<a className="contact-plan" href={contactUrl} target="_blank" rel="noreferrer">Contact Us <span>↗</span></a>:<span className="included-plan">Included in Free plan</span>}
+   {t.locked?<div className="plan-contact-actions"><a className="contact-plan" href={emailHref}><Mail size={14}/> Email us</a><a className="contact-plan secondary-contact" href={`tel:${supportPhone}`}><Phone size={14}/> Call us</a><small>{supportEmail} · {supportPhone}</small></div>:<span className="included-plan">Included in Free plan</span>}
   </article>})}</div>
-  <p className="plan-footnote">Plan access controls which RouterGuard features are available. Hardware compatibility is checked separately: a paid tier cannot add a capability the router or gateway does not support. Contact requests open a public GitHub issue; never include passwords, router credentials or private network details.</p>
+  <p className="plan-footnote">Plan access controls which RouterGuard features are available. Hardware compatibility is checked separately: a paid tier cannot add a capability the router or gateway does not support. Contact requests go directly to RouterGuard support by email or phone. Never include passwords, router credentials or private network details.</p>
  </section>
 }
