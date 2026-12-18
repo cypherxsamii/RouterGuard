@@ -168,6 +168,17 @@ export default {
     }
 
     const auth = createAuth(env);
+    if (url.pathname === "/api/account/set-password" && request.method === "POST") {
+      const session = await auth.api.getSession({ headers: request.headers });
+      if (!session || !session.user.emailVerified) return json({ error: "Verified account session required" }, 401, origin ?? undefined);
+      let body: { newPassword?: unknown };
+      try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+      const password = typeof body.newPassword === "string" ? body.newPassword : "";
+      if (password.length < 12 || password.length > 128 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) return json({ error: "Password must be 12–128 characters and include uppercase, lowercase, a number, and a special character." }, 400, origin ?? undefined);
+      await auth.api.setPassword({ body: { newPassword: password }, headers: request.headers });
+      return json({ status: "password-set" }, 200, origin ?? undefined);
+    }
+
     if (url.pathname.startsWith("/api/auth/")) {
       const securityPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/disable";
       const beforeSession = securityPath ? await auth.api.getSession({ headers: request.headers }) : null;
