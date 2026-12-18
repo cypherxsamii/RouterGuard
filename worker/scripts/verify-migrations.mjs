@@ -34,7 +34,7 @@ const output = run(["wrangler", "d1", "execute", "routerguard-auth", "--local", 
 const expected = [
   "table:user", "table:session", "table:account", "table:verification",
   "table:twoFactor", "table:activation_keys", "table:activation_key_activations",
-  "table:admin_audit_events", "table:account_access_controls", "table:activation_keys",
+  "table:admin_audit_events", "table:account_access_controls",
   "column:user.role", "column:user.twoFactorEnabled",
   "column:twoFactor.secret", "column:twoFactor.backupCodes",
   "column:twoFactor.verified", "column:twoFactor.failedVerificationCount",
