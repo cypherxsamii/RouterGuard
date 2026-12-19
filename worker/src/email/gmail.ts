@@ -1,3 +1,4 @@
+import { connect } from "cloudflare:sockets";
 import { createEmailOtp, createPasswordResetEmail, createVerificationEmail } from "./templates";
 
 export interface GmailEnv {
@@ -65,7 +66,6 @@ async function sendSmtp(env: GmailEnv, to: string, raw: string): Promise<void> {
   if (!env.GOOGLE_APP_PASSWORD?.trim()) {
     throw new Error("RouterGuard Gmail SMTP is not configured. Add GOOGLE_APP_PASSWORD to Worker Secrets.");
   }
-  const { connect } = await import("cloudflare:sockets");
   const socket = connect({ hostname: "smtp.gmail.com", port: 465 }, { secureTransport: "on" });
   const smtp = new SmtpSession(socket);
   try {
@@ -133,7 +133,7 @@ async function buildMime(
     `--${boundary}--`,
     ""
   ].join("\r\n");
-  return base64Url(message);
+  return message;
 }
 
 export async function sendSecurityAlert(
