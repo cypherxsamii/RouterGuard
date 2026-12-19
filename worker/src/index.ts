@@ -496,11 +496,14 @@ export default {
         const rows = await env.DB.prepare("SELECT lower(email) AS email FROM user WHERE emailVerified=1 AND COALESCE(role,'user') <> 'admin' AND lower(email) IN (" + placeholders + ")").bind(...recipients).all<{email:string}>();
         const allowed = new Set((rows.results ?? []).map((row) => row.email));
         if (allowed.size !== recipients.length) return json({ error: "One or more recipients are not verified registered user accounts." }, 400, origin ?? undefined);
-        const results = await Promise.allSettled(recipients.map((to) => sendCampaignGmail(env, to, draft)));
+        const results: PromiseSettledResult<void>[] = [];
+        for (let offset = 0; offset < recipients.length; offset += 3) {
+          results.push(...await Promise.allSettled(recipients.slice(offset, offset + 3).map((to) => sendCampaignGmail(env, to, draft))));
+        }
         const sent = results.filter((result) => result.status === "fulfilled").length;
         const failed = results.length - sent;
         if (failed) console.error("Admin campaign delivery partially failed.", { sent, failed });
-        return json({ status: failed ? "partial" : "accepted", sent, failed }, failed ? 502 : 200, origin ?? undefined);
+        return json({ status: failed ? "partial" : "accepted", sent, failed }, 200, origin ?? undefined);
       }
       if (adminCampaignRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
       if (userKeyRoute) {
