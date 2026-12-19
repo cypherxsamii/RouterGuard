@@ -524,7 +524,7 @@ export default {
     const adminAccountRoute = url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/");
     const adminEmailTestRoute = url.pathname === "/api/admin/email/test";
     const adminCampaignRoute = url.pathname === "/api/admin/email/campaign/generate" || url.pathname === "/api/admin/email/campaign/preview" || url.pathname === "/api/admin/email/campaign/send";
-    const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/account/entitlement";
+    const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/activation-keys/deactivate" || url.pathname === "/api/account/entitlement";
     const supportRequestRoute = url.pathname === "/api/support/requests";
     if (adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute || userKeyRoute || supportRequestRoute) {
       const session = await auth.api.getSession({ headers: request.headers });
@@ -805,7 +805,7 @@ export default {
 
       if (url.pathname === "/api/account/entitlement" && request.method === "GET") {
         const entitlement = await env.DB.prepare(
-          "SELECT a.id AS activationId, k.plan, k.max_routers AS maxRouters, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
+          "SELECT a.id AS activationId, k.plan, k.max_routers AS maxRouters, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC, k.expires_at DESC LIMIT 1"
         ).bind(session.user.id,now).first<{activationId:string;plan:string;maxRouters:number;expiresAt:string}>();
         return json({ plan: entitlement?.plan ?? "basic", maxRouters: entitlement?.maxRouters ?? 1, expiresAt: entitlement?.expiresAt ?? null, activationId: entitlement?.activationId ?? null },200,origin ?? undefined);
       }
