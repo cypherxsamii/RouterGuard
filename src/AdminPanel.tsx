@@ -14,8 +14,9 @@ async function request(path:string,body?:Record<string,unknown>){
 }
 export default function AdminPanel(){
  const [plan,setPlan]=useState('advanced');const [days,setDays]=useState('30');const [maxUses,setMaxUses]=useState('1');const [maxRouters,setMaxRouters]=useState('1');
- const [keys,setKeys]=useState<KeyRow[]>([]);const [users,setUsers]=useState<UserRow[]>([]);const [issued,setIssued]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
- async function load(){try{const data=await request('/api/admin/activation-keys');setKeys(Array.isArray(data.keys)?data.keys:[]);setError('');}catch(e){setError(e instanceof Error?e.message:'Could not load keys.');}}
+ const [keys,setKeys]=useState<KeyRow[]>([]);const [refreshing,setRefreshing]=useState(false);const [users,setUsers]=useState<UserRow[]>([]);const [issued,setIssued]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');
+ async function load(){try{const data=await request('/api/admin/activation-keys');setKeys(Array.isArray(data.keys)?data.keys:[]);setError('');return true;}catch(e){setError(e instanceof Error?e.message:'Could not load keys.');return false;}}
+ async function refreshKeys(){setRefreshing(true);setNotice('');const ok=await load();if(ok)setNotice('Activation key list refreshed.');setRefreshing(false);}
  async function loadUsers(){try{const data=await request('/api/admin/users');setUsers(Array.isArray(data.users)?data.users:[]);setUsersError('');}catch(e){setUsersError(e instanceof Error?e.message:'Could not load accounts.');}}
  const [usersError,setUsersError]=useState('');
  const [emailTestBusy,setEmailTestBusy]=useState(false);const [emailTestResult,setEmailTestResult]=useState('');const [emailTestError,setEmailTestError]=useState('');
@@ -41,7 +42,7 @@ export default function AdminPanel(){
    <button className="save-defaults" disabled={busy||!API_BASE} onClick={create}><KeyRound size={15}/>{busy?'Working…':'Generate secure key'}</button>
    {issued&&<div className="activation-issued"><b>Copy this key now — it will not be shown again</b><code>{issued}</code><button className="save-defaults" onClick={copy}><Copy size={14}/> Copy key</button></div>}
   </div>
-  <div className="defaults-group"><div className="admin-list-heading"><h3>Issued activation keys</h3><button className="admin-refresh" onClick={()=>void load()} disabled={busy}><RefreshCw size={13}/> Refresh</button></div>
+  <div className="defaults-group"><div className="admin-list-heading"><h3>Issued activation keys</h3><button type="button" className="admin-refresh" onClick={()=>void refreshKeys()} disabled={busy||refreshing}><RefreshCw size={13} className={refreshing?'is-spinning':''}/>{refreshing?'Refreshing…':'Refresh'}</button></div>
    {keys.length===0?<div className="admin-empty"><KeyRound size={22}/><b>No activation keys yet</b><p>New keys will appear here with usage and expiry details.</p></div>:<div className="activation-key-list">{keys.map(key=><article className="activation-key-row" key={key.id}><div><b>{key.plan.toUpperCase()} · {key.status.toUpperCase()}</b><small>Uses: {key.activationCount}/{key.maxActivations} · Router limit: {key.maxRouters??1} · Expires: {new Date(key.expiresAt).toLocaleString()}</small><small>Created: {new Date(key.createdAt).toLocaleString()}</small>{key.revokeReason&&<small>Reason: {key.revokeReason}</small>}</div>{key.status==='active'&&new Date(key.expiresAt)>new Date()&&<button className="admin-revoke" disabled={busy} onClick={()=>void revoke(key.id)}><Ban size={13}/> Revoke</button>}</article>)}</div>}
   </div>
   <div className="defaults-group">
