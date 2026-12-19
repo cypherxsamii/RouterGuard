@@ -67,3 +67,12 @@ Account security alert emails (successful sign-ins, MFA changes, profile changes
 - The user enters the current-mailbox code, then the new-mailbox code. The account email is not changed until the new address code is accepted.
 - Successful changes schedule security alerts to the previous address, the newly verified address, and the administrator security recipient. Alerts include approximate network context and never include OTP values.
 - The email-OTP plugin's dedicated `request-email-change` and `change-email` endpoints are used rather than the generic signup OTP flow.
+
+
+## Account session management
+
+- The signed-in account page lists only active sessions returned by Better Auth's authenticated `list-sessions` endpoint.
+- Each session shows available browser, IP, creation and expiry context. Session tokens are used only as opaque revoke identifiers and are never rendered in the page.
+- Users can revoke a single other device or revoke all other sessions while keeping the current device signed in. Revoking the current session signs out that browser.
+- Better Auth protects session-list and revocation operations with the signed-in session; sensitive revocation endpoints may require a fresh authentication session. If a request is rejected, refresh or sign in again rather than bypassing the freshness check.
+- Reference: https://better-auth.com/docs/1.6/concepts/session-management
