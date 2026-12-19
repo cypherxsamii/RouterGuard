@@ -9,6 +9,9 @@ database_name = "routerguard-auth"
 database_id = "de714650-2ee3-4cf8-8335-16d1ddf14ff0"
 migrations_dir = "migrations"
 
+[ai]
+binding = "AI"
+
 [vars]
 APP_ORIGINS = "https://router-guard.pages.dev,https://router-guard-admin.pages.dev,https://admin-login-experience-final.router-guard.pages.dev,https://admin-login-experience-final.router-guard-admin.pages.dev"
 BETTER_AUTH_URL = "https://routerguard.noreplylumichatai.workers.dev"
