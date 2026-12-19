@@ -102,7 +102,8 @@ async function buildMime(
   to: string,
   subject: string,
   html: string,
-  text: string
+  text: string,
+  replyTo?: string
 ): Promise<string> {
   if (!env.ROUTERGUARD_FROM_EMAIL?.trim()) {
     throw new Error("RouterGuard email sender settings are incomplete.");
@@ -113,6 +114,7 @@ async function buildMime(
     `From: RouterGuard <${safeHeader(env.ROUTERGUARD_FROM_EMAIL)}>`,
     `To: ${safeHeader(to)}`,
     `Subject: ${safeHeader(subject)}`,
+    ...(replyTo ? [`Reply-To: ${safeHeader(replyTo)}`] : []),
     "MIME-Version: 1.0",
     `Content-Type: multipart/alternative; boundary="${boundary}"`,
     "",
@@ -191,6 +193,20 @@ export async function sendSecurityAlert(
     '<p style="font-size:10px;color:#5f7895">© RouterGuard · Secure your network. Protect your privacy.</p></td></tr></table></body></html>';
   const text = "RouterGuard — " + input.heading + "\n\n" + input.detail + "\n\nEvent time: " + input.eventTime + " UTC\n\nIf this was not you, secure your account immediately. This alert never contains credentials or recovery codes.";
   const raw = await buildMime(env, input.to, input.subject, html, text);
+  await sendSmtp(env, input.to, raw);
+}
+
+export async function sendSupportRequest(
+  env: GmailEnv,
+  input: { to: string; replyTo: string; subject: string; kind: "plan" | "contact" | "report"; reason: string; requestId: string }
+): Promise<void> {
+  const safe = (value: string) => value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character] ?? character);
+  const label = input.kind === "report" ? "USER REPORT" : input.kind === "plan" ? "PLAN INQUIRY" : "SUPPORT INQUIRY";
+  const html = '<!doctype html><html><body style="margin:0;padding:28px;background:#071426;font-family:Arial,sans-serif;color:#e8f1fb"><table role="presentation" width="100%" style="max-width:620px;margin:auto;background:#0d1c31;border:1px solid #25425f;border-radius:16px"><tr><td style="padding:26px;background:#092c57"><strong style="font-size:22px;color:#fff">RouterGuard</strong><div style="font-size:10px;letter-spacing:2px;color:#b7f4e7;margin-top:5px">SECURE SUPPORT DESK</div></td></tr><tr><td style="padding:30px"><div style="font-size:11px;letter-spacing:2px;color:#57dfc1;font-weight:bold">' + label + '</div><h1 style="font-size:24px;color:#fff">' + safe(input.subject) + '</h1><p style="color:#8fa6c0;font-size:12px">From verified RouterGuard account</p><p style="color:#57dfc1;font-size:12px">Account email: <a style="color:#fff" href="mailto:' + safe(input.replyTo) + '">' + safe(input.replyTo) + '</a></p><div style="white-space:pre-wrap;line-height:1.7;background:#10243b;border:1px solid #25425f;border-radius:10px;padding:18px;color:#e8f1fb">' + safe(input.reason) + '</div><p style="font-size:11px;color:#7890aa;margin-top:22px">Request ID: ' + safe(input.requestId) + '</p></td></tr></table></body></html>';
+  const text = "RouterGuard " + label + "\nSubject: " + input.subject + "\nVerified account email: " + input.replyTo + "\n\n" + input.reason + "\n\nRequest ID: " + input.requestId;
+  const raw = await buildMime(env, input.to, "[RouterGuard " + label + "] " + input.subject, html, text, input.replyTo);
   await sendSmtp(env, input.to, raw);
 }
 
