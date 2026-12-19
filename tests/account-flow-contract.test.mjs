@@ -199,6 +199,15 @@ test('public routes stay valid, successful authentication opens the session-veri
   assert.ok(account.includes("onNavigate('/signin')"), 'signup back-link must use the valid sign-in route');
 });
 
+test('user and admin logout only show success after the server confirms session revocation', () => {
+  assert.ok(account.includes("await authRequest('sign-out',{})"));
+  assert.ok(account.includes("Sign-out could not be confirmed."));
+  assert.ok(account.indexOf("await authRequest('sign-out',{})") < account.indexOf("setPhase('signed-out');setNotice('Signed out.')"), 'user UI must not claim logout before the server accepts it');
+  assert.ok(admin.includes("await api('/api/auth/sign-out',{})"));
+  assert.ok(admin.includes("Sign-out could not be confirmed."));
+  assert.ok(admin.indexOf("await api('/api/auth/sign-out',{})") < admin.indexOf("setNotice('You have been signed out.')"), 'admin UI must not claim logout before the server accepts it');
+});
+
 test('same-origin auth proxy preserves each Better Auth session cookie', () => {
   const proxy = read('../functions/api/[[path]].ts');
   assert.ok(proxy.includes('getSetCookie'), 'proxy must read all upstream Set-Cookie values');
