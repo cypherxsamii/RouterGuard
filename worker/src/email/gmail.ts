@@ -1,9 +1,7 @@
 import { createEmailOtp, createPasswordResetEmail, createVerificationEmail } from "./templates";
 
 export interface GmailEnv {
-  GOOGLE_CLIENT_ID: string;
-  GOOGLE_CLIENT_SECRET: string;
-  GOOGLE_REFRESH_TOKEN: string;
+  GOOGLE_APP_PASSWORD: string;
   ROUTERGUARD_FROM_EMAIL: string;
   ROUTERGUARD_LOGO_URL: string;
 }
@@ -21,52 +19,72 @@ function wrapBase64(value: string): string {
   return value.match(/.{1,76}/g)?.join("\r\n") ?? "";
 }
 
-async function gmailFailure(response: Response, stage: "oauth" | "send"): Promise<Error> {
-  let providerCode = "unavailable";
-  try {
-    const body = await response.json() as { error?: string | { status?: string; code?: number } };
-    if (typeof body.error === "string") providerCode = body.error.slice(0, 64);
-    else if (body.error && typeof body.error === "object") {
-      providerCode = String(body.error.status || body.error.code || "provider_error").slice(0, 64);
+class SmtpSession {
+  private buffer = "";
+  private readonly reader: ReadableStreamDefaultReader<Uint8Array>;
+  private readonly writer: WritableStreamDefaultWriter<Uint8Array>;
+  private readonly decoder = new TextDecoder();
+  private readonly encoder = new TextEncoder();
+
+  constructor(socket: import("cloudflare:sockets").Socket) {
+    this.reader = socket.readable.getReader();
+    this.writer = socket.writable.getWriter();
+  }
+
+  async readResponse(): Promise<string> {
+    let response = "";
+    while (true) {
+      while (!this.buffer.includes("\r\n")) {
+        const part = await this.reader.read();
+        if (part.done) throw new Error("Gmail SMTP connection closed unexpectedly.");
+        this.buffer += this.decoder.decode(part.value, { stream: true });
+      }
+      const at = this.buffer.indexOf("\r\n");
+      const line = this.buffer.slice(0, at);
+      this.buffer = this.buffer.slice(at + 2);
+      response += line + "\n";
+      if (/^\d{3} /.test(line)) return response;
     }
-  } catch { /* Do not log or expose raw provider response bodies. */ }
-  console.error("RouterGuard Gmail delivery failed.", { stage, httpStatus: response.status, providerCode });
-  return new Error(`Gmail ${stage} failed (HTTP ${response.status}; code ${providerCode}).`);
+  }
+
+  async command(command: string, expected: number[]): Promise<string> {
+    await this.writer.write(this.encoder.encode(command + "\r\n"));
+    const response = await this.readResponse();
+    const code = Number(response.slice(0, 3));
+    if (!expected.includes(code)) throw new Error("Gmail SMTP rejected a command (code " + code + ").");
+    return response;
+  }
+
+  async close(): Promise<void> {
+    try { await this.reader.cancel(); } catch { /* best effort */ }
+    try { await this.writer.close(); } catch { /* best effort */ }
+  }
 }
 
-async function getAccessToken(env: GmailEnv): Promise<string> {
-  if (!env.GOOGLE_CLIENT_ID?.trim() || !env.GOOGLE_CLIENT_SECRET?.trim() || !env.GOOGLE_REFRESH_TOKEN?.trim()) {
-    throw new Error("RouterGuard Gmail delivery is not configured. Add the required Google OAuth Worker secrets.");
+async function sendSmtp(env: GmailEnv, to: string, raw: string): Promise<void> {
+  if (!env.GOOGLE_APP_PASSWORD?.trim()) {
+    throw new Error("RouterGuard Gmail SMTP is not configured. Add GOOGLE_APP_PASSWORD to Worker Secrets.");
   }
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    signal: AbortSignal.timeout(10000),
-    body: new URLSearchParams({
-      client_id: env.GOOGLE_CLIENT_ID,
-      client_secret: env.GOOGLE_CLIENT_SECRET,
-      refresh_token: env.GOOGLE_REFRESH_TOKEN,
-      grant_type: "refresh_token"
-    })
-  });
-  const data = await response.json() as {
-    access_token?: string;
-    error?: string;
-    error_description?: string;
-    error_subtype?: string;
-  };
-  if (!response.ok || !data.access_token) {
-    // Log Google's diagnostic fields only. Never log request bodies or OAuth credentials.
-    const diagnostic = {
-      httpStatus: response.status,
-      providerCode: (data.error || "missing_access_token").slice(0, 64),
-      providerSubtype: data.error_subtype?.slice(0, 64) || undefined,
-      providerDescription: data.error_description?.replace(/[\\r\\n\\t]/g, " ").slice(0, 180) || undefined
-    };
-    console.error("RouterGuard Gmail OAuth token refresh failed.", diagnostic);
-    throw new Error(`Gmail OAuth token refresh failed (HTTP ${response.status}; code ${diagnostic.providerCode}).`);
+  const { connect } = await import("cloudflare:sockets");
+  const socket = connect({ hostname: "smtp.gmail.com", port: 465 }, { secureTransport: "on" });
+  const smtp = new SmtpSession(socket);
+  try {
+    const greeting = await smtp.readResponse();
+    if (!greeting.startsWith("220")) throw new Error("Gmail SMTP greeting failed.");
+    await smtp.command("EHLO routerguard.noreplylumichatai.workers.dev", [250]);
+    await smtp.command("AUTH LOGIN", [334]);
+    await smtp.command(btoa(env.ROUTERGUARD_FROM_EMAIL), [334]);
+    await smtp.command(btoa(env.GOOGLE_APP_PASSWORD.replace(/\s/g, "")), [235]);
+    await smtp.command("MAIL FROM:<" + safeHeader(env.ROUTERGUARD_FROM_EMAIL) + ">", [250]);
+    await smtp.command("RCPT TO:<" + safeHeader(to) + ">", [250, 251]);
+    await smtp.command("DATA", [354]);
+    const message = raw.replace(/\r?\n/g, "\r\n").replace(/^\./gm, "..");
+    await smtp.command(message + "\r\n.", [250]);
+    await smtp.command("QUIT", [221]);
+  } finally {
+    await smtp.close();
+    try { socket.close(); } catch { /* best effort */ }
   }
-  return data.access_token;
 }
 
 function logoSource(env: GmailEnv): string {
@@ -168,14 +186,7 @@ export async function sendSecurityAlert(
     '<p style="font-size:10px;color:#5f7895">© RouterGuard · Secure your network. Protect your privacy.</p></td></tr></table></body></html>';
   const text = "RouterGuard — " + input.heading + "\n\n" + input.detail + "\n\nEvent time: " + input.eventTime + " UTC\n\nIf this was not you, secure your account immediately. This alert never contains credentials or recovery codes.";
   const raw = await buildMime(env, input.to, input.subject, html, text);
-  const token = await getAccessToken(env);
-  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
-    method: "POST",
-    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-    body: JSON.stringify({ raw }),
-    signal: AbortSignal.timeout(15000)
-  });
-  if (!response.ok) throw await gmailFailure(response, "send");
+  await sendSmtp(env, input.to, raw);
 }
 
 export async function sendBrandedGmail(
@@ -186,19 +197,7 @@ export async function sendBrandedGmail(
     ? createVerificationEmail(input)
     : createPasswordResetEmail(input);
   const raw = await buildMime(env, input.to, email.subject, email.html, email.text);
-  const token = await getAccessToken(env);
-  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json"
-    },
-    body: JSON.stringify({ raw }),
-    signal: AbortSignal.timeout(15000)
-  });
-  if (!response.ok) {
-    throw await gmailFailure(response, "send");
-  }
+  await sendSmtp(env, input.to, raw);
 }
 
 export async function sendBrandedOtpGmail(
@@ -207,12 +206,5 @@ export async function sendBrandedOtpGmail(
 ): Promise<void> {
   const email = createEmailOtp(input);
   const raw = await buildMime(env, input.to, email.subject, email.html, email.text);
-  const token = await getAccessToken(env);
-  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
-    method: "POST",
-    headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-    body: JSON.stringify({ raw }),
-    signal: AbortSignal.timeout(15000)
-  });
-  if (!response.ok) throw await gmailFailure(response, "send");
+  await sendSmtp(env, input.to, raw);
 }
