@@ -19,6 +19,13 @@ async function authRequest(path:string,body?:Record<string,unknown>):Promise<Api
  if(!response.ok) throw new Error(String(data.message||data.error||`Request failed (${response.status})`));
  return data;
 }
+async function accountRequest(path:string,body:Record<string,unknown>):Promise<ApiResult>{
+ if(!API_BASE) throw new Error('Account service is not configured for this preview.');
+ const response=await fetch(`${API_BASE}/api/${path}`,{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ const data=await response.json().catch(()=>({message:`The account service returned an unreadable response (HTTP ${response.status}). Please retry.`,error:`HTTP ${response.status}`})) as ApiResult;
+ if(!response.ok) throw new Error(String(data.message||data.error||`Request failed (${response.status})`));
+ return data;
+}
 function unwrap(value:ApiResult):ApiResult{return value.data&&typeof value.data==='object'?value.data as ApiResult:value;}
 function readableError(error:unknown,fallback:string):string{const message=error instanceof Error?error.message.trim():'';return message&&message.length<=220?message:fallback;}
 function getManualSecret(uri:string):string{
@@ -56,7 +63,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
   catch(e){setError(readableError(e,'That code could not be verified. Check it and try again.'));}
   finally{setBusy(false);}
  }
- async function finishPasswordSetup(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('account/set-password',{newPassword:password});setPassword('');setConfirmPassword('');await refreshSession();setNotice('Account created successfully.');}catch(e){setError(readableError(e,'We could not complete account creation. Please try again.'));}finally{setBusy(false);}}
+ async function finishPasswordSetup(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await accountRequest('account/set-password',{newPassword:password});setPassword('');setConfirmPassword('');await refreshSession();setNotice('Account created successfully.');}catch(e){setError(readableError(e,'We could not complete account creation. Please try again.'));}finally{setBusy(false);}}
 
  async function requestPasswordReset(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');setNotice('');

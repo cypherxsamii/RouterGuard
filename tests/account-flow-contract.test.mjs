@@ -17,7 +17,8 @@ test('user signup uses OTP verification then first-password setup', () => {
   assert.ok(portal.includes("path==='/signin'||path==='/signup'"));
   assert.ok(account.includes("authRequest('email-otp/send-verification-otp'"));
   assert.ok(account.includes("authRequest('sign-in/email-otp'"));
-  assert.ok(account.includes("authRequest('account/set-password'"));
+  assert.ok(account.includes("accountRequest('account/set-password'"));
+  assert.ok(account.includes("fetch(`${API_BASE}/api/${path}`"), 'initial password setup must call the Worker /api/account route, not /api/auth');
   assert.ok(account.includes("setPhase('password-setup')"));
 });
 
