@@ -16,7 +16,9 @@ function allowedOrigins(env: Env): string[] {
   return (env.APP_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);
 }
 
-type WorkerExecutionContext = { waitUntil(promise: Promise<unknown>): void };\n\nconst DEFAULT_ADMIN_SECURITY_EMAIL = "cypherxsamii@gmail.com";
+type WorkerExecutionContext = { waitUntil(promise: Promise<unknown>): void };
+
+const DEFAULT_ADMIN_SECURITY_EMAIL = "cypherxsamii@gmail.com";
 
 function adminSecurityRecipients(env: Env): string[] {
   const recipient = (env.ADMIN_SECURITY_EMAIL || DEFAULT_ADMIN_SECURITY_EMAIL).trim().toLowerCase();
