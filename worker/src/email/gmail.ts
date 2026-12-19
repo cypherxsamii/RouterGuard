@@ -8,11 +8,11 @@ export interface GmailEnv {
 }
 
 function safeHeader(value: string): string {
-  return value.replace(/[\\r\\n]/g, "").trim();
+  return value.replace(/[\r\n]/g, "").trim();
 }
 
 function wrapBase64(value: string): string {
-  return value.match(/.{1,76}/g)?.join("\\r\\n") ?? "";
+  return value.match(/.{1,76}/g)?.join("\r\n") ?? "";
 }
 
 class SmtpSession {
@@ -30,21 +30,21 @@ class SmtpSession {
   async readResponse(): Promise<string> {
     let response = "";
     while (true) {
-      while (!this.buffer.includes("\\r\\n")) {
+      while (!this.buffer.includes("\r\n")) {
         const part = await this.reader.read();
         if (part.done) throw new Error("Gmail SMTP connection closed unexpectedly.");
         this.buffer += this.decoder.decode(part.value, { stream: true });
       }
-      const at = this.buffer.indexOf("\\r\\n");
+      const at = this.buffer.indexOf("\r\n");
       const line = this.buffer.slice(0, at);
       this.buffer = this.buffer.slice(at + 2);
-      response += line + "\\n";
-      if (/^\\d{3} /.test(line)) return response;
+      response += line + "\n";
+      if (/^\d{3} /.test(line)) return response;
     }
   }
 
   async command(command: string, expected: number[]): Promise<string> {
-    await this.writer.write(this.encoder.encode(command + "\\r\\n"));
+    await this.writer.write(this.encoder.encode(command + "\r\n"));
     const response = await this.readResponse();
     const code = Number(response.slice(0, 3));
     if (!expected.includes(code)) throw new Error("Gmail SMTP rejected a command (code " + code + ").");
@@ -69,12 +69,12 @@ async function sendSmtp(env: GmailEnv, to: string, raw: string): Promise<void> {
     await smtp.command("EHLO routerguard.noreplylumichatai.workers.dev", [250]);
     await smtp.command("AUTH LOGIN", [334]);
     await smtp.command(btoa(env.ROUTERGUARD_FROM_EMAIL), [334]);
-    await smtp.command(btoa(env.GOOGLE_APP_PASSWORD.replace(/\\s/g, "")), [235]);
+    await smtp.command(btoa(env.GOOGLE_APP_PASSWORD.replace(/\s/g, "")), [235]);
     await smtp.command("MAIL FROM:<" + safeHeader(env.ROUTERGUARD_FROM_EMAIL) + ">", [250]);
     await smtp.command("RCPT TO:<" + safeHeader(to) + ">", [250, 251]);
     await smtp.command("DATA", [354]);
-    const message = raw.replace(/\\r?\\n/g, "\\r\\n").replace(/^\\./gm, "..");
-    await smtp.command(message + "\\r\\n.", [250]);
+    const message = raw.replace(/\r?\n/g, "\r\n").replace(/^\./gm, "..");
+    await smtp.command(message + "\r\n.", [250]);
     await smtp.command("QUIT", [221]);
   } finally {
     await smtp.close();
