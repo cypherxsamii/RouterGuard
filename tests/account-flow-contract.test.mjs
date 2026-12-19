@@ -52,8 +52,8 @@ test('signup configuration is enabled without enabling public admin registration
 
 test('readiness reports email configuration presence without claiming inbox delivery', () => {
   assert.ok(worker.includes('emailDeliveryConfigured: emailReady'));
-  assert.ok(worker.includes('GOOGLE_CLIENT_ID?.trim()'));
-  assert.ok(worker.includes('GOOGLE_REFRESH_TOKEN?.trim()'));
+  assert.ok(worker.includes('GOOGLE_APP_PASSWORD?.trim()'));
+  assert.ok(worker.includes('GOOGLE_APP_PASSWORD?.trim()'));
   assert.ok(worker.includes('ROUTERGUARD_FROM_EMAIL?.trim()'));
 });
 
