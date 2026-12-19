@@ -6,7 +6,7 @@ import ActivationKeyPanel from './ActivationKeyPanel';
 import {getApiBase} from './apiBase';
 const API_BASE=getApiBase();
 type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment'|'forgot-password'|'reset-password'|'reset-complete';
-type SessionUser={id?:string;email?:string;name?:string;image?:string|null;twoFactorEnabled?:boolean};
+type SessionUser={id?:string;email?:string;emailVerified?:boolean;name?:string;image?:string|null;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
 
 async function authRequest(path:string,body?:Record<string,unknown>):Promise<ApiResult>{
@@ -34,7 +34,7 @@ function authenticatedUser(value:ApiResult):SessionUser|null{
  const account=payload.user&&typeof payload.user==='object'?payload.user as SessionUser:null;
  const expiresAt=session&&typeof session.expiresAt==='string'?Date.parse(session.expiresAt):NaN;
  if(!session||typeof session.id!=='string'||!session.id||!Number.isFinite(expiresAt)||expiresAt<=Date.now()||
-    !account||typeof account.id!=='string'||!account.id||typeof account.email!=='string'||!account.email)return null;
+    !account||typeof account.id!=='string'||!account.id||typeof account.email!=='string'||!account.email||account.emailVerified!==true)return null;
  return account;
 }
 function readableError(error:unknown,fallback:string):string{const message=error instanceof Error?error.message.trim():'';return message&&message.length<=220?message:fallback;}
