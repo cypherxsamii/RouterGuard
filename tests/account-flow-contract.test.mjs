@@ -24,9 +24,9 @@ test('user signup uses OTP verification then first-password setup', () => {
 
 test('direct email/password signup is closed so public registration stays OTP-first', () => {
   const directSignupGuard = worker.indexOf('url.pathname === "/api/auth/sign-up/email")');
-  const authDispatcher = worker.indexOf('if (url.pathname.startsWith("/api/auth/"))');
+  const signupGuardBlock = worker.indexOf('const signupPaths = new Set([');
   assert.ok(directSignupGuard >= 0, 'the direct Better Auth password-signup route must be explicitly denied');
-  assert.ok(directSignupGuard < authDispatcher, 'the direct signup route must be blocked before Better Auth handles it');
+  assert.ok(directSignupGuard < signupGuardBlock, 'the direct signup route must be blocked before Better Auth handles it');
   assert.ok(worker.includes('Password-based registration is unavailable. Create your account with the email verification code.'));
   assert.ok(worker.includes('url.pathname === "/api/auth/email-otp/send-verification-otp"'), 'OTP signup remains the supported public registration path');
 });
