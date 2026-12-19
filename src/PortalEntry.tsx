@@ -88,9 +88,9 @@ function AuthenticatedWorkspace({navigate}:{navigate:(path:string)=>void}){
     const result=await response.json() as {data?:{session?:unknown;user?:unknown};session?:unknown;user?:unknown};
     const payload=result.data&&typeof result.data==='object'?result.data:result;
     const session=payload.session&&typeof payload.session==='object'?payload.session as {id?:unknown;expiresAt?:unknown}:null;
-    const user=payload.user&&typeof payload.user==='object'?payload.user as {id?:unknown;name?:unknown;email?:unknown;image?:unknown;twoFactorEnabled?:unknown}:null;
+    const user=payload.user&&typeof payload.user==='object'?payload.user as {id?:unknown;name?:unknown;email?:unknown;emailVerified?:unknown;image?:unknown;twoFactorEnabled?:unknown}:null;
     const expiresAt=session&&typeof session.expiresAt==='string'?Date.parse(session.expiresAt):NaN;
-    const verified=Boolean(session&&typeof session.id==='string'&&session.id&&Number.isFinite(expiresAt)&&expiresAt>Date.now()&&user&&typeof user.id==='string'&&user.id&&typeof user.email==='string'&&user.email);
+    const verified=Boolean(session&&typeof session.id==='string'&&session.id&&Number.isFinite(expiresAt)&&expiresAt>Date.now()&&user&&typeof user.id==='string'&&user.id&&typeof user.email==='string'&&user.email&&user.emailVerified===true);
     if(active){
      if(verified&&user){setAccountUser({id:user.id as string,name:typeof user.name==='string'?user.name:'',email:user.email as string,image:typeof user.image==='string'?user.image:null,twoFactorEnabled:user.twoFactorEnabled===true});setStatus('authenticated');}
      else{setAccountUser(null);setStatus('signed-out');}
