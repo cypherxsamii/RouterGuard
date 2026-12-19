@@ -369,3 +369,156 @@
 .support-request{margin-top:16px;padding:16px;border:1px solid #263b52;border-radius:10px;background:#0a1422;color:#e7edf7}.support-request-heading{display:flex;align-items:flex-start;gap:10px;color:#68dcb6}.support-request-heading h3{margin:0 0 5px;font:600 14px 'Space Grotesk'}.support-request-heading p{margin:0;color:#91a2b9;font-size:11px;line-height:1.6}.support-request form{display:grid;gap:12px;margin-top:15px}.support-request label{display:grid;gap:6px;color:#aab9cb;font-size:11px;font-weight:600}.support-request input,.support-request textarea{width:100%;border:1px solid #2a3b51;border-radius:7px;background:#101d2e;color:#e8f1fb;padding:10px 11px;font:12px 'DM Sans';outline:none}.support-request input:focus,.support-request textarea:focus{border-color:#4bbd9a;box-shadow:0 0 0 2px #4bbd9a22}.support-request textarea{resize:vertical;min-height:105px;line-height:1.6}.support-request form button{justify-self:start;display:flex;align-items:center;gap:7px;border:1px solid #2c6d5a;border-radius:7px;background:#12382d;color:#83e7c2;padding:10px 13px;font:600 11px 'DM Sans';cursor:pointer}.support-request form button:disabled{opacity:.55;cursor:not-allowed}.support-success{color:#79ddb5;font-size:11px;line-height:1.5}.support-error{color:#f0a3a3;font-size:11px;line-height:1.5}.about-legal{display:flex;align-items:flex-start;gap:7px;color:#8395ac;font-size:11px;line-height:1.7}.about-legal svg{flex:none;margin-top:2px}
 
 .contact-report-separator{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0 2px;padding-top:16px;border-top:1px solid var(--line,#263b52)}.contact-report-separator>span{color:var(--muted,#91a2b9);font-size:12px}.contact-report-button{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #8b4b54;border-radius:8px;background:rgba(139,75,84,.12);color:#f1a7ae;font:600 12px inherit;cursor:pointer}.contact-report-button:hover{background:rgba(139,75,84,.2);border-color:#b96a75}.contact-report-button:focus-visible{outline:2px solid #f1a7ae;outline-offset:3px}
+
+
+/* Complete workspace light theme: keep every page readable, not only the dashboard shell. */
+.app.light{
+  --rg-light-text:#172b3d;
+  --rg-light-muted:#52677b;
+  --rg-light-soft:#687d91;
+  --rg-light-border:#d6e1e9;
+  --rg-light-surface:#ffffff;
+  --rg-light-subtle:#f4f8fa;
+  color:var(--rg-light-text);
+  color-scheme:light;
+}
+.app.light .content,
+.app.light .content>div,
+.app.light .about-page{color:var(--rg-light-text)}
+.app.light :is(h1,h2,h3,h4,h5,h6){color:#172b3d}
+.app.light :is(p,small,li,dt,dd,blockquote,figcaption){color:var(--rg-light-muted)}
+.app.light :is(label,legend){color:#344b60}
+.app.light :is(b,strong){color:inherit}
+.app.light :is(.heading p,.paneltitle p,.plan-intro p,.defaults-heading p,.plan-tagline,.plan-footnote,.account-security-muted,.account-security-note,.account-security-content p,.account-factor-copy small,.account-security-user small,.profile-section-heading p,.about-hero>p,.about-update>p,.about-principle-grid article p,.about-roadmap p,.about-legal){color:var(--rg-light-muted)}
+.app.light :is(.panel,.stat,.dialog,.plan-card,.defaults-group,.support-request,.about-update,.about-principles,.about-roadmap,.about-contact,.account-security-content,.profile-settings-section){
+  background:#fff;
+  border-color:var(--rg-light-border);
+  color:var(--rg-light-text);
+}
+.app.light :is(.paneltitle h2,.paneltitle h3,.plan-card h3,.defaults-group h3,.account-security-content h2,.account-security-content h3,.profile-section-heading h3,.support-request-heading h3){color:#172b3d}
+.app.light :is(.plan-card li b,.setting-row b,.account-factor-copy b,.account-security-user b,.profile-section-heading b,.support-request-heading b){color:#20384c}
+.app.light :is(.plan-card li small,.setting-row small,.account-factor-copy small,.account-security-user small){color:#5c7084}
+.app.light :is(.plan-card li,.setting-row,.caprow,.routerinfo,.panelbottom,.about-contact-row,.account-factor-row){border-color:#e1e8ee}
+.app.light .plan-card.active-plan{border-color:#8bc9ad}
+.app.light .plan-card.locked-plan{background:#fbfcfd}
+.app.light .plan-card .locked-label{background:#fff5e5;border-color:#ead4a8;color:#79551a}
+.app.light .plan-card .free-label,.app.light .current-plan,.app.light .safe-default{background:#edf8f2;border-color:#c5e5d4;color:#176b4e}
+.app.light .plan-card li b,.app.light .plan-card li small{color:inherit}
+.app.light .plan-card li small{color:#5c7084}
+.app.light .defaults-warning,.app.light .reset-confirm{background:#fff8e9;border-color:#ead7aa;color:#72531b}
+.app.light .defaults-warning :is(b,strong),.app.light .reset-confirm b{color:#694b16}
+.app.light .defaults-warning p,.app.light .reset-confirm p,.app.light .reset-notice{color:#725f3d}
+.app.light .setting-row select,.app.light .admin-fields select{background:#fff;border-color:#cbd8e2;color:#20384c}
+.app.light .setting-row input[type=checkbox]{accent-color:#16845f}
+.app.light :is(input,textarea,select){
+  background:#fff;
+  border-color:#cbd8e2;
+  color:#172b3d;
+  color-scheme:light;
+}
+.app.light :is(input,textarea,select)::placeholder{color:#718397;opacity:1}
+.app.light :is(input,textarea,select):disabled{background:#f1f5f7;color:#718397}
+.app.light :is(input,textarea,select):focus{border-color:#319b78;outline-color:#319b78}
+.app.light .search{background:#fff;border-color:#cbd8e2;color:#52677b}
+.app.light .search input{background:transparent;border-color:transparent;color:#172b3d}
+.app.light .field{color:#344b60}
+.app.light .field input{background:#fff;color:#172b3d;border-color:#cbd8e2}
+.app.light :is(.account-security-form label,.account-security-form .field,.profile-upload,.account-secret-label){color:#344b60}
+.app.light :is(.account-security-primary,.account-security-secondary,.password-visibility,.account-secret-copy){color:#155c49}
+.app.light .account-security-primary{background:#e7f5ee;border-color:#a9d6bf}
+.app.light .account-security-secondary{background:#f3f7f9;border-color:#cbd8e2}
+.app.light .account-security-danger{background:#fff5f5;border-color:#e8c6c9;color:#9b3440}
+.app.light .password-rules{background:#f5f8fa;border-color:#dce5eb;color:#52677b}
+.app.light .profile-image-editor{background:#f5f9fb;border-color:#d6e1e9}
+.app.light .profile-avatar{background:#e5f2eb;color:#176b4e;border-color:#b9d9c7}
+.app.light .account-factor-row{background:#f8fafb;border-color:#dce5eb}
+.app.light .account-factor-icon{background:#e9f5ef;color:#197653}
+.app.light .account-security-success{color:#176b4e}
+.app.light .account-security-error{color:#a12f3b}
+.app.light .authenticator-qr-panel{background:#f2f7fb;border-color:#cbd9e6}
+.app.light .authenticator-qr-panel>b{color:#21364b}
+.app.light .authenticator-qr-panel>p{color:#52677d}
+.app.light .authenticator-qr-panel>small{color:#805b20}
+.app.light .backup-code-panel{background:#f5f8fa;border-color:#d6e1e9;color:#20384c}
+.app.light .backup-code-grid code,.app.light .account-secret{background:#fff;border-color:#cbd8e2;color:#172b3d}
+.app.light .support-request{background:#fff;border-color:#d6e1e9;color:#172b3d}
+.app.light .support-request-heading{color:#167653}
+.app.light .support-request-heading p{color:#52677b}
+.app.light .support-request label{color:#344b60}
+.app.light .support-request input,.app.light .support-request textarea{background:#fff;border-color:#cbd8e2;color:#172b3d}
+.app.light .support-request input::placeholder,.app.light .support-request textarea::placeholder{color:#718397}
+.app.light .support-request form button{background:#e8f5ee;border-color:#acd6c0;color:#155c49}
+.app.light .about-mark{background:#e8f5ee;border-color:#c8e3d4;color:#176b4e}
+.app.light .about-version,.app.light .about-update-status{background:#f1f5f8;border-color:#d7e1e9;color:#52677b}
+.app.light .about-principle-grid article{background:#f5f9f7;border-color:#d6e7de}
+.app.light .about-principle-grid article b{color:#20384c}
+.app.light .about-principle-grid article p{color:#52677b}
+.app.light .about-contact-row :is(a,span){color:#20384c}
+.app.light .about-section-title h2{color:#172b3d}
+.app.light .about-legal{color:#52677b}
+.app.light .locked-feature-page{background:#fff;border-color:#d6e1e9}
+.app.light .locked-feature-page h2,.app.light .locked-feature-page li{color:#20384c}
+.app.light .locked-feature-page>p,.app.light .locked-feature-page>small{color:#52677b}
+.app.light .locked-feature-icon{background:#fff5e8;border-color:#ead7b5;color:#805a20}
+.app.light .empty-router-data{color:#52677b}
+.app.light .empty-router-data b{color:#20384c}
+.app.light .empty-router-data span{color:#52677b}
+.app.light .router-vault-meta{color:#52677b}
+.app.light .router-vault .safe{background:#edf8f2;border-color:#c6e7d6;color:#245b48}
+.app.light .router-vault .safe :is(b,strong){color:#245b48}
+.app.light .admin-action-notice,.app.light .saved-state{color:#176b4e}
+.app.light .admin-action-error,.app.light .account-security-error{color:#a12f3b}
+.app.light .campaign-label{color:#344b60}
+.app.light .campaign-label input,.app.light .campaign-label textarea{background:#fff;border-color:#cbd8e2;color:#172b3d}
+.app.light .campaign-recipient-head b{color:#20384c}
+.app.light .campaign-recipients{background:#f5f8fa;border-color:#d6e1e9}
+.app.light .campaign-recipients label{background:#fff}
+.app.light .campaign-recipients span{color:#20384c}
+.app.light .campaign-recipients small{color:#60758a}
+.app.light .campaign-preview{background:#fff;border-color:#cbd8e2}
+.app.light .campaign-preview>div{background:#edf7f1}
+.app.light .campaign-preview>div b{color:#176b4e}
+.app.light .campaign-preview>div span{color:#52677b}
+.app.light .campaign-preview iframe{background:#fff}
+.app.light .contact-report-separator{border-color:#d6e1e9}
+.app.light .contact-report-separator>span{color:#52677b}
+.app.light .contact-report-button{background:#fff2f2;border-color:#e5c0c4;color:#963b46}
+.app.light .contact-report-button:hover{background:#ffe9ea;border-color:#d99da5}
+.app.light .pill{background:#f1f5f8;border-color:#d2dce5;color:#344b60}
+.app.light .pill.available{background:#eaf7ef;border-color:#bde0cb;color:#176b4e}
+.app.light .pill.requires_setup{background:#fff7e8;border-color:#ead6ad;color:#79551a}
+.app.light .pill.unsupported{background:#fff0f1;border-color:#e7c4c9;color:#963b46}
+.app.light .outline,.app.light .reset-defaults,.app.light .undo-defaults{background:#fff;border-color:#cbd8e2;color:#244158}
+.app.light .outline:hover,.app.light .reset-defaults:hover,.app.light .undo-defaults:hover{background:#f1f7f4;border-color:#a9d6bf}
+.app.light .save,.app.light .save-defaults{background:#e8f5ee;border-color:#a9d6bf;color:#155c49}
+.app.light .contact-plan{background:#fff7e8;border-color:#e7d3ac;color:#76531b}
+.app.light .reset-confirm button{background:#fff;border-color:#cbd8e2;color:#344b60}
+.app.light :is(.agent-instructions,.agent-empty,.agent-disclaimer){color:#52677b}
+.app.light .agent-pair-row input{background:#fff;border-color:#cbd8e2;color:#172b3d}
+.app.light .agent-list-head{color:#344b60}
+.app.light .agent-neighbor{color:#344b60;border-color:#dce5eb}
+.app.light .agent-neighbor code{color:#52677b}
+.app.light .agent-safe,.app.light .agent-summary{background:#edf8f2;border-color:#c6e7d6;color:#245b48}
+.app.light .agent-summary small{color:#52677b}
+.app.light .agent-disconnect{background:#fff1f2;border-color:#e7c4c9;color:#963b46}
+.app.light .agent-error{background:#fff1f0;color:#a13f34}
+.app.light .bottomnote{color:#52677b}
+.app.light .bottomnote span{color:#176b4e}
+.app.light .sidefoot .privacy p{color:#42685b}
+.app.light .warning b{color:#694b16}
+.app.light .warning button{color:#76531b}
+.app.light .topright b{background:#edf8f2;border-color:#c6e7d6;color:#176b4e}
+.app.light .routericon{background:#eaf4f6;color:#16705f}
+.app.light .logo{background:#e8f5ee;color:#167653}
+.app.light .bar{background:#dce5eb}
+.app.light .bar i{background:#26966d}
+.app.light .dialog{background:#fff;border-color:#d6e1e9}
+.app.light .dialoghead button{color:#52677b}
+.app.light .safe{background:#edf8f2;border-color:#c6e7d6;color:#245b48}
+.app.light .mobile-nav-toggle{background:#fff;border-color:#cbd8e2;color:#344b60}
+.app.light .mobile-nav-backdrop{background:rgba(15,30,42,.32)}
+.app.light :is(button,a,[role="button"]):focus-visible{outline-color:#218765}
+.app.light :is(.support-success,.reset-notice){color:#176b4e}
+.app.light :is(.support-error){color:#a12f3b}
+
+.app.light .field input{background:#f8fafc;border-color:#d4dee8;color:#24364b}
