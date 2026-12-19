@@ -14,7 +14,7 @@ RouterGuard's next backend milestone uses a separate Cloudflare Worker, D1 and B
 
 Use Better Auth's official two-factor plugin with TOTP (Google Authenticator and compatible authenticator apps), verified enrollment, backup codes, and account lockout. Do not enable TOTP merely because a QR code was displayed: require the user to enter a valid enrollment code first. Recovery codes are one-time credentials and must be shown only once.
 
-A critical integration detail: Better Auth's documented 2FA challenge enforcement applies by default to credential sign-in endpoints. If social, passkey, magic-link or other passwordless sign-in is added later, explicitly enforce the same MFA policy for those methods before treating sign-in as complete.
+A critical integration detail: Better Auth's documented 2FA challenge enforcement applies by default to credential sign-in endpoints, not passwordless email-OTP sign-in. The Worker therefore blocks the email-OTP sign-in route for existing accounts with MFA enabled and for all admin accounts. New-account email verification remains available because the user record is created only after OTP verification. Any future social, passkey, magic-link or other passwordless sign-in must receive an equivalent server-side MFA gate before it is enabled.
 
 ## Data boundaries
 
