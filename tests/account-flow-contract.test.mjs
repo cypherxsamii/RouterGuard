@@ -39,6 +39,18 @@ test('user sign-in and authenticated workspace require a verified session', () =
   assert.ok(account.includes("authRequest('get-session')"));
   assert.ok(portal.includes("path==='/app'"));
   assert.ok(portal.includes("fetch(API_BASE+'/api/auth/get-session',{credentials:'include',cache:'no-store'})"));
+  assert.ok(portal.includes("session.expiresAt"), 'workspace must reject missing or expired sessions');
+  assert.ok(portal.includes("typeof user.id==='string'"), 'workspace must require a real server user identity');
+  assert.ok(account.includes("function authenticatedUser(value:ApiResult):SessionUser|null"), 'account screens must use the same strict session contract');
+  assert.ok(account.includes("expiresAt<=Date.now()"), 'account screens must reject expired sessions');
+});
+
+test('workspace header shows the verified signup profile and profile updates propagate', () => {
+  const app = read('../src/App.tsx');
+  assert.ok(app.includes('accountUser?.image'), 'profile image should replace the avatar initials when available');
+  assert.ok(app.includes('profileInitials(accountUser?.name,accountUser?.email)'), 'avatar fallback should use the account name or email initials');
+  assert.ok(app.includes("onUserUpdated={onAccountUserChange}"), 'profile changes should update the header identity');
+  assert.ok(account.includes('onUserUpdated?.(updated)'), 'saved profile changes should be propagated to the workspace header');
 });
 
 test('passwordless email OTP cannot bypass MFA for existing protected accounts', () => {
