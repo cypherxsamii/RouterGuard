@@ -78,7 +78,7 @@ function UserPortalWelcome({navigate}:{navigate:(path:string)=>void}){
 
 function AuthenticatedWorkspace({navigate}:{navigate:(path:string)=>void}){
  const [status,setStatus]=useState<'checking'|'authenticated'|'signed-out'|'unavailable'>('checking');
- const [accountUser,setAccountUser]=useState<{id:string;name?:string;email:string;image?:string|null;twoFactorEnabled?:boolean}|null>(null);
+ const [accountUser,setAccountUser]=useState<{id?:string;name?:string;email:string;image?:string|null;twoFactorEnabled?:boolean}|null>(null);
  useEffect(()=>{
   let active=true;
   if(!API_BASE){setStatus('unavailable');return()=>{active=false;};}
