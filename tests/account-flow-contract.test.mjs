@@ -60,8 +60,7 @@ test('admin portal requires the server admin check and MFA challenge', () => {
 
 test('email changes require current and new mailbox OTP verification and notify both addresses', () => {
   assert.ok(worker.includes('changeEmail: { enabled: true, verifyCurrentEmail: true }'));
-  assert.ok(worker.includes('email-otp/request-email-change'));
-  assert.ok(worker.includes('email-otp/change-email'));
+  assert.ok(worker.includes('emailChangePath = url.pathname === "/api/auth/email-otp/change-email"'));
   assert.ok(worker.includes('emailChangeSession?.user?.email'));
   assert.ok(worker.includes('[emailChangeSession.user.email, requestedNewEmail, ...adminSecurityRecipients(env)]'));
   assert.ok(account.includes("email-otp/send-verification-otp"));
