@@ -647,7 +647,6 @@ export default {
         const key = await env.DB.prepare("SELECT expires_at AS expiresAt, activation_count AS activationCount, max_activations AS maxActivations FROM activation_keys WHERE id=? AND status='revoked'").bind(keyId).first<{expiresAt:string;activationCount:number;maxActivations:number}>();
         if (!key) return json({ error: "Revoked key not found." }, 404, origin ?? undefined);
         if (key.expiresAt <= now) return json({ error: "Expired keys cannot be reopened. Create a new key instead." }, 400, origin ?? undefined);
-        if (key.activationCount >= key.maxActivations) return json({ error: "This key has reached its activation limit and cannot be reopened." }, 400, origin ?? undefined);
         await env.DB.prepare("UPDATE activation_keys SET status='active', revoked_at=NULL, revoke_reason=NULL WHERE id=? AND status='revoked'").bind(keyId).run();
         const affected = await env.DB.prepare("SELECT DISTINCT u.email FROM activation_key_activations a JOIN user u ON u.id=a.account_id WHERE a.key_id=?").bind(keyId).all<{email:string}>();
         await Promise.allSettled((affected.results ?? []).map((row) => sendSecurityAlert(env, {
