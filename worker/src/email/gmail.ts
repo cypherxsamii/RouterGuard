@@ -147,19 +147,23 @@ export async function sendSecurityAlert(
     const match = input.detail.match(pattern);
     return match?.[1]?.trim().replace(/\.$/, "") || "";
   };
-  const location = extract("Approximate location", "Public IP|Device/browser|Time");
-  const publicIp = extract("Public IP", "Device/browser|Time");
+  const location = extract("Approximate location", "(?:Admin action )?Public IP|Device/browser|Time");
+  const publicIp = extract("(?:Admin action )?Public IP", "Approximate location|Device/browser|Time");
   const device = extract("Device/browser", "Time");
   if (location) fields.push(["Approximate location", location]);
   if (publicIp) fields.push(["Public IP address", publicIp]);
   if (device) fields.push(["Device / browser", device]);
+  // Keep the actual account event and any admin-provided reason visible above
+  // the metadata table instead of replacing the event description with IP data.
+  const summary = input.detail.split(/\.\s*(?=(?:Approximate location|(?:Admin action )?Public IP|Device\/browser|Time):)/i)[0].trim();
   const rows = fields.map(([label, value]) =>
     '<tr><td style="padding:12px 14px;border-bottom:1px solid #25425f;color:#8fa6c0;font-size:12px;width:36%">' + safe(label) +
     '</td><td style="padding:12px 14px;border-bottom:1px solid #25425f;color:#e8f1fb;font-size:13px;line-height:1.6;word-break:break-word">' + safe(value) + '</td></tr>'
   ).join("");
+  const summaryBlock = '<p style="font-size:15px;line-height:1.75;color:#aebfd4">' + safe(summary || input.detail) + '</p>';
   const detailBlock = fields.length
-    ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#10243b;border:1px solid #25425f;border-radius:10px;margin:20px 0">' + rows + '</table>'
-    : '<p style="font-size:15px;line-height:1.75;color:#aebfd4">' + detail + '</p>';
+    ? summaryBlock + '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#10243b;border:1px solid #25425f;border-radius:10px;margin:20px 0">' + rows + '</table>'
+    : summaryBlock;
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
     '<body style="margin:0;padding:32px 12px;background:#071426;font-family:Arial,Helvetica,sans-serif;color:#e8f1fb">' +
     '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center">' +
