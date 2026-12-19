@@ -162,6 +162,14 @@ test('public routes stay valid, successful authentication opens the session-veri
   assert.equal(adminHostResponse.status, 404);
 
   assert.ok(portal.includes("onAuthenticated={()=>navigate('/app')}"), 'successful signup and sign-in must open the authenticated workspace');
+  assert.ok(portal.includes("window.location.assign(normalized)"), 'auth and workspace routes must use a real browser navigation rather than relying only on in-memory route state');
   assert.ok(portal.includes("fetch(API_BASE+'/api/auth/get-session',{credentials:'include',cache:'no-store'})"), 'workspace must verify the backend session before rendering the account');
   assert.ok(account.includes("onNavigate('/signin')"), 'signup back-link must use the valid sign-in route');
+});
+
+test('same-origin auth proxy preserves each Better Auth session cookie', () => {
+  const proxy = read('../functions/api/[[path]].ts');
+  assert.ok(proxy.includes('getSetCookie'), 'proxy must read all upstream Set-Cookie values');
+  assert.ok(proxy.includes('responseHeaders.append("set-cookie", cookie)'), 'proxy must forward each session cookie separately');
+  assert.ok(proxy.includes('Browser Origin and Cookie headers are intentionally forwarded unchanged.'));
 });
