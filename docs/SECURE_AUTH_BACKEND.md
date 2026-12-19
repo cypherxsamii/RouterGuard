@@ -59,3 +59,11 @@ The Gmail API sender is implemented, but it is not live until the owner configur
 ## Background security notifications
 
 Account security alert emails (successful sign-ins, MFA changes, profile changes, password changes and password resets) are scheduled through the Cloudflare Worker execution context. The authentication or account-update response therefore does not wait for Gmail delivery. Delivery failures are logged server-side without undoing an already completed account change; the app must not report that an email was delivered unless delivery is separately confirmed.
+
+
+## Verified account email changes
+
+- Email changes use Better Auth's email-OTP change-email flow and require verification of the current mailbox before a code is sent to the proposed address.
+- The user enters the current-mailbox code, then the new-mailbox code. The account email is not changed until the new address code is accepted.
+- Successful changes schedule security alerts to the previous address, the newly verified address, and the administrator security recipient. Alerts include approximate network context and never include OTP values.
+- The email-OTP plugin's dedicated `request-email-change` and `change-email` endpoints are used rather than the generic signup OTP flow.
