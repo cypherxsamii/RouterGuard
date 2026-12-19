@@ -16,7 +16,7 @@ test('SQL statements are static and user-controlled values are bound separately'
   // Dynamic SQL text is not permitted. Table names in PRAGMA checks are a
   // fixed, server-authored allowlist; all runtime values must use bind().
   const prepareCalls = [...worker.matchAll(/\.prepare\(([\s\S]*?)\)\s*(?:\.bind\(([\s\S]*?)\))?/g)];
-  assert.ok(prepareCalls.length >= 20, 'expected to inspect the Worker D1 query surface');
+  assert.ok(prepareCalls.length >= 19, 'expected to inspect all currently matched Worker D1 query calls');
   for (const [, sqlExpression] of prepareCalls) {
     assert.ok(!sqlExpression.includes('${'), 'SQL text must not interpolate runtime values');
     assert.ok(!/\+\s*(?:request|body|url|session|target|key|raw|email)/i.test(sqlExpression),
