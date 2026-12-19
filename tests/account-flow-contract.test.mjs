@@ -9,6 +9,8 @@ const portal = read('../src/PortalEntry.tsx');
 const admin = read('../src/AdminPortal.tsx');
 const worker = read('../worker/src/index.ts');
 const emailTemplates = read('../worker/src/email/templates.ts');
+const middlewareSource = read('../functions/_middleware.js');
+function middlewareAllowsLoginRoute(){return middlewareSource.includes('"/login"');}
 const workerConfig = read('../worker/wrangler.toml');
 
 test('user signup uses OTP verification then first-password setup', () => {
@@ -132,7 +134,7 @@ test('readiness verifies auth and MFA schema columns, not only table names', () 
 
 
 test('public routes stay valid, successful sign-in returns home, and unknown routes are 404', async () => {
-  const validPaths = ['/', '/signin', '/signin/', '/signup', '/reset-password', '/demo', '/app'];
+  const validPaths = ['/', '/signin', '/signin/', '/login', '/login/', '/signup', '/reset-password', '/demo', '/app'];
   for (const path of validPaths) {
     let nextCalled = false;
     const response = await onRequest({
