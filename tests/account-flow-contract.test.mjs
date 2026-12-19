@@ -58,6 +58,18 @@ test('admin portal requires the server admin check and MFA challenge', () => {
   assert.ok(worker.includes('if (!user.twoFactorEnabled)'));
 });
 
+test('email changes require current and new mailbox OTP verification and notify both addresses', () => {
+  assert.ok(worker.includes('changeEmail: { enabled: true, verifyCurrentEmail: true }'));
+  assert.ok(worker.includes('emailChangePath = url.pathname === "/api/auth/email-otp/change-email"'));
+  assert.ok(worker.includes('emailChangeSession?.user?.email'));
+  assert.ok(worker.includes('[emailChangeSession.user.email, requestedNewEmail, ...adminSecurityRecipients(env)]'));
+  assert.ok(account.includes("email-otp/send-verification-otp"));
+  assert.ok(account.includes("type:'email-verification'"));
+  assert.ok(account.includes("email-otp/request-email-change"));
+  assert.ok(account.includes("email-otp/change-email"));
+  assert.ok(account.includes('Verify current email and send new code'));
+  assert.ok(account.includes('Confirm new email'));
+});
 test('account security notifications run in the Worker background without delaying auth responses', () => {
   assert.ok(worker.includes('function scheduleSecurityNotification(ctx: WorkerExecutionContext'));
   assert.ok(worker.includes('ctx.waitUntil(notifySecurity(env, recipients, subject, heading, detail)'));

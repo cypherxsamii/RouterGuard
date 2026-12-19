@@ -34,6 +34,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
  const [backupCodes,setBackupCodes]=useState<string[]>([]);
  const [notice,setNotice]=useState('');const [error,setError]=useState('');const [resetToken,setResetToken]=useState('');const [resetRequestSent,setResetRequestSent]=useState(false);
  const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);const [profileName,setProfileName]=useState('');const [profileImage,setProfileImage]=useState('');const [currentPassword,setCurrentPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmNewPassword,setConfirmNewPassword]=useState('');
+ const [newEmail,setNewEmail]=useState('');const [currentEmailOtp,setCurrentEmailOtp]=useState('');const [newEmailOtp,setNewEmailOtp]=useState('');const [emailChangeStage,setEmailChangeStage]=useState('idle');
 
  async function refreshSession(){
   const result=await authRequest('get-session');
@@ -116,6 +117,26 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
   finally{setBusy(false);}
  }
 
+ async function beginEmailChange(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setBusy(true);setError('');setNotice('');
+  const candidate=newEmail.trim().toLowerCase();
+  if(!user?.email||!candidate||candidate===user.email.toLowerCase()){setError('Enter a different, valid email address.');setBusy(false);return;}
+  try{await authRequest('email-otp/send-verification-otp',{email:user.email,type:'email-verification'});setNewEmail(candidate);setCurrentEmailOtp('');setNewEmailOtp('');setEmailChangeStage('verify-current');setNotice('A verification code was sent to your current email address.');}
+  catch(e){setError(readableError(e,'We could not start the email-change request. Please try again.'));}
+  finally{setBusy(false);}
+ }
+ async function verifyCurrentEmailForChange(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setBusy(true);setError('');
+  try{await authRequest('email-otp/request-email-change',{newEmail:newEmail.trim().toLowerCase(),otp:currentEmailOtp.trim()});setCurrentEmailOtp('');setEmailChangeStage('verify-new');setNotice('Your current email is verified. A code has been sent to the new address.');}
+  catch(e){setError(readableError(e,'The current-email code was not accepted, or the new address is unavailable.'));}
+  finally{setBusy(false);}
+ }
+ async function confirmNewEmail(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setBusy(true);setError('');
+  try{await authRequest('email-otp/change-email',{newEmail:newEmail.trim().toLowerCase(),otp:newEmailOtp.trim()});const confirmed=newEmail.trim().toLowerCase();setEmailChangeStage('idle');setNewEmail('');setCurrentEmailOtp('');setNewEmailOtp('');await refreshSession();setUser(current=>current?{...current,email:confirmed}:current);setNotice('Email address changed and verified successfully. Security alerts were scheduled for both email addresses.');}
+  catch(e){setError(readableError(e,'The new-email code was not accepted. Request a new code and try again.'));}
+  finally{setBusy(false);}
+ }
  async function saveProfile(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{const result=unwrap(await authRequest('update-user',{name:profileName.trim(),image:profileImage||null}));const next=(result.user&&typeof result.user==='object'?result.user:result) as SessionUser;setUser(current=>({...current,...next,name:profileName.trim(),image:profileImage||null}));setNotice('Profile updated successfully.');}catch(e){setError(readableError(e,'We could not update your profile. Please try again.'));}finally{setBusy(false);}}
  function chooseProfileImage(file?:File){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Choose a JPG, PNG or WebP image.');return;}if(file.size>300*1024){setError('Profile images must be 300 KB or smaller.');return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==='string')setProfileImage(reader.result);};reader.onerror=()=>setError('We could not read that image.');reader.readAsDataURL(file);}
  async function changeAccountPassword(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(newPassword.length<12||newPassword.length>128||!/[A-Z]/.test(newPassword)||!/[a-z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[^A-Za-z0-9]/.test(newPassword)){setError('Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}if(newPassword!==confirmNewPassword){setError('New passwords do not match.');setBusy(false);return;}try{await authRequest('change-password',{currentPassword,newPassword,revokeOtherSessions:true});setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setNotice('Password changed. A security notification will be sent to your account email.');}catch(e){setError(readableError(e,'We could not change your password. Check your current password and try again.'));}finally{setBusy(false);}}
@@ -184,6 +205,26 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
    <div className="account-security-user"><div><b>{user?.email||'Signed-in account'}</b><small>Authenticated RouterGuard account</small></div><button type="button" onClick={signOut} disabled={busy}>Sign out</button></div>
 
    <div className="profile-settings-section"><div className="profile-section-heading"><b>Profile</b><span>Personal account details</span></div><form className="account-security-form" onSubmit={saveProfile}><div className="profile-image-editor"><div className="profile-avatar">{profileImage?<img src={profileImage} alt="Profile preview"/>:<span>{(profileName||user?.email||'U').trim().charAt(0).toUpperCase()}</span>}</div><label className="profile-upload">Choose picture<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>chooseProfileImage(e.target.files?.[0])}/></label><small>JPG, PNG or WebP · Up to 300 KB</small></div><label>Display name<input value={profileName} onChange={e=>setProfileName(e.target.value)} maxLength={80} required/></label><button className="account-security-primary" disabled={busy||!profileName.trim()}>Save profile</button></form></div>
+   <div className='profile-settings-section'><div className='profile-section-heading'><b>Email address</b><span>Verify both the current and new inbox</span></div>
+    {emailChangeStage==='idle'?<form className='account-security-form' onSubmit={beginEmailChange}>
+     <label>Current email<input value={user?.email||''} readOnly disabled/></label>
+     <label>New email address<input type='email' value={newEmail} onChange={e=>setNewEmail(e.target.value)} autoComplete='email' required/></label>
+     <p className='account-security-muted'>We will send one code to your current email first, then a second code to your new email. Your account address changes only after both checks succeed.</p>
+     <button className='account-security-primary' disabled={busy||!newEmail.trim()}>Start email change</button>
+    </form>:null}
+    {emailChangeStage==='verify-current'?<form className='account-security-form' onSubmit={verifyCurrentEmailForChange}>
+     <p className='account-security-muted'>Enter the code sent to your current address: <b>{user?.email}</b>.</p>
+     <label>Current email verification code<input value={currentEmailOtp} onChange={e=>setCurrentEmailOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode='numeric' autoComplete='one-time-code' minLength={6} maxLength={6} required/></label>
+     <button className='account-security-primary' disabled={busy||currentEmailOtp.length!==6}>Verify current email and send new code</button>
+     <button type='button' className='account-security-secondary' disabled={busy} onClick={()=>{setEmailChangeStage('idle');setCurrentEmailOtp('');setNewEmailOtp('');}}>Cancel</button>
+    </form>:null}
+    {emailChangeStage==='verify-new'?<form className='account-security-form' onSubmit={confirmNewEmail}>
+     <p className='account-security-muted'>Enter the code sent to your new address: <b>{newEmail}</b>. Your account email has not changed yet.</p>
+     <label>New email verification code<input value={newEmailOtp} onChange={e=>setNewEmailOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode='numeric' autoComplete='one-time-code' minLength={6} maxLength={6} required/></label>
+     <button className='account-security-primary' disabled={busy||newEmailOtp.length!==6}>Confirm new email</button>
+     <button type='button' className='account-security-secondary' disabled={busy} onClick={()=>{setEmailChangeStage('idle');setCurrentEmailOtp('');setNewEmailOtp('');}}>Cancel</button>
+    </form>:null}
+   </div>
    <div className="profile-settings-section"><div className="profile-section-heading"><b>Password</b><span>Update sign-in password</span></div><form className="account-security-form" onSubmit={changeAccountPassword}><label>Current password<input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} autoComplete="current-password" required/></label><label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password" required/></label><label>Confirm new password<input type="password" value={confirmNewPassword} onChange={e=>setConfirmNewPassword(e.target.value)} autoComplete="new-password" required/></label><button className="account-security-primary" disabled={busy||!currentPassword||!newPassword||!confirmNewPassword}>Change password</button></form></div>
    <ActivationKeyPanel/>
    <div className="account-factor-row"><div className="account-factor-icon"><Smartphone size={19}/></div><div className="account-factor-copy"><b>Google Authenticator / TOTP</b><small>{enabled?'Enabled · Required at password sign-in':'Not enabled'}</small></div><span className={enabled?'account-factor-on':'account-factor-off'}>{enabled?'ON':'OFF'}</span></div>
