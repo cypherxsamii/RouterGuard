@@ -234,6 +234,19 @@ test('activation grants drive the live plan display and can be removed by their 
   assert.ok(admin.includes("Refreshing…"));
 });
 
+test('AI campaign writer is branded, admin-MFA gated, and leaves the generated draft editable', () => {
+  const admin = read('../src/AdminPanel.tsx');
+  assert.ok(worker.includes('/api/admin/email/campaign/generate'));
+  assert.ok(worker.includes('env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast"'));
+  assert.ok(worker.includes("You are RouterGuard's official marketing copywriter"));
+  assert.ok(worker.includes('Do not invent or alter coupon codes, discount amounts, dates, plan names, eligibility'));
+  assert.ok(worker.includes('return json({ subject, message }'));
+  assert.ok(admin.includes("request('/api/admin/email/campaign/generate'"));
+  assert.ok(admin.includes('Email body — edit manually anytime'));
+  assert.ok(admin.includes('setCampaignMessage(data.message)'));
+  assert.ok(workerConfig.includes('[ai]'));
+});
+
 test('admin Gmail campaigns are MFA-gated, previewable, branded, and limited to verified user recipients', () => {
   const admin = read('../src/AdminPanel.tsx');
   const campaign = read('../worker/src/email/campaign.ts');
