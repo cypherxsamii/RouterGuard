@@ -18,7 +18,12 @@ test('SQL statements are static and user-controlled values are bound separately'
   const prepareCalls = [...worker.matchAll(/\.prepare\(([\s\S]*?)\)\s*(?:\.bind\(([\s\S]*?)\))?/g)];
   assert.ok(prepareCalls.length >= 19, 'expected to inspect all currently matched Worker D1 query calls');
   for (const [, sqlExpression] of prepareCalls) {
-    assert.ok(!sqlExpression.includes('${'), 'SQL text must not interpolate runtime values');
+    if (sqlExpression.includes('${')) {
+      // The only interpolated SQL is PRAGMA table_info, where the identifier
+      // comes from Object.entries(requiredColumns), a fixed server-side map.
+      assert.match(sqlExpression, /^\x60PRAGMA table_info\("\$\{table\}"\)\x60$/);
+      assert.match(worker, /const requiredColumns: Record<string, string\[\]> = \{[\s\S]*?\};[\s\S]*?Object\.entries\(requiredColumns\)/);
+    }
     assert.ok(!/\+\s*(?:request|body|url|session|target|key|raw|email)/i.test(sqlExpression),
       'SQL text must not concatenate request-derived values');
   }
