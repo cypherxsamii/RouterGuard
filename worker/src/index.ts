@@ -582,13 +582,14 @@ export default {
           .bind(key.id,now).run();
         if (!reservation.meta.changes) return json({ error: "Key is no longer available." }, 409, origin ?? undefined);
         try {
+          const activationId = crypto.randomUUID();
           await env.DB.prepare("INSERT INTO activation_key_activations (id,key_id,account_id) VALUES (?,?,?)")
-            .bind(crypto.randomUUID(),key.id,session.user.id).run();
+            .bind(activationId,key.id,session.user.id).run();
         } catch {
           await env.DB.prepare("UPDATE activation_keys SET activation_count=MAX(0,activation_count-1) WHERE id=?").bind(key.id).run();
           return json({ error: "This key could not be activated for this account." }, 409, origin ?? undefined);
         }
-        return json({ status:"activated",plan:key.plan,maxRouters:key.maxRouters,expiresAt:key.expiresAt },201,origin ?? undefined);
+        return json({ status:"activated",activationId,plan:key.plan,maxRouters:key.maxRouters,expiresAt:key.expiresAt },201,origin ?? undefined);
       }
 
       if (url.pathname === "/api/activation-keys/deactivate" && request.method === "POST") {
