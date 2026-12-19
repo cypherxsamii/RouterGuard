@@ -22,7 +22,7 @@ const tiers:Tier[]=[
   {name:'Speed limits & firewall policies',detail:'Use only controls confirmed by the connected hardware.'},
   {name:'Advanced reports & user roles',detail:'Per-user permissions, audit history and scheduled reports.'}
  ]},
- {name:'Pro',price:'Contact us',tagline:'Advanced security operations and authorized remote management.',icon:Star,locked:true,features:[
+ {name:'Pro',price:'Activation key',tagline:'Advanced security operations and authorized remote management.',icon:Star,locked:true,features:[
   {name:'Packet capture & deep analysis',detail:'Opt-in capture with local retention, size caps and explicit export.'},
   {name:'IDS/IPS integrations',detail:'Threat detection and prevention through supported gateway integrations.'},
   {name:'Advanced firewall & threat automation',detail:'Owner-approved policies with audit trail and rollback where available.'},
