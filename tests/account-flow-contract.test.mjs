@@ -27,6 +27,8 @@ test('password recovery exposes request and token-based reset with strong-passwo
   assert.ok(portal.includes("path==='/signin'||path==='/signup'||path==='/reset-password'"));
   assert.ok(worker.includes('revokeSessionsOnPasswordReset: true'));
   assert.ok(worker.includes('resetPasswordTokenExpiresIn: 1800'));
+  assert.ok(worker.includes('ctx.waitUntil((async () =>'));
+  assert.ok(worker.includes('Do not make the public reset-request response wait for email delivery.'));
 });
 
 test('user sign-in and authenticated workspace require a verified session', () => {
