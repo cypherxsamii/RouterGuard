@@ -184,3 +184,12 @@ test('same-origin auth proxy preserves each Better Auth session cookie', () => {
   assert.ok(proxy.includes('responseHeaders.append("set-cookie", cookie)'), 'proxy must forward each session cookie separately');
   assert.ok(proxy.includes('Browser Origin and Cookie headers are intentionally forwarded unchanged.'));
 });
+
+
+test('authenticator enrollment renders a private local QR and copyable manual key before TOTP verification', () => {
+  assert.ok(account.includes("import {QRCodeSVG} from 'qrcode.react'"));
+  assert.ok(account.includes('QRCodeSVG value={totpUri}'), 'QR must be generated locally from the Better Auth TOTP URI');
+  assert.ok(account.includes('navigator.clipboard.writeText(secret)'), 'manual TOTP secret must have a copy action');
+  assert.ok(account.includes("authRequest('two-factor/verify-totp',{code,trustDevice:false})"), 'enrollment must verify a live six-digit code before enabling MFA');
+  assert.ok(account.includes('setTotpUri(uri)'), 'TOTP URI must be retained only for the pending setup screen');
+});
