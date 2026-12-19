@@ -16,7 +16,7 @@ ROUTERGUARD_LOGO_URL = "https://router-guard.pages.dev/routerguard-logo.webp"
 ALLOW_PUBLIC_SIGNUP = "true"
 ROUTERGUARD_FROM_EMAIL = "routerguard.official@gmail.com"
 
-[observability.logs]
+[triggers]\ncrons = ["0 9 * * *"]\n\n[observability.logs]
 enabled = true
 invocation_logs = true
 
