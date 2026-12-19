@@ -266,6 +266,7 @@ test('admin campaigns support all verified users, selected users, idempotent sen
   assert.ok(worker.includes('campaign_sends'));
   assert.ok(worker.includes('This campaign request was already processed'));
   assert.ok(worker.includes('status: "failed"'));
+  assert.ok(worker.includes('allVerifiedUsers'));
 });
 
 test('activation keys can be reopened and revoke or reopen events notify affected users', () => {
