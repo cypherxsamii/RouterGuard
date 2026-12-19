@@ -4,7 +4,7 @@ import ActivationKeyPanel from './ActivationKeyPanel';
 
 import {getApiBase} from './apiBase';
 const API_BASE=getApiBase();
-type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment';
+type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment'|'forgot-password'|'reset-password'|'reset-complete';
 type SessionUser={email?:string;name?:string;image?:string|null;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
 
@@ -25,14 +25,14 @@ function getManualSecret(uri:string):string{
  try{return new URL(uri).searchParams.get('secret')||'';}catch{return '';}
 }
 
-type AccountSecurityProps={routeMode?:'login'|'signup';onNavigate?:(path:string)=>void;onAuthenticated?:()=>void;onUnauthenticated?:()=>void};
+type AccountSecurityProps={routeMode?:'login'|'signup'|'reset';onNavigate?:(path:string)=>void;onAuthenticated?:()=>void;onUnauthenticated?:()=>void};
 export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,onUnauthenticated}:AccountSecurityProps={}){
  const [phase,setPhase]=useState<Phase>('checking');
  const [user,setUser]=useState<SessionUser|null>(null);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [name,setName]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [showPassword,setShowPassword]=useState(false);const [showConfirm,setShowConfirm]=useState(false);
  const [code,setCode]=useState('');const [secret,setSecret]=useState('');const [backupMode,setBackupMode]=useState(false);
  const [backupCodes,setBackupCodes]=useState<string[]>([]);
- const [notice,setNotice]=useState('');const [error,setError]=useState('');
+ const [notice,setNotice]=useState('');const [error,setError]=useState('');const [resetToken,setResetToken]=useState('');
  const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);const [profileName,setProfileName]=useState('');const [profileImage,setProfileImage]=useState('');const [currentPassword,setCurrentPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmNewPassword,setConfirmNewPassword]=useState('');
 
  async function refreshSession(){
@@ -44,7 +44,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
   if(account){setUser(account);setProfileName(account.name||'');setProfileImage(account.image||'');setPhase('signed-in');setNotice('');onAuthenticated?.();}
   else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');onUnauthenticated?.();}
  }
- useEffect(()=>{if(!API_BASE){setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('This preview is isolated. Configure a dedicated non-production account API before testing sign-in or registration.');return;}refreshSession().catch(()=>{setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('We are unable to connect right now. Please try again later.');});},[]);
+ useEffect(()=>{if(routeMode==='reset'){const params=new URLSearchParams(window.location.search);const token=params.get('token')||'';setResetToken(token);setPhase(token&&!params.get('error')?'reset-password':'reset-complete');setNotice(token&&!params.get('error')?'Choose a new password for your RouterGuard account.':'This password-reset link is invalid or has expired. Request a new link.');return;}if(!API_BASE){setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('This preview is isolated. Configure a dedicated non-production account API before testing sign-in or registration.');return;}refreshSession().catch(()=>{setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('We are unable to connect right now. Please try again later.');});},[]);
 
  const passwordRules=[{label:'At least 12 characters',ok:password.length>=12},{label:'Uppercase letter',ok:/[A-Z]/.test(password)},{label:'Lowercase letter',ok:/[a-z]/.test(password)},{label:'Number',ok:/[0-9]/.test(password)},{label:'Special character',ok:/[^A-Za-z0-9]/.test(password)}];
  const passwordValid=passwordRules.every(rule=>rule.ok);
@@ -56,6 +56,22 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
   finally{setBusy(false);}
  }
  async function finishPasswordSetup(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(!passwordValid||password!==confirmPassword){setError(password!==confirmPassword?'Passwords do not match.':'Meet all password requirements first.');setBusy(false);return;}try{await authRequest('account/set-password',{newPassword:password});setPassword('');setConfirmPassword('');await refreshSession();setNotice('Account created successfully.');}catch(e){setError(readableError(e,'We could not complete account creation. Please try again.'));}finally{setBusy(false);}}
+
+ async function requestPasswordReset(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setBusy(true);setError('');setNotice('');
+  try{await authRequest('request-password-reset',{email:email.trim().toLowerCase(),redirectTo:window.location.origin+'/reset-password'});setNotice('If an account exists for that email, a password-reset link has been sent. Check your inbox and Junk or Spam folder.');setPhase('reset-complete');}
+  catch(e){setError(readableError(e,'We could not process the password-reset request. Please try again shortly.'));}
+  finally{setBusy(false);}
+ }
+ async function finishPasswordReset(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setBusy(true);setError('');
+  const valid=newPassword.length>=12&&newPassword.length<=128&&/[A-Z]/.test(newPassword)&&/[a-z]/.test(newPassword)&&/[0-9]/.test(newPassword)&&/[^A-Za-z0-9]/.test(newPassword);
+  if(!valid||newPassword!==confirmNewPassword||!resetToken){setError(!resetToken?'This reset link is invalid or expired. Request a new one.':newPassword!==confirmNewPassword?'Passwords do not match.':'Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}
+  try{await authRequest('reset-password',{newPassword,token:resetToken});setNewPassword('');setConfirmNewPassword('');setResetToken('');setPhase('reset-complete');setNotice('Your password has been reset. All existing sessions have been revoked. You can now sign in with your new password.');}
+  catch(e){setError(readableError(e,'The reset link may have expired or already been used. Request a new password-reset link.'));}
+  finally{setBusy(false);}
+ }
+
  async function signIn(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');
   try{
@@ -127,9 +143,25 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="username" required/></label>
     <label>Password<div className="password-input-wrap"><input type={showPassword?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/><button type="button" className="password-visibility" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Hide password':'Show password'}>{showPassword?<EyeOff size={16}/>:<Eye size={16}/>}</button></div></label>
     <button className="account-security-primary" disabled={busy||!API_BASE}>{busy?'Please wait…':'Sign in to account'}</button>
-   </form></>}
+   </form><button type="button" className="account-security-secondary" onClick={()=>{setPhase('forgot-password');setError('');setNotice('Enter your account email and we will send a secure reset link if the account exists.');}}>Forgot password?</button></>}
    {notice&&<p className="account-security-muted">{notice}</p>}
   </div>:null}
+
+  {phase==='forgot-password'?<form className="account-security-form" onSubmit={requestPasswordReset}>
+   <div className="account-security-note"><LockKeyhole size={16}/><span>We will send a time-limited password-reset link if an account matches this email address.</span></div>
+   <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/></label>
+   <button className="account-security-primary" disabled={busy||!API_BASE||!email.trim()}>{busy?'Sending…':'Send reset link'}</button>
+   <button type="button" className="account-security-secondary" disabled={busy} onClick={()=>{setPhase('signed-out');setError('');setNotice('Sign in to manage account security.');}}>Back to login</button>
+  </form>:null}
+  {phase==='reset-password'?<form className="account-security-form" onSubmit={finishPasswordReset}>
+   <div className="account-security-note"><ShieldCheck size={16}/><span>Choose a new password. For your protection, the reset link can only be used once.</span></div>
+   <label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/></label>
+   <div className="password-rules">{[{label:'At least 12 characters',ok:newPassword.length>=12},{label:'Uppercase letter',ok:/[A-Z]/.test(newPassword)},{label:'Lowercase letter',ok:/[a-z]/.test(newPassword)},{label:'Number',ok:/[0-9]/.test(newPassword)},{label:'Special character',ok:/[^A-Za-z0-9]/.test(newPassword)}].map(r=><span className={r.ok?'password-rule-ok':'password-rule-pending'} key={r.label}>{r.ok?'✓':'○'} {r.label}</span>)}</div>
+   <label>Confirm new password<input type="password" value={confirmNewPassword} onChange={e=>setConfirmNewPassword(e.target.value)} autoComplete="new-password" required/></label>
+   <button className="account-security-primary" disabled={busy||!resetToken||newPassword.length<12||newPassword!==confirmNewPassword}>{busy?'Updating password…':'Reset password'}</button>
+  </form>:null}
+  {phase==='reset-complete'?<div className="account-security-content"><p className="account-security-muted">{notice}</p><button type="button" className="account-security-primary" onClick={()=>onNavigate?onNavigate('/signin'):setPhase('signed-out')}>Go to login</button></div>:null}
+
   {phase==='otp'?<form className="account-security-form" onSubmit={verifySignupOtp}>
    <div className="account-security-note"><ShieldCheck size={16}/><span>Enter the 6-digit code sent to <b>{email}</b>. It expires in 5 minutes and allows 3 attempts. Check your inbox; if it is missing, check your Junk or Spam folder.</span></div>
    <label>Email verification code<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" minLength={6} maxLength={6} required/></label>
