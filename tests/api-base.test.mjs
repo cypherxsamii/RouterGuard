@@ -32,7 +32,7 @@ test('production host matching is case-insensitive and exact', () => {
   assert.equal(resolveApiBase('router-guard.pages.dev.attacker.example', '', 'https://attacker.example'), '');
 });
 
-test('user routes never push auth or workspace paths into the address bar', () => {
+test('user portal uses explicit sign-in, signup, demo and workspace paths', () => {
   const source = readFileSync(new URL('../src/PortalEntry.tsx', import.meta.url), 'utf8');
   assert.match(source, /window\.history\.replaceState\(\{\},'', '\/'\)/);
   assert.match(source, /function navigate\(nextPath:string\)/);
