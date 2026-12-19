@@ -1,0 +1,33 @@
+import {useEffect,useMemo,useState} from 'react';
+import {Download,Globe,Plus,Search,ShieldCheck,Trash2,Info} from 'lucide-react';
+
+type PolicyAction='allow'|'block';
+type DomainRule={id:string;domain:string;action:PolicyAction;note:string;createdAt:string};
+const storageKey=(profileId:string)=>'routerguard-dns-policy:'+profileId;
+function normalizeDomain(value:string):string|null{
+ const candidate=value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/\/$/,'');
+ if(!candidate||candidate.length>253||candidate.includes('/')||candidate.includes('@')||candidate.includes(':'))return null;
+ try{const parsed=new URL('https://'+candidate);const host=parsed.hostname;if(!host||host==='localhost'||!host.includes('.')||host.split('.').some(part=>!part||part.length>63||part.startsWith('-')||part.endsWith('-')))return null;return host;}catch{return null;}
+}
+function readRules(profileId:string):DomainRule[]{try{const raw=localStorage.getItem(storageKey(profileId));const value=raw?JSON.parse(raw):[];return Array.isArray(value)?value.filter((r):r is DomainRule=>r&&typeof r.id==='string'&&typeof r.domain==='string'&&(r.action==='allow'||r.action==='block')&&typeof r.note==='string'):[]}catch{return []}}
+export default function DNSPolicyPage({profileId,plan}:{profileId:string;plan:string}){
+ const [rules,setRules]=useState<DomainRule[]>([]);const [domain,setDomain]=useState('');const [action,setAction]=useState<PolicyAction>('block');const [note,setNote]=useState('');const [query,setQuery]=useState('');const [filter,setFilter]=useState<'all'|PolicyAction>('all');const [message,setMessage]=useState('');
+ useEffect(()=>{setRules(profileId?readRules(profileId):[]);setMessage('');},[profileId]);
+ const visible=useMemo(()=>rules.filter(rule=>(filter==='all'||rule.action===filter)&&rule.domain.includes(query.trim().toLowerCase())),[rules,filter,query]);
+ function persist(next:DomainRule[]){if(!profileId){setMessage('Select a router profile before saving a policy list.');return;}try{localStorage.setItem(storageKey(profileId),JSON.stringify(next));setRules(next);setMessage('Policy list saved in this browser for the selected router profile.');}catch{setMessage('Could not save this policy list in browser storage.');}}
+ function addRule(event:React.FormEvent<HTMLFormElement>){event.preventDefault();const normalized=normalizeDomain(domain);if(!normalized){setMessage('Enter a valid domain, such as example.com.');return;}if(rules.some(rule=>rule.domain===normalized)){setMessage('That domain already has a policy entry.');return;}persist([{id:crypto.randomUUID(),domain:normalized,action,note:note.trim().slice(0,160),createdAt:new Date().toISOString()},...rules]);setDomain('');setNote('');}
+ function exportRules(){const payload={format:'routerguard-local-dns-policy',version:1,routerProfileId:profileId,exportedAt:new Date().toISOString(),enforcement:'not-applied',rules};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const anchor=document.createElement('a');anchor.href=url;anchor.download='routerguard-dns-policy.json';anchor.click();URL.revokeObjectURL(url);setMessage('Local policy list exported. No router settings were changed.');}
+ return <section className="dns-policy-workspace">
+  <div className="panel dns-policy-notice"><div><Info size={17}/><span><b>Local policy workspace — not an active DNS filter.</b> These allow/block entries are saved only in this browser. They are not sent to your router, DNS provider or cloud, and do not block or permit traffic until a verified integration is built and explicitly configured.</span></div></div>
+  {!profileId&&<p className="admin-action-error" role="alert">Select or create a router profile to keep this policy list separate from other networks.</p>}
+  <section className="panel dns-policy-builder"><div className="paneltitle"><div><h2>Add domain policy</h2><p>Create a local allow or block list for planning and export.</p></div><Globe size={19}/></div>
+   <form onSubmit={addRule}><label>Domain<input value={domain} onChange={e=>setDomain(e.target.value)} placeholder="example.com" maxLength={253} required disabled={!profileId}/></label><label>Action<select value={action} onChange={e=>setAction(e.target.value as PolicyAction)} disabled={!profileId}><option value="block">Block (planned)</option><option value="allow">Allow (planned)</option></select></label><label>Note (optional)<input value={note} onChange={e=>setNote(e.target.value)} maxLength={160} placeholder="Why is this domain listed?" disabled={!profileId}/></label><button className="save-defaults" type="submit" disabled={!profileId}><Plus size={14}/> Add policy</button></form>
+  </section>
+  <section className="panel dns-policy-list"><div className="paneltitle"><div><h2>Domain policy list</h2><p>{rules.length} local entries · {rules.filter(r=>r.action==='block').length} planned blocks · {rules.filter(r=>r.action==='allow').length} planned allows</p></div><button className="save-defaults" type="button" onClick={exportRules} disabled={!profileId||rules.length===0}><Download size={14}/> Export JSON</button></div>
+   <div className="dns-policy-tools"><label className="dns-search"><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search domains"/></label><select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)} aria-label="Filter domain policies"><option value="all">All policies</option><option value="block">Planned blocks</option><option value="allow">Planned allows</option></select></div>
+   {visible.length===0?<div className="empty-router-data"><Globe size={22}/><b>{rules.length?'No matching domains':'No domain policies yet'}</b><span>Add a domain above to create a local policy entry.</span></div>:<div className="dns-policy-rows">{visible.map(rule=><article key={rule.id}><span className={'dns-action '+rule.action}>{rule.action==='block'?'BLOCK':'ALLOW'}</span><div><b>{rule.domain}</b><small>{rule.note||'No note'} · Added {new Date(rule.createdAt).toLocaleDateString()}</small></div><button type="button" aria-label={'Remove '+rule.domain} title="Remove policy" onClick={()=>persist(rules.filter(item=>item.id!==rule.id))}><Trash2 size={15}/></button></article>)}</div>}
+  </section>
+  <p className="plan-footnote"><ShieldCheck size={14}/> Your {plan.toUpperCase()} plan grants access to this workspace. Router enforcement remains unavailable until the router model, firmware and DNS integration are verified.</p>
+  {message&&<p className="reset-notice" role="status">{message}</p>}
+ </section>;
+}
