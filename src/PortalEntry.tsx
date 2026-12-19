@@ -7,9 +7,9 @@ import {getApiBase} from './apiBase';
 
 const API_BASE=getApiBase();
 
-async function lockPreviousSession(){
- if(!API_BASE)return;
- try{await fetch(API_BASE+'/api/auth/sign-out',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:'{}',cache:'no-store'});}catch{/* A failed lock request must never grant access; protected APIs still verify sessions. */}
+async function lockPreviousSession():Promise<boolean>{
+ if(!API_BASE)return true;
+ try{const response=await fetch(API_BASE+'/api/auth/sign-out',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:'{}',cache:'no-store'});return response.ok;}catch{return false;}
 }
 
 type PortalMode='welcome'|'guest';
@@ -108,10 +108,12 @@ export default function PortalEntry(){
  const isAdminPortal=buildPortal==='admin'||host==='router-guard-admin.pages.dev'||host.endsWith('.router-guard-admin.pages.dev');
  const [path,setPath]=useState(()=>typeof window!=='undefined'?window.location.pathname.replace(/\/$/,'')||'/':'/');
  const [sessionLockReady,setSessionLockReady]=useState(false);
- useEffect(()=>{let active=true;void lockPreviousSession().finally(()=>{if(active)setSessionLockReady(true);});return()=>{active=false;};},[]);
+ const [sessionLockFailed,setSessionLockFailed]=useState(false);
+ useEffect(()=>{let active=true;void lockPreviousSession().then(ok=>{if(active){setSessionLockFailed(!ok);setSessionLockReady(true);}});return()=>{active=false;};},[]);
  useEffect(()=>{const onPopState=()=>setPath(window.location.pathname.replace(/\/$/,'')||'/');window.addEventListener('popstate',onPopState);return ()=>window.removeEventListener('popstate',onPopState);},[]);
  function navigate(nextPath:string){const normalized=nextPath==='/'?'/':nextPath.toLowerCase().replace(/\/$/,'');window.history.pushState({},'',normalized);setPath(normalized);window.scrollTo({top:0,behavior:'smooth'});}
  if(!sessionLockReady)return <main className="auth-shell"><section className="auth-form-panel"><p>Securing your RouterGuard session…</p></section></main>;
+ if(sessionLockFailed)return <main className="auth-shell"><section className="auth-form-panel"><h2>Session lock could not be confirmed</h2><p>For your security, RouterGuard will not open until the account service confirms the previous session is closed.</p><button className="auth-home-link" onClick={()=>window.location.reload()}>Try again</button></section></main>;
  if(isAdminPortal)return <AdminPortal/>;
  if(path==='/app')return <AuthenticatedWorkspace navigate={navigate}/>;
  if(path==='/demo')return <App/>;
