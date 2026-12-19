@@ -233,7 +233,9 @@ test('admin Gmail campaigns are MFA-gated, previewable, branded, and limited to 
   assert.ok(worker.includes('emailVerified=1 AND COALESCE(role,\'user\') <> \'admin\''));
   assert.ok(worker.includes('composeCampaign(body.message'));
   assert.ok(admin.includes('Actual RouterGuard email preview'));
-  assert.ok(admin.includes('Send to selected Gmail accounts'));
+  assert.ok(admin.includes('Send campaign'));
+  assert.ok(admin.includes('All verified users'));
+  assert.ok(admin.includes('Selected users'));
   assert.ok(admin.includes('window.confirm('));
   assert.ok(campaign.includes('YOUR ACTIVATION KEY'));
   assert.ok(campaign.includes('https?:'));
@@ -253,4 +255,47 @@ test('campaign HTML escapes content and only turns safe HTTP(S) URLs into links'
   assert.ok(campaign.includes('.replace(/[\\r\\n]/g, " ").slice(0, 150)'), 'email subjects must be single-line and length-limited');
   assert.ok(campaign.includes('body.length > 12000'), 'campaign body size must be bounded');
   assert.ok(campaign.includes('key.length > 180'), 'activation key size must be bounded');
+});
+
+
+test('admin campaigns support all verified users, selected users, idempotent sends and per-recipient reports', () => {
+  const admin = read('../src/AdminPanel.tsx');
+  assert.ok(admin.includes("recipientMode==='all'"));
+  assert.ok(admin.includes('All verified users'));
+  assert.ok(admin.includes('Selected users'));
+  assert.ok(admin.includes('crypto.randomUUID()'));
+  assert.ok(admin.includes('Per-recipient delivery report'));
+  assert.ok(worker.includes('campaign_sends'));
+  assert.ok(worker.includes('This campaign request was already processed'));
+  assert.ok(worker.includes('status: "failed"'));
+  assert.ok(worker.includes('allVerifiedUsers'));
+});
+
+test('activation keys can be reopened and revoke or reopen events notify affected users', () => {
+  assert.ok(worker.includes('/reopen'));
+  assert.ok(worker.includes('Your activation key was revoked'));
+  assert.ok(worker.includes('Your activation key has been reopened'));
+  assert.ok(worker.includes('A short revocation reason is required.'));
+});
+
+test('daily scheduled plan reminders cover ten days, each of the final three days, and expiry', () => {
+  assert.ok(worker.includes('async scheduled('));
+  assert.ok(worker.includes('last3_'));
+  assert.ok(worker.includes('"10_day"'));
+  assert.ok(worker.includes('"expired"'));
+  assert.ok(worker.includes('activation_expiry_notifications'));
+});
+
+
+test('admin panel refresh controls reload both keys and user accounts and prevent overlapping refreshes', () => {
+  const admin = read('../src/AdminPanel.tsx');
+  assert.ok(admin.includes('async function refreshAll()'));
+  assert.ok(admin.includes('Promise.all([load(),loadUsers()])'));
+  assert.ok(admin.includes('onClick={()=>void refreshAll()}'));
+  assert.ok(admin.includes('disabled={busy||usersRefreshing}'));
+  assert.ok(admin.includes("request('/api/admin/activation-keys')"));
+  assert.ok(admin.includes("request('/api/admin/users')"));
+});
+test('revoked key reopen route uses a valid URL path regular expression', () => {
+  assert.ok(worker.includes('reopen$/i)'));
 });
