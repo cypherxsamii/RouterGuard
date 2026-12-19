@@ -32,7 +32,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [name,setName]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [showPassword,setShowPassword]=useState(false);const [showConfirm,setShowConfirm]=useState(false);
  const [code,setCode]=useState('');const [secret,setSecret]=useState('');const [backupMode,setBackupMode]=useState(false);
  const [backupCodes,setBackupCodes]=useState<string[]>([]);
- const [notice,setNotice]=useState('');const [error,setError]=useState('');const [resetToken,setResetToken]=useState('');
+ const [notice,setNotice]=useState('');const [error,setError]=useState('');const [resetToken,setResetToken]=useState('');const [resetRequestSent,setResetRequestSent]=useState(false);
  const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);const [profileName,setProfileName]=useState('');const [profileImage,setProfileImage]=useState('');const [currentPassword,setCurrentPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmNewPassword,setConfirmNewPassword]=useState('');
 
  async function refreshSession(){
@@ -59,7 +59,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
 
  async function requestPasswordReset(event:FormEvent<HTMLFormElement>){
   event.preventDefault();setBusy(true);setError('');setNotice('');
-  try{await authRequest('request-password-reset',{email:email.trim().toLowerCase(),redirectTo:window.location.origin+'/reset-password'});setNotice('If an account exists for that email, a password-reset link has been sent. Check your inbox and Junk or Spam folder.');setPhase('reset-complete');}
+  try{await authRequest('request-password-reset',{email:email.trim().toLowerCase(),redirectTo:window.location.origin+'/reset-password'});setNotice('If an account exists for that email, a password-reset link has been sent. Check your inbox and Junk or Spam folder.');setResetRequestSent(true);setPhase('reset-complete');}
   catch(e){setError(readableError(e,'We could not process the password-reset request. Please try again shortly.'));}
   finally{setBusy(false);}
  }
@@ -67,7 +67,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
   event.preventDefault();setBusy(true);setError('');
   const valid=newPassword.length>=12&&newPassword.length<=128&&/[A-Z]/.test(newPassword)&&/[a-z]/.test(newPassword)&&/[0-9]/.test(newPassword)&&/[^A-Za-z0-9]/.test(newPassword);
   if(!valid||newPassword!==confirmNewPassword||!resetToken){setError(!resetToken?'This reset link is invalid or expired. Request a new one.':newPassword!==confirmNewPassword?'Passwords do not match.':'Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}
-  try{await authRequest('reset-password',{newPassword,token:resetToken});setNewPassword('');setConfirmNewPassword('');setResetToken('');setPhase('reset-complete');setNotice('Your password has been reset. All existing sessions have been revoked. You can now sign in with your new password.');}
+  try{await authRequest('reset-password',{newPassword,token:resetToken});setNewPassword('');setConfirmNewPassword('');setResetToken('');setResetRequestSent(false);setPhase('reset-complete');setNotice('Your password has been reset. All existing sessions have been revoked. You can now sign in with your new password.');}
   catch(e){setError(readableError(e,'The reset link may have expired or already been used. Request a new password-reset link.'));}
   finally{setBusy(false);}
  }
@@ -160,7 +160,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
    <label>Confirm new password<input type="password" value={confirmNewPassword} onChange={e=>setConfirmNewPassword(e.target.value)} autoComplete="new-password" required/></label>
    <button className="account-security-primary" disabled={busy||!resetToken||newPassword.length<12||newPassword!==confirmNewPassword}>{busy?'Updating password…':'Reset password'}</button>
   </form>:null}
-  {phase==='reset-complete'?<div className="account-security-content"><p className="account-security-muted">{notice}</p><button type="button" className="account-security-primary" onClick={()=>onNavigate?onNavigate('/signin'):setPhase('signed-out')}>Go to login</button></div>:null}
+  {phase==='reset-complete'?<div className="account-security-content"><p className="account-security-muted">{notice}</p>{!resetRequestSent&&!resetToken?<button type="button" className="account-security-secondary" onClick={()=>{setPhase('forgot-password');setError('');setNotice('Enter your account email to request a new reset link.');}}>Request another reset link</button>:null}<button type="button" className="account-security-primary" onClick={()=>onNavigate?onNavigate('/signin'):setPhase('signed-out')}>Go to login</button></div>:null}
 
   {phase==='otp'?<form className="account-security-form" onSubmit={verifySignupOtp}>
    <div className="account-security-note"><ShieldCheck size={16}/><span>Enter the 6-digit code sent to <b>{email}</b>. It expires in 5 minutes and allows 3 attempts. Check your inbox; if it is missing, check your Junk or Spam folder.</span></div>
