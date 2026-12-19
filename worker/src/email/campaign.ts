@@ -41,12 +41,12 @@ function contactActions(body: string, subject: string): string {
   return actions.length ? '<table role="presentation" cellspacing="0" cellpadding="0" style="margin:22px 0 4px"><tr><td>' + actions.join("") + '</td></tr></table>' : "";
 }
 
-function renderBody(body: string): string {
+function formatInline(value: string): string {\n  return value.split(/(\\*\\*.+?\\*\\*)/g).map((part) =>\n    part.startsWith("**") && part.endsWith("**")\n      ? "<strong>" + linkify(part.slice(2, -2)) + "</strong>"\n      : linkify(part)\n  ).join("");\n}\n\nfunction renderBody(body: string): string {
   const blocks: string[] = [];
   let paragraph: string[] = [], list: string[] = [];
   const flushParagraph = () => {
     if (!paragraph.length) return;
-    const content = paragraph.map((line) => linkify(line.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"))).join("<br>");
+    const content = paragraph.map(formatInline).join("<br>");
     blocks.push('<p style="margin:0 0 16px;color:#c3d1e2;font-size:15px;line-height:1.8">' + content + "</p>");
     paragraph = [];
   };
