@@ -1,5 +1,6 @@
 import { connect } from "cloudflare:sockets";
 import { createEmailOtp, createPasswordResetEmail, createVerificationEmail } from "./templates";
+import type { CampaignDraft } from "./campaign";
 
 export interface GmailEnv {
   GOOGLE_APP_PASSWORD: string;
@@ -129,6 +130,11 @@ async function buildMime(
     ""
   ].join("\r\n");
   return message;
+}
+
+export async function sendCampaignGmail(env: GmailEnv, to: string, draft: CampaignDraft): Promise<void> {
+  const raw = await buildMime(env, to, draft.subject, draft.html, draft.text);
+  await sendSmtp(env, to, raw);
 }
 
 export async function sendSecurityAlert(
