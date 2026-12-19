@@ -111,7 +111,7 @@ export default function PortalEntry(){
  const isAdminPortal=buildPortal==='admin'||host==='router-guard-admin.pages.dev'||host.endsWith('.router-guard-admin.pages.dev');
  const [path,setPath]=useState(()=>typeof window!=='undefined'?normalizePortalPath(window.location.pathname):'/');
  useEffect(()=>{if(window.location.pathname.replace(/\/+$/,'')==='/login'){window.history.replaceState({},'','/signin');setPath('/signin');}const onPopState=()=>setPath(normalizePortalPath(window.location.pathname));window.addEventListener('popstate',onPopState);return ()=>window.removeEventListener('popstate',onPopState);},[]);
- function navigate(nextPath:string){const normalized=normalizePortalPath(nextPath.toLowerCase());window.history.pushState({},'',normalized);setPath(normalized);window.scrollTo({top:0,behavior:'smooth'});}
+ function navigate(nextPath:string){const normalized=normalizePortalPath(nextPath.toLowerCase());if(normalized==='/signin'||normalized==='/signup'||normalized==='/reset-password'||normalized==='/app'){window.location.assign(normalized);return;}window.history.pushState({},'',normalized);setPath(normalized);window.scrollTo({top:0,behavior:'smooth'});}
  if(isAdminPortal)return <AdminPortal/>;
  if(path==='/app')return <AuthenticatedWorkspace navigate={navigate}/>;
  if(path==='/demo')return <App/>;
