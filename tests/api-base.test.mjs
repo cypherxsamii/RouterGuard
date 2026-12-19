@@ -33,14 +33,15 @@ test('production host matching is case-insensitive and exact', () => {
   assert.equal(resolveApiBase('router-guard.pages.dev.attacker.example', '', 'https://attacker.example'), '');
 });
 
-test('user portal uses explicit sign-in, signup, demo and workspace paths', () => {
+test('user portal exposes welcome, sign-in, signup, demo and workspace paths', () => {
   const source = readFileSync(new URL('../src/PortalEntry.tsx', import.meta.url), 'utf8');
-  assert.match(source, /window\\.history\\.pushState\\(\\{\\},'',normalized\\)/);
-  assert.match(source, /path==='\\/signin'/);
-  assert.match(source, /path==='\\/signup'/);
-  assert.match(source, /path==='\\/demo'/);
-  assert.match(source, /Page not found/);
-  assert.match(source, /sessionLockFailed/);
+  assert.ok(source.includes("window.history.pushState({},'',normalized)"));
+  assert.ok(source.includes("path==='/signin'"));
+  assert.ok(source.includes("path==='/signup'"));
+  assert.ok(source.includes("path==='/demo'"));
+  assert.ok(source.includes("onAuthenticated={()=>navigate('/')}"));
+  assert.ok(source.includes('Page not found'));
+  assert.ok(source.includes('sessionLockFailed'));
 });
 test('admin portal starts locked and requires explicit fresh sign-in', () => {
   const source = readFileSync(new URL('../src/AdminPortal.tsx', import.meta.url), 'utf8');
