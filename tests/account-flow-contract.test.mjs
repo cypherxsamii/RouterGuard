@@ -94,6 +94,17 @@ test('account security notifications run in the Worker background without delayi
   assert.ok(worker.includes('scheduleSecurityNotification(ctx, env, [user.email, ...adminSecurityRecipients(env)]'));
 });
 
+test('security alert emails preserve the event summary and include admin-action IP metadata', () => {
+  const gmail = read('../worker/src/email/gmail.ts');
+  assert.ok(gmail.includes('const summary = input.detail.split('), 'the account action or admin reason must remain visible in the email');
+  assert.ok(gmail.includes('summaryBlock +'), 'event summary must be rendered alongside structured metadata');
+  assert.ok(gmail.includes('extract("(?:Admin action )?Public IP"'), 'admin account actions must expose their public IP in the structured email fields');
+  assert.ok(gmail.includes('Approximate location|Device/browser|Time'), 'location parsing must stop before the next metadata field');
+  assert.ok(worker.includes('Admin action public IP: '), 'admin account access alerts must carry the acting admin public IP');
+  assert.ok(worker.includes('Approximate location: '), 'account security events must include approximate location when Cloudflare supplies it');
+  assert.ok(worker.includes('Public IP: '), 'account security events must include the connecting public IP');
+});
+
 test('email OTP and account action templates include branded HTML and text fallbacks', () => {
   assert.ok(emailTemplates.includes('export function createEmailOtp('));
   assert.ok(emailTemplates.includes('export function createVerificationEmail('));
