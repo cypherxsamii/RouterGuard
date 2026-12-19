@@ -1,8 +1,9 @@
-import { connect } from "cloudflare:sockets";
 import { createEmailOtp, createPasswordResetEmail, createVerificationEmail } from "./templates";
 
 export interface GmailEnv {
-  GOOGLE_APP_PASSWORD: string;
+  GOOGLE_CLIENT_ID: string;
+  GOOGLE_CLIENT_SECRET: string;
+  GOOGLE_REFRESH_TOKEN: string;
   ROUTERGUARD_FROM_EMAIL: string;
   ROUTERGUARD_LOGO_URL: string;
 }
@@ -20,70 +21,34 @@ function wrapBase64(value: string): string {
   return value.match(/.{1,76}/g)?.join("\r\n") ?? "";
 }
 
-class SmtpSession {
-  private buffer = "";
-  private readonly reader: ReadableStreamDefaultReader<Uint8Array>;
-  private readonly writer: WritableStreamDefaultWriter<Uint8Array>;
-  private readonly decoder = new TextDecoder();
-  private readonly encoder = new TextEncoder();
-
-  constructor(socket: ReturnType<typeof connect>) {
-    this.reader = socket.readable.getReader();
-    this.writer = socket.writable.getWriter();
+async function sendGmailApi(env: GmailEnv, raw: string): Promise<void> {
+  const clientId = env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret = env.GOOGLE_CLIENT_SECRET?.trim();
+  const refreshToken = env.GOOGLE_REFRESH_TOKEN?.trim();
+  if (!clientId || !clientSecret || !refreshToken) {
+    throw new Error("RouterGuard Gmail OAuth is not configured. Add the three Gmail OAuth Worker secrets.");
   }
 
-  async readResponse(): Promise<string> {
-    let response = "";
-    while (true) {
-      while (!this.buffer.includes("\r\n")) {
-        const part = await this.reader.read();
-        if (part.done) throw new Error("Gmail SMTP connection closed unexpectedly.");
-        this.buffer += this.decoder.decode(part.value, { stream: true });
-      }
-      const at = this.buffer.indexOf("\r\n");
-      const line = this.buffer.slice(0, at);
-      this.buffer = this.buffer.slice(at + 2);
-      response += line + "\n";
-      if (/^\d{3} /.test(line)) return response;
-    }
+  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: "refresh_token" })
+  });
+  const tokenPayload = await tokenResponse.json().catch(() => ({})) as { access_token?: unknown; error?: unknown };
+  if (!tokenResponse.ok || typeof tokenPayload.access_token !== "string") {
+    const code = typeof tokenPayload.error === "string" ? tokenPayload.error : "unknown";
+    throw new Error("Gmail OAuth token exchange failed (HTTP " + tokenResponse.status + ", code " + code + ").");
   }
 
-  async command(command: string, expected: number[]): Promise<string> {
-    await this.writer.write(this.encoder.encode(command + "\r\n"));
-    const response = await this.readResponse();
-    const code = Number(response.slice(0, 3));
-    if (!expected.includes(code)) throw new Error("Gmail SMTP rejected a command (code " + code + ").");
-    return response;
-  }
-
-  async close(): Promise<void> {
-    try { await this.reader.cancel(); } catch { /* best effort */ }
-    try { await this.writer.close(); } catch { /* best effort */ }
-  }
-}
-
-async function sendSmtp(env: GmailEnv, to: string, raw: string): Promise<void> {
-  if (!env.GOOGLE_APP_PASSWORD?.trim()) {
-    throw new Error("RouterGuard Gmail SMTP is not configured. Add GOOGLE_APP_PASSWORD to Worker Secrets.");
-  }
-  const socket = connect({ hostname: "smtp.gmail.com", port: 465 }, { secureTransport: "on", allowHalfOpen: false });
-  const smtp = new SmtpSession(socket);
-  try {
-    const greeting = await smtp.readResponse();
-    if (!greeting.startsWith("220")) throw new Error("Gmail SMTP greeting failed.");
-    await smtp.command("EHLO routerguard.noreplylumichatai.workers.dev", [250]);
-    await smtp.command("AUTH LOGIN", [334]);
-    await smtp.command(btoa(env.ROUTERGUARD_FROM_EMAIL), [334]);
-    await smtp.command(btoa(env.GOOGLE_APP_PASSWORD.replace(/\s/g, "")), [235]);
-    await smtp.command("MAIL FROM:<" + safeHeader(env.ROUTERGUARD_FROM_EMAIL) + ">", [250]);
-    await smtp.command("RCPT TO:<" + safeHeader(to) + ">", [250, 251]);
-    await smtp.command("DATA", [354]);
-    const message = raw.replace(/\r?\n/g, "\r\n").replace(/^\./gm, "..");
-    await smtp.command(message + "\r\n.", [250]);
-    await smtp.command("QUIT", [221]);
-  } finally {
-    await smtp.close();
-    try { socket.close(); } catch { /* best effort */ }
+  const sendResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: { authorization: "Bearer " + tokenPayload.access_token, "content-type": "application/json" },
+    body: JSON.stringify({ raw: base64Url(raw) })
+  });
+  if (!sendResponse.ok) {
+    const payload = await sendResponse.json().catch(() => ({})) as { error?: { status?: unknown; code?: unknown } };
+    const code = payload.error?.status ?? payload.error?.code ?? "unknown";
+    throw new Error("Gmail API rejected the message (HTTP " + sendResponse.status + ", code " + String(code) + ").");
   }
 }
 
@@ -186,7 +151,7 @@ export async function sendSecurityAlert(
     '<p style="font-size:10px;color:#5f7895">© RouterGuard · Secure your network. Protect your privacy.</p></td></tr></table></body></html>';
   const text = "RouterGuard — " + input.heading + "\n\n" + input.detail + "\n\nEvent time: " + input.eventTime + " UTC\n\nIf this was not you, secure your account immediately. This alert never contains credentials or recovery codes.";
   const raw = await buildMime(env, input.to, input.subject, html, text);
-  await sendSmtp(env, input.to, raw);
+  await sendGmailApi(env, raw);
 }
 
 export async function sendBrandedGmail(
@@ -197,7 +162,7 @@ export async function sendBrandedGmail(
     ? createVerificationEmail(input)
     : createPasswordResetEmail(input);
   const raw = await buildMime(env, input.to, email.subject, email.html, email.text);
-  await sendSmtp(env, input.to, raw);
+  await sendGmailApi(env, raw);
 }
 
 export async function sendBrandedOtpGmail(
@@ -206,5 +171,5 @@ export async function sendBrandedOtpGmail(
 ): Promise<void> {
   const email = createEmailOtp(input);
   const raw = await buildMime(env, input.to, email.subject, email.html, email.text);
-  await sendSmtp(env, input.to, raw);
+  await sendGmailApi(env, raw);
 }

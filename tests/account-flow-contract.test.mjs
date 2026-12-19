@@ -51,10 +51,22 @@ test('signup configuration is enabled without enabling public admin registration
   assert.ok(worker.includes('Verified administrator access required'));
 });
 
+test('Gmail sender uses OAuth API and readiness checks all OAuth secrets', () => {
+  const gmail = read('../worker/src/email/gmail.ts');
+  assert.ok(gmail.includes('https://oauth2.googleapis.com/token'));
+  assert.ok(gmail.includes('https://gmail.googleapis.com/gmail/v1/users/me/messages/send'));
+  assert.ok(gmail.includes('GOOGLE_CLIENT_ID'));
+  assert.ok(gmail.includes('GOOGLE_CLIENT_SECRET'));
+  assert.ok(gmail.includes('GOOGLE_REFRESH_TOKEN'));
+  assert.ok(!gmail.includes('GOOGLE_APP_PASSWORD'));
+  assert.ok(!gmail.includes('smtp.gmail.com'));
+});
+
 test('readiness reports email configuration presence without claiming inbox delivery', () => {
   assert.ok(worker.includes('emailDeliveryConfigured: emailReady'));
-  assert.ok(worker.includes('GOOGLE_APP_PASSWORD?.trim()'));
-  assert.ok(worker.includes('GOOGLE_APP_PASSWORD?.trim()'));
+  assert.ok(worker.includes('GOOGLE_CLIENT_ID?.trim()'));
+  assert.ok(worker.includes('GOOGLE_CLIENT_SECRET?.trim()'));
+  assert.ok(worker.includes('GOOGLE_REFRESH_TOKEN?.trim()'));
   assert.ok(worker.includes('ROUTERGUARD_FROM_EMAIL?.trim()'));
 });
 
