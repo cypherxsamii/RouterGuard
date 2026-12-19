@@ -650,7 +650,7 @@ export default {
         const notified = mailResults.filter((result) => result.status === "fulfilled").length;
         return json({ status: "revoked", notified, notificationFailed: mailResults.length - notified }, 200, origin ?? undefined);
       }
-      const reopenMatch = url.pathname.match(/^\\/api\\/admin\\/activation-keys\\/([a-f0-9-]+)\\/reopen$/i);
+      const reopenMatch = url.pathname.match(/^\/api\/admin\/activation-keys\/([a-f0-9-]+)\/reopen$/i);
       if (reopenMatch && request.method === "POST") {
         const keyId = reopenMatch[1];
         const key = await env.DB.prepare("SELECT expires_at AS expiresAt, activation_count AS activationCount, max_activations AS maxActivations FROM activation_keys WHERE id=? AND status='revoked'").bind(keyId).first<{expiresAt:string;activationCount:number;maxActivations:number}>();
