@@ -49,10 +49,22 @@ async function getAccessToken(env: GmailEnv): Promise<string> {
       grant_type: "refresh_token"
     })
   });
-  const data = await response.json() as { access_token?: string; error?: string };
+  const data = await response.json() as {
+    access_token?: string;
+    error?: string;
+    error_description?: string;
+    error_subtype?: string;
+  };
   if (!response.ok || !data.access_token) {
-    console.error("RouterGuard Gmail OAuth token refresh failed.", { httpStatus: response.status, providerCode: data.error || "missing_access_token" });
-    throw new Error("Gmail OAuth token refresh failed.");
+    // Log Google's diagnostic fields only. Never log request bodies or OAuth credentials.
+    const diagnostic = {
+      httpStatus: response.status,
+      providerCode: (data.error || "missing_access_token").slice(0, 64),
+      providerSubtype: data.error_subtype?.slice(0, 64) || undefined,
+      providerDescription: data.error_description?.replace(/[\\r\\n\\t]/g, " ").slice(0, 180) || undefined
+    };
+    console.error("RouterGuard Gmail OAuth token refresh failed.", diagnostic);
+    throw new Error(`Gmail OAuth token refresh failed (HTTP ${response.status}; code ${diagnostic.providerCode}).`);
   }
   return data.access_token;
 }
