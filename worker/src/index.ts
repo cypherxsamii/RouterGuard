@@ -641,13 +641,14 @@ export default {
         const changed = await env.DB.prepare("UPDATE activation_keys SET status='revoked', revoked_at=?, revoke_reason=? WHERE id=? AND status IN ('active','deactivated')")
           .bind(now,reason,keyId).run();
         if (!changed.meta.changes) return json({ error: "Key not found or already revoked." }, 404, origin ?? undefined);
-        const affected = await env.DB.prepare("SELECT DISTINCT u.email FROM activation_key_activations a JOIN user u ON u.id=a.account_id WHERE a.key_id=?").bind(keyId).all<{email:string}>();
-        await Promise.allSettled((affected.results ?? []).map((row) => sendSecurityAlert(env, {
+        const affected = await env.DB.prepare("SELECT DISTINCT u.email FROM activation_key_activations a JOIN user u ON u.id=a.account_id WHERE a.key_id=? AND a.deactivated_at IS NULL").bind(keyId).all<{email:string}>();
+        const mailResults = await Promise.allSettled((affected.results ?? []).map((row) => sendSecurityAlert(env, {
           to: row.email, subject: "RouterGuard plan key revoked", heading: "Your activation key was revoked",
           detail: "An administrator revoked the activation key associated with your RouterGuard plan. Reason: " + reason,
           eventTime: now
         })));
-        return json({ status: "revoked", notified: affected.results?.length ?? 0 }, 200, origin ?? undefined);
+        const notified = mailResults.filter((result) => result.status === "fulfilled").length;
+        return json({ status: "revoked", notified, notificationFailed: mailResults.length - notified }, 200, origin ?? undefined);
       }
       const reopenMatch = url.pathname.match(/^\\/api\\/admin\\/activation-keys\\/([a-f0-9-]+)\\/reopen$/i);
       if (reopenMatch && request.method === "POST") {
@@ -657,12 +658,13 @@ export default {
         if (key.expiresAt <= now) return json({ error: "Expired keys cannot be reopened. Create a new key instead." }, 400, origin ?? undefined);
         await env.DB.prepare("UPDATE activation_keys SET status='active', revoked_at=NULL, revoke_reason=NULL WHERE id=? AND status='revoked'").bind(keyId).run();
         const affected = await env.DB.prepare("SELECT DISTINCT u.email FROM activation_key_activations a JOIN user u ON u.id=a.account_id WHERE a.key_id=?").bind(keyId).all<{email:string}>();
-        await Promise.allSettled((affected.results ?? []).map((row) => sendSecurityAlert(env, {
+        const mailResults = await Promise.allSettled((affected.results ?? []).map((row) => sendSecurityAlert(env, {
           to: row.email, subject: "RouterGuard plan key restored", heading: "Your activation key has been reopened",
           detail: "An administrator reopened the activation key associated with your RouterGuard plan. Your original expiry date and activation limit remain unchanged.",
           eventTime: now
         })));
-        return json({ status: "active", notified: affected.results?.length ?? 0 }, 200, origin ?? undefined);
+        const notified = mailResults.filter((result) => result.status === "fulfilled").length;
+        return json({ status: "active", notified, notificationFailed: mailResults.length - notified }, 200, origin ?? undefined);
       }
 
       if (url.pathname === "/api/activation-keys/redeem" && request.method === "POST") {
