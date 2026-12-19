@@ -34,6 +34,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
  const [backupCodes,setBackupCodes]=useState<string[]>([]);
  const [notice,setNotice]=useState('');const [error,setError]=useState('');const [resetToken,setResetToken]=useState('');const [resetRequestSent,setResetRequestSent]=useState(false);
  const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);const [profileName,setProfileName]=useState('');const [profileImage,setProfileImage]=useState('');const [currentPassword,setCurrentPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmNewPassword,setConfirmNewPassword]=useState('');
+ const [newEmail,setNewEmail]=useState('');const [currentEmailOtp,setCurrentEmailOtp]=useState('');const [newEmailOtp,setNewEmailOtp]=useState('');const [emailChangeStage,setEmailChangeStage]=useState('idle');
 
  async function refreshSession(){
   const result=await authRequest('get-session');
@@ -116,6 +117,26 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
   finally{setBusy(false);}
  }
 
+ async function beginEmailChange(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setBusy(true);setError('');setNotice('');
+  const candidate=newEmail.trim().toLowerCase();
+  if(!user?.email||!candidate||candidate===user.email.toLowerCase()){setError('Enter a different, valid email address.');setBusy(false);return;}
+  try{await authRequest('email-otp/send-verification-otp',{email:user.email,type:'email-verification'});setNewEmail(candidate);setCurrentEmailOtp('');setNewEmailOtp('');setEmailChangeStage('verify-current');setNotice('A verification code was sent to your current email address.');}
+  catch(e){setError(readableError(e,'We could not start the email-change request. Please try again.'));}
+  finally{setBusy(false);}
+ }
+ async function verifyCurrentEmailForChange(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setBusy(true);setError('');
+  try{await authRequest('email-otp/request-email-change',{newEmail:newEmail.trim().toLowerCase(),otp:currentEmailOtp.trim()});setCurrentEmailOtp('');setEmailChangeStage('verify-new');setNotice('Your current email is verified. A code has been sent to the new address.');}
+  catch(e){setError(readableError(e,'The current-email code was not accepted, or the new address is unavailable.'));}
+  finally{setBusy(false);}
+ }
+ async function confirmNewEmail(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setBusy(true);setError('');
+  try{await authRequest('email-otp/change-email',{newEmail:newEmail.trim().toLowerCase(),otp:newEmailOtp.trim()});const confirmed=newEmail.trim().toLowerCase();setEmailChangeStage('idle');setNewEmail('');setCurrentEmailOtp('');setNewEmailOtp('');await refreshSession();setUser(current=>current?{...current,email:confirmed}:current);setNotice('Email address changed and verified successfully. Security alerts were scheduled for both email addresses.');}
+  catch(e){setError(readableError(e,'The new-email code was not accepted. Request a new code and try again.'));}
+  finally{setBusy(false);}
+ }
  async function saveProfile(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{const result=unwrap(await authRequest('update-user',{name:profileName.trim(),image:profileImage||null}));const next=(result.user&&typeof result.user==='object'?result.user:result) as SessionUser;setUser(current=>({...current,...next,name:profileName.trim(),image:profileImage||null}));setNotice('Profile updated successfully.');}catch(e){setError(readableError(e,'We could not update your profile. Please try again.'));}finally{setBusy(false);}}
  function chooseProfileImage(file?:File){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Choose a JPG, PNG or WebP image.');return;}if(file.size>300*1024){setError('Profile images must be 300 KB or smaller.');return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==='string')setProfileImage(reader.result);};reader.onerror=()=>setError('We could not read that image.');reader.readAsDataURL(file);}
  async function changeAccountPassword(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(newPassword.length<12||newPassword.length>128||!/[A-Z]/.test(newPassword)||!/[a-z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[^A-Za-z0-9]/.test(newPassword)){setError('Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}if(newPassword!==confirmNewPassword){setError('New passwords do not match.');setBusy(false);return;}try{await authRequest('change-password',{currentPassword,newPassword,revokeOtherSessions:true});setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setNotice('Password changed. A security notification will be sent to your account email.');}catch(e){setError(readableError(e,'We could not change your password. Check your current password and try again.'));}finally{setBusy(false);}}
