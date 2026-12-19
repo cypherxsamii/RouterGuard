@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS campaign_sends (
 );
 CREATE TABLE IF NOT EXISTS activation_expiry_notifications (
   activation_id TEXT NOT NULL,
-  reminder_type TEXT NOT NULL CHECK (reminder_type IN ('10_day','3_day','expired')),
+  reminder_type TEXT NOT NULL,
   sent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (activation_id, reminder_type)
 );
