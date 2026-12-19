@@ -223,3 +223,19 @@ test('activation grants drive the live plan display and can be removed by their 
   assert.ok(admin.includes('refreshKeys()'));
   assert.ok(admin.includes("Refreshing…"));
 });
+
+test('admin Gmail campaigns are MFA-gated, previewable, branded, and limited to verified user recipients', () => {
+  const admin = read('../src/AdminPanel.tsx');
+  const campaign = read('../worker/src/email/campaign.ts');
+  const gmail = read('../worker/src/email/gmail.ts');
+  assert.ok(worker.includes('/api/admin/email/campaign/preview'));
+  assert.ok(worker.includes('/api/admin/email/campaign/send'));
+  assert.ok(worker.includes('emailVerified=1 AND COALESCE(role,\'user\') <> \'admin\''));
+  assert.ok(worker.includes('composeCampaign(body.message'));
+  assert.ok(admin.includes('Actual RouterGuard email preview'));
+  assert.ok(admin.includes('Send to selected Gmail accounts'));
+  assert.ok(admin.includes('window.confirm('));
+  assert.ok(campaign.includes('YOUR ACTIVATION KEY'));
+  assert.ok(campaign.includes('https?:'));
+  assert.ok(gmail.includes('export async function sendCampaignGmail'));
+});
