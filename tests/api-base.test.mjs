@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PRODUCTION_API, resolveApiBase } from '../src/apiBaseCore.mjs';
 
 const USER_ORIGIN = 'https://router-guard.pages.dev';
@@ -29,4 +30,18 @@ test('dedicated non-production API URLs are allowed on preview hosts', () => {
 test('production host matching is case-insensitive and exact', () => {
   assert.equal(resolveApiBase('ROUTER-GUARD.PAGES.DEV', '', USER_ORIGIN), USER_ORIGIN);
   assert.equal(resolveApiBase('router-guard.pages.dev.attacker.example', '', 'https://attacker.example'), '');
+});
+
+test('user routes never push auth or workspace paths into the address bar', () => {
+  const source = readFileSync(new URL('../src/PortalEntry.tsx', import.meta.url), 'utf8');
+  assert.match(source, /window\.history\.replaceState\(\{\},'', '\/'\)/);
+  assert.match(source, /function navigate\(nextPath:string\)/);
+  assert.doesNotMatch(source, /window\.history\.pushState\(\{\},'',normalized\)/);
+  assert.match(source, /lockPreviousSession\(\)/);
+});
+
+test('admin portal starts locked and requires explicit fresh sign-in', () => {
+  const source = readFileSync(new URL('../src/AdminPortal.tsx', import.meta.url), 'utf8');
+  assert.match(source, /useState<Phase>\('login'\)/);
+  assert.doesNotMatch(source, /useEffect\(\(\)=>\{void checkAdmin\(\);\},\[\]\)/);
 });
