@@ -15,7 +15,7 @@ async function authRequest(path:string,body?:Record<string,unknown>):Promise<Api
   headers:body?{'content-type':'application/json'}:undefined,
   body:body?JSON.stringify(body):undefined
  });
- const data=await response.json().catch(()=>({message:'Unexpected response from account service.'})) as ApiResult;
+ const data=await response.json().catch(()=>({message:`The account service returned an unreadable response (HTTP ${response.status}). Please retry.`,error:`HTTP ${response.status}`})) as ApiResult;
  if(!response.ok) throw new Error(String(data.message||data.error||`Request failed (${response.status})`));
  return data;
 }

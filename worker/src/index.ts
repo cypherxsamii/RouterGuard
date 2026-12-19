@@ -232,28 +232,31 @@ export default {
 
     const auth = createAuth(env);
     if (url.pathname === "/api/account/set-password" && request.method === "POST") {
-      const session = await auth.api.getSession({ headers: request.headers });
-      if (!session || !session.user.emailVerified) return json({ error: "Verified account session required" }, 401, origin ?? undefined);
-      let body: { newPassword?: unknown };
-      try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
-      const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
-      if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
-      // This endpoint is only for the first credential password after email-OTP signup.
-      // Existing password accounts must use Better Auth's change-password flow.
-      const credential = await env.DB.prepare("SELECT id FROM account WHERE userId=? AND providerId='credential' LIMIT 1").bind(session.user.id).first<{id:string}>();
-      if (credential) return json({ error: "A password already exists for this account. Use the change-password option instead." }, 409, origin ?? undefined);
-      const password = typeof body.newPassword === "string" ? body.newPassword : "";
-      if (password.length < 12 || password.length > 128 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) return json({ error: "Password must be 12–128 characters and include uppercase, lowercase, a number, and a special character." }, 400, origin ?? undefined);
-      await auth.api.setPassword({ body: { newPassword: password }, headers: request.headers });
       try {
-        const cf = (request as Request & { cf?: { city?: string; region?: string; country?: string } }).cf;
-        const ip = request.headers.get("cf-connecting-ip") || "Unavailable";
-        const location = [cf?.city, cf?.region, cf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
-        await notifySecurity(env, [session.user.email, ...adminSecurityRecipients(env)], "RouterGuard password created", "Account password created", "A first sign-in password was created for RouterGuard account " + session.user.email + ". Approximate location: " + location + ". Public IP: " + ip + ". Device/browser: " + (request.headers.get("user-agent") || "Unavailable") + ". Time: " + new Date().toISOString() + ". Location may be inaccurate.");
+        const session = await auth.api.getSession({ headers: request.headers });
+        if (!session || !session.user.emailVerified) return json({ error: "Verified account session required" }, 401, origin ?? undefined);
+        let body: { newPassword?: unknown };
+        try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+        const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
+        if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
+        const credential = await env.DB.prepare("SELECT id FROM account WHERE userId=? AND providerId='credential' LIMIT 1").bind(session.user.id).first<{id:string}>();
+        if (credential) return json({ error: "A password already exists for this account. Use the change-password option instead." }, 409, origin ?? undefined);
+        const password = typeof body.newPassword === "string" ? body.newPassword : "";
+        if (password.length < 12 || password.length > 128 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) return json({ error: "Password must be 12–128 characters and include uppercase, lowercase, a number, and a special character." }, 400, origin ?? undefined);
+        await auth.api.setPassword({ body: { newPassword: password }, headers: request.headers });
+        try {
+          const cf = (request as Request & { cf?: { city?: string; region?: string; country?: string } }).cf;
+          const ip = request.headers.get("cf-connecting-ip") || "Unavailable";
+          const location = [cf?.city, cf?.region, cf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
+          await notifySecurity(env, [session.user.email, ...adminSecurityRecipients(env)], "RouterGuard password created", "Account password created", "A first sign-in password was created for RouterGuard account " + session.user.email + ". Approximate location: " + location + ". Public IP: " + ip + ". Device/browser: " + (request.headers.get("user-agent") || "Unavailable") + ". Time: " + new Date().toISOString() + ". Location may be inaccurate.");
+        } catch (error) {
+          console.error("Initial password notification delivery failed.", error instanceof Error ? error.message : "unknown error");
+        }
+        return json({ status: "password-set" }, 200, origin ?? undefined);
       } catch (error) {
-        console.error("Initial password notification delivery failed.", error instanceof Error ? error.message : "unknown error");
+        console.error("Initial password setup failed.", error instanceof Error ? error.message : "unknown error");
+        return json({ error: "Password setup could not be completed. Please retry. If the problem continues, sign in again and contact support." }, 500, origin ?? undefined);
       }
-      return json({ status: "password-set" }, 200, origin ?? undefined);
     }
 
     if (url.pathname.startsWith("/api/auth/")) {
@@ -400,7 +403,7 @@ export default {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) return json({ error: "Authentication required" }, 401, origin ?? undefined);
       const account = session.user as typeof session.user & { role?: string; twoFactorEnabled?: boolean };
-      if ((adminKeyRoute || adminAccountRoute || adminEmailTestRoute) && (account.role !== "admin" || !account.twoFactorEnabled)) {
+      if ((adminKeyRoute || adminAccountRoute || adminEmailTestRoute) && (!account.emailVerified || account.role !== "admin" || !account.twoFactorEnabled)) {
         return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
       }
       const now = new Date().toISOString();
@@ -550,7 +553,7 @@ export default {
         role?: string;
         twoFactorEnabled?: boolean;
       };
-      if (user.role !== "admin") return json({ error: "Admin access required" }, 403, origin ?? undefined);
+      if (!user.emailVerified || user.role !== "admin") return json({ error: "Verified administrator access required" }, 403, origin ?? undefined);
       if (!user.twoFactorEnabled) {
         return json({ error: "Admin account must enroll in authenticator-based 2FA first." }, 403, origin ?? undefined);
       }

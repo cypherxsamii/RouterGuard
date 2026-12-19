@@ -31,7 +31,7 @@ test('admin portal requires the server admin check and MFA challenge', () => {
   assert.ok(admin.includes("'/api/auth/two-factor/verify-backup-code'"));
   assert.ok(!admin.includes("navigate('/signup')"));
   assert.ok(worker.includes('role: {\n          type: "string",\n          required: false,\n          defaultValue: "user",\n          input: false'));
-  assert.ok(worker.includes('if (user.role !== "admin")'));
+  assert.ok(worker.includes('if (!user.emailVerified || user.role !== "admin")'));
   assert.ok(worker.includes('if (!user.twoFactorEnabled)'));
 });
 
@@ -47,7 +47,7 @@ test('email OTP and account action templates include branded HTML and text fallb
 test('signup configuration is enabled without enabling public admin registration', () => {
   assert.ok(workerConfig.includes('ALLOW_PUBLIC_SIGNUP = "true"'));
   assert.ok(worker.includes('input: false'));
-  assert.ok(worker.includes('Admin access required'));
+  assert.ok(worker.includes('Verified administrator access required'));
 });
 
 test('readiness reports email configuration presence without claiming inbox delivery', () => {
