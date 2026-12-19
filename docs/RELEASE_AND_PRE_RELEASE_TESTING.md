@@ -42,8 +42,8 @@ Automated builds and preview deployments do not prove that the deployed Worker, 
 - [ ] Confirm the deployed Worker has the intended exact user/admin Pages origins and public user signup setting.
 - [ ] Register a new ordinary user; receive the six-digit OTP in the intended inbox, check HTML branding and plain-text fallback, and verify the code.
 - [ ] Verify expired, incorrect and already-used OTP behavior; verify resend rotates the code and respects attempt/rate limits.
-- [ ] Complete first-password setup; confirm weak/mismatched passwords are rejected and a successful account lands at `/app` with a valid session.
-- [ ] Sign out; sign in again with email/password; verify invalid credentials, session persistence, refresh and sign-out behavior.
+- [ ] Complete first-password setup; confirm weak/mismatched passwords are rejected and successful authentication returns to the welcome page at `/` while keeping the session active.
+- [ ] Sign out; sign in again with email/password; verify invalid credentials, session persistence, refresh and sign-out behavior. Reload the welcome page and `/app`, then open a second tab; an active session must remain active until the user signs out or the server expires/revokes it.
 - [ ] Enroll an authenticator, confirm it with a live TOTP code, sign out and sign in with TOTP; test a one-time recovery code and ensure it cannot be reused.
 - [ ] Request password reset; receive the email, use the expiring link once, confirm password change and session revocation.
 - [ ] Change profile name/photo and password; verify the corresponding notification email arrives and contains no password, OTP or recovery secret.
