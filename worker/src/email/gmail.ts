@@ -27,7 +27,7 @@ class SmtpSession {
   private readonly decoder = new TextDecoder();
   private readonly encoder = new TextEncoder();
 
-  constructor(socket: import("cloudflare:sockets").Socket) {
+  constructor(socket: ReturnType<typeof connect>) {
     this.reader = socket.readable.getReader();
     this.writer = socket.writable.getWriter();
   }
@@ -66,7 +66,7 @@ async function sendSmtp(env: GmailEnv, to: string, raw: string): Promise<void> {
   if (!env.GOOGLE_APP_PASSWORD?.trim()) {
     throw new Error("RouterGuard Gmail SMTP is not configured. Add GOOGLE_APP_PASSWORD to Worker Secrets.");
   }
-  const socket = connect({ hostname: "smtp.gmail.com", port: 465 }, { secureTransport: "on" });
+  const socket = connect({ hostname: "smtp.gmail.com", port: 465 }, { secureTransport: "on", allowHalfOpen: false });
   const smtp = new SmtpSession(socket);
   try {
     const greeting = await smtp.readResponse();
