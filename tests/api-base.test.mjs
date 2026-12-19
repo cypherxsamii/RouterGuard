@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PRODUCTION_API, resolveApiBase } from '../src/apiBaseCore.mjs';
+import { onRequest } from '../functions/_middleware.js';
 
 const USER_ORIGIN = 'https://router-guard.pages.dev';
 const ADMIN_ORIGIN = 'https://router-guard-admin.pages.dev';
@@ -45,4 +46,17 @@ test('admin portal starts locked and requires explicit fresh sign-in', () => {
   const source = readFileSync(new URL('../src/AdminPortal.tsx', import.meta.url), 'utf8');
   assert.match(source, /useState<Phase>\('login'\)/);
   assert.doesNotMatch(source, /useEffect\(\(\)=>\{void checkAdmin\(\);\},\[\]\)/);
+});
+
+test('Pages middleware serves only declared user and admin routes', async () => {
+  const call = async (url) => onRequest({ request: new Request(url), next: async () => new Response('next') });
+  assert.equal((await call('https://router-guard.pages.dev/')).status, 200);
+  assert.equal((await call('https://router-guard.pages.dev/signin')).status, 200);
+  assert.equal((await call('https://router-guard.pages.dev/signup')).status, 200);
+  assert.equal((await call('https://router-guard.pages.dev/demo')).status, 200);
+  assert.equal((await call('https://router-guard.pages.dev/admin')).status, 404);
+  assert.equal((await call('https://router-guard.pages.dev/not-a-real-page')).status, 404);
+  assert.equal((await call('https://router-guard-admin.pages.dev/')).status, 200);
+  assert.equal((await call('https://router-guard-admin.pages.dev/admin')).status, 404);
+  assert.equal((await call('https://router-guard.pages.dev/api/auth/get-session')).status, 200);
 });
