@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { onRequest } from '../functions/_middleware.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const account = read('../src/AccountSecurity.tsx');
@@ -11,7 +12,7 @@ const emailTemplates = read('../worker/src/email/templates.ts');
 const workerConfig = read('../worker/wrangler.toml');
 
 test('user signup uses OTP verification then first-password setup', () => {
-  assert.ok(portal.includes("path==='/login'||path==='/signup'"));
+  assert.ok(portal.includes("path==='/signin'||path==='/signup'"));
   assert.ok(account.includes("authRequest('email-otp/send-verification-otp'"));
   assert.ok(account.includes("authRequest('sign-in/email-otp'"));
   assert.ok(account.includes("authRequest('account/set-password'"));
@@ -63,4 +64,37 @@ test('readiness verifies auth and MFA schema columns, not only table names', () 
   assert.ok(worker.includes('"twoFactorEnabled"'));
   assert.ok(worker.includes('"failedVerificationCount"'));
   assert.ok(worker.includes('if (!required.every((column) => available.has(column)))'));
+});
+
+
+test('public routes stay valid, successful sign-in returns home, and unknown routes are 404', async () => {
+  const validPaths = ['/', '/signin', '/signin/', '/signup', '/demo', '/app'];
+  for (const path of validPaths) {
+    let nextCalled = false;
+    const response = await onRequest({
+      request: new Request(`https://router-guard.pages.dev${path}?source=test`),
+      next: () => { nextCalled = true; return new Response('ok'); },
+    });
+    assert.equal(nextCalled, true, `${path} should reach the app router`);
+    assert.equal(response.status, 200, `${path} should remain valid`);
+  }
+
+  for (const path of ['/abc', '/xyz', '/abc%20xyz', '/admin', '/admin/users', '/signin/extra']) {
+    let nextCalled = false;
+    const response = await onRequest({
+      request: new Request(`https://router-guard.pages.dev${path}`),
+      next: () => { nextCalled = true; return new Response('unexpected'); },
+    });
+    assert.equal(nextCalled, false, `${path} must not reach the app router`);
+    assert.equal(response.status, 404, `${path} must return 404`);
+  }
+
+  const adminHostResponse = await onRequest({
+    request: new Request('https://router-guard-admin.pages.dev/signin'),
+    next: () => new Response('unexpected'),
+  });
+  assert.equal(adminHostResponse.status, 404);
+
+  assert.ok(portal.includes("onAuthenticated={()=>navigate('/')}"), 'successful authentication must return to the welcome URL');
+  assert.ok(account.includes("onNavigate('/signin')"), 'signup back-link must use the valid sign-in route');
 });
