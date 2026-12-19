@@ -155,9 +155,12 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
  function chooseProfileImage(file?:File){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Choose a JPG, PNG or WebP image.');return;}if(file.size>300*1024){setError('Profile images must be 300 KB or smaller.');return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==='string')setProfileImage(reader.result);};reader.onerror=()=>setError('We could not read that image.');reader.readAsDataURL(file);}
  async function changeAccountPassword(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(newPassword.length<12||newPassword.length>128||!/[A-Z]/.test(newPassword)||!/[a-z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[^A-Za-z0-9]/.test(newPassword)){setError('Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}if(newPassword!==confirmNewPassword){setError('New passwords do not match.');setBusy(false);return;}try{await authRequest('change-password',{currentPassword,newPassword,revokeOtherSessions:true});setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setNotice('Password changed. A security notification will be sent to your account email.');}catch(e){setError(readableError(e,'We could not change your password. Check your current password and try again.'));}finally{setBusy(false);}}
  async function signOut(){
-  setBusy(true);try{await authRequest('sign-out',{});}catch{/* Session may already be expired. */}
-  setUser(null);setPassword('');setCode('');setSecret('');setTotpUri('');setBackupCodes([]);setPhase('signed-out');setNotice('Signed out.');onUnauthenticated?.();
-  setBusy(false);
+  setBusy(true);setError('');
+  try{
+   await authRequest('sign-out',{});
+   setUser(null);setPassword('');setCode('');setSecret('');setTotpUri('');setBackupCodes([]);setPhase('signed-out');setNotice('Signed out.');onUnauthenticated?.();
+  }catch(e){setError(readableError(e,'Sign-out could not be confirmed. Check your connection and retry.'));}
+  finally{setBusy(false);}
  }
  async function copyCodes(){
   try{await navigator.clipboard.writeText(backupCodes.join('\n'));setCopied(true);}catch{setError('Clipboard access was blocked. Copy the codes manually.');}
