@@ -522,3 +522,17 @@
 .app.light :is(.support-error){color:#a12f3b}
 
 .app.light .field input{background:#f8fafc;border-color:#d4dee8;color:#24364b}
+
+
+/* Dedicated workspace feature page layout */
+.workspace-feature-page{display:grid;gap:16px}
+.workspace-feature-page .panel ul{padding-left:20px;line-height:1.8}
+.workspace-feature-page .paneltitle{gap:16px;align-items:center}
+.workspace-feature-page .paneltitle h2{display:flex;align-items:center;gap:8px}
+.traffic-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.traffic-metrics>div{display:grid;gap:6px;padding:14px;border:1px solid var(--line,#d8e0e8);border-radius:12px}
+.traffic-metrics small{font-size:10px;letter-spacing:.08em;font-weight:700}
+.traffic-metrics b{font-size:22px}
+.traffic-metrics span{font-size:11px;opacity:.75}
+.capability-list{margin-top:12px}
+@media(max-width:700px){.traffic-metrics{grid-template-columns:1fr}}
