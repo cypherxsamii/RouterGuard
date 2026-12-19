@@ -521,3 +521,7 @@
 .app.light :is(button,a,[role="button"]):focus-visible{outline-color:#218765}
 .app.light :is(.support-success,.reset-notice){color:#176b4e}
 .app.light :is(.support-error){color:#a12f3b}
+
+
+/* Preserve the existing audited field appearance while fixing surrounding page text. */
+.app.light .field input{background:#f8fafc;border-color:#d4dee8;color:#24364b}
