@@ -14,7 +14,7 @@ const tiers:Tier[]=[
   {name:'Basic security notices',detail:'Surface available connection and device alerts.'},
   {name:'Safe defaults & privacy controls',detail:'Read-only by default; no router credentials sent to the cloud.'}
  ]},
- {name:'Advanced',price:'Contact us',tagline:'Practical controls for a supported home or small-office gateway.',icon:Sparkles,locked:true,features:[
+ {name:'Advanced',price:'Activation key',tagline:'Practical controls for a supported home or small-office gateway.',icon:Sparkles,locked:true,features:[
   {name:'Per-device allow/block & schedules',detail:'Apply controls only through a verified router or gateway adapter.'},
   {name:'Data quotas & expiry rules',detail:'Enforce usage and time limits at the network gateway, not just in the dashboard.'},
   {name:'Guest network & QR lifecycle',detail:'Manage supported guest access and revoke RouterGuard-issued access codes.'},
