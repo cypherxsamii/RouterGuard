@@ -44,3 +44,13 @@ Before treating public signup as production-ready:
 6. Deploy, then test signup verification, expired/used links, resend, password reset, Gmail delivery failures and rate limits before advertising account signup.
 
 The Gmail API sender is implemented, but it is not live until the owner configures these secrets and the real logo URL. No Gmail password or App Password is needed or accepted by this integration.
+
+
+## Password recovery
+
+- The sign-in page exposes a password-reset request flow that uses Better Auth's `request-password-reset` endpoint.
+- Reset emails use the configured branded Gmail sender and link back to the public `/reset-password` page. Delivery is scheduled with the Worker execution context so the reset-request response does not wait on email delivery.
+- Reset tokens expire after 30 minutes and are single-use, as enforced by Better Auth.
+- The reset page submits the token and a policy-compliant password to `reset-password`; the backend revokes all existing sessions after a successful reset.
+- The UI uses a non-enumerating confirmation message so it does not reveal whether an email address has an account.
+- A successful reset triggers the configured security notification to the account email and administrator security recipient.

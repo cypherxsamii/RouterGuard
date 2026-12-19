@@ -16,6 +16,8 @@ function allowedOrigins(env: Env): string[] {
   return (env.APP_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);
 }
 
+type WorkerExecutionContext = { waitUntil(promise: Promise<unknown>): void };
+
 const DEFAULT_ADMIN_SECURITY_EMAIL = "cypherxsamii@gmail.com";
 
 function adminSecurityRecipients(env: Env): string[] {
@@ -32,7 +34,7 @@ async function notifySecurity(env: Env, recipients: string[], subject: string, h
   if (failed) console.error("One or more RouterGuard security alert emails could not be delivered.", { failed, total: unique.length });
 }
 
-function createAuth(env: Env) {
+function createAuth(env: Env, ctx: WorkerExecutionContext) {
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be configured with at least 32 characters.");
   }
@@ -62,14 +64,23 @@ function createAuth(env: Env) {
       },
       resetPasswordTokenExpiresIn: 1800,
       sendResetPassword: async ({ user, url }) => {
-        await sendBrandedGmail(env, {
-          to: user.email,
-          kind: "reset",
-          actionUrl: url,
-          recipientName: user.name,
-          expiryMinutes: 30
-        });
-        await notifySecurity(env, adminSecurityRecipients(env), "RouterGuard password recovery requested", "Password recovery requested", "A password-reset link was requested for account " + user.email + ". The private reset link was sent only to that account email.");
+        // Do not make the public reset-request response wait for email delivery.
+        // This keeps account-existence timing less distinguishable while
+        // Cloudflare continues the delivery task after the response returns.
+        ctx.waitUntil((async () => {
+          try {
+            await sendBrandedGmail(env, {
+              to: user.email,
+              kind: "reset",
+              actionUrl: url,
+              recipientName: user.name,
+              expiryMinutes: 30
+            });
+            await notifySecurity(env, adminSecurityRecipients(env), "RouterGuard password recovery requested", "Password recovery requested", "A password-reset link was requested for account " + user.email + ". The private reset link was sent only to that account email.");
+          } catch (error) {
+            console.error("Password-reset email delivery failed.", error instanceof Error ? error.message : "unknown error");
+          }
+        })());
       },
       onPasswordReset: async ({ user }) => {
         await notifySecurity(env, [user.email, ...adminSecurityRecipients(env)], "RouterGuard password changed", "Password successfully changed", "The password for RouterGuard account " + user.email + " was successfully changed.");
@@ -151,7 +162,7 @@ function json(data: unknown, status = 200, origin?: string) {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: WorkerExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
 
@@ -232,7 +243,7 @@ export default {
       }, ready ? 200 : 503, origin ?? undefined);
     }
 
-    const auth = createAuth(env);
+    const auth = createAuth(env, ctx);
     if (url.pathname === "/api/account/set-password" && request.method === "POST") {
       try {
         const session = await auth.api.getSession({ headers: request.headers });
