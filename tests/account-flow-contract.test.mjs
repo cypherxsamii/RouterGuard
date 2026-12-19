@@ -50,6 +50,8 @@ test('user sign-in and authenticated workspace require a verified session', () =
   assert.ok(portal.includes("fetch(API_BASE+'/api/auth/get-session',{credentials:'include',cache:'no-store'})"));
   assert.ok(portal.includes("session.expiresAt"), 'workspace must reject missing or expired sessions');
   assert.ok(portal.includes("typeof user.id==='string'"), 'workspace must require a real server user identity');
+  assert.ok(portal.includes('user.emailVerified===true'), 'workspace must require a server-verified email before rendering');
+  assert.ok(account.includes('account.emailVerified!==true'), 'account security must reject unverified sessions');
   assert.ok(account.includes("function authenticatedUser(value:ApiResult):SessionUser|null"), 'account screens must use the same strict session contract');
   assert.ok(account.includes("expiresAt<=Date.now()"), 'account screens must reject expired sessions');
 });
