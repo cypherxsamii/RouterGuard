@@ -30,19 +30,19 @@ The Better Auth D1 schema is checked into `worker/migrations/0002_better_auth_sc
 
 ## Branded Gmail delivery
 
-Email delivery uses the Gmail API over HTTPS. Add these as encrypted Cloudflare Worker secrets:
+The current Worker implementation sends branded verification, OTP, password-reset and security emails through Gmail SMTP over TLS (`smtp.gmail.com:465`). It authenticates with the sender mailbox and a Google App Password. It does **not** currently use the Gmail API or OAuth refresh tokens.
 
-- GOOGLE_CLIENT_ID
-- GOOGLE_CLIENT_SECRET
-- GOOGLE_REFRESH_TOKEN
+Configure these values only in the intended Cloudflare Worker environment:
 
-Set the non-secret ROUTERGUARD_FROM_EMAIL Worker variable to the authorized sender address. Keep ROUTERGUARD_LOGO_URL pointed to the official HTTPS logo asset. The OAuth client must be authorized for the narrow https://www.googleapis.com/auth/gmail.send scope.
+- `GOOGLE_APP_PASSWORD` as an encrypted Worker secret (the Google App Password for the sender mailbox; never the normal Google account password).
+- `ROUTERGUARD_FROM_EMAIL` as the sender mailbox variable, matching the mailbox that issued the App Password.
+- `ROUTERGUARD_LOGO_URL` as the official HTTPS logo URL. The mailer also has a self-contained fallback mark.
 
-Never commit credentials or place OAuth secrets in Vite variables, D1, browser storage, source control or chat. Gmail OAuth and API failures emit a safe diagnostic containing the stage, HTTP status and provider error code only; raw provider response bodies, recipient addresses and OTP values are not logged. Actual inbox delivery still requires owner-side secret verification and end-to-end testing.
+Never commit the App Password or place it in Vite variables, D1, browser storage, source control or chat. `/ready` checks only whether the required configuration values are present; it does not authenticate to Gmail or prove inbox delivery. Actual delivery must be tested by sending messages to a controlled test inbox. SMTP failures must not be reported as successful delivery.
 
 ## Administrator Gmail delivery test
 
-After deploying the Worker update, sign in to the admin portal with an administrator account that has authenticator-based MFA enabled. Send an authenticated `POST` request to `/api/admin/email/test` using the browser's existing authenticated session. The Worker sends a test security email only to that verified administrator's own account address. A successful response means Gmail accepted the message; it does not guarantee inbox placement. If the request fails, inspect Cloudflare Worker logs for the safe OAuth/Gmail stage, HTTP status and provider error code. Never share or paste OAuth secrets or raw authorization headers.
+After the Worker has been configured in the intended environment, sign in to the admin portal with an administrator account that has authenticator-based MFA enabled. Send an authenticated `POST` request to `/api/admin/email/test` using the browser's existing authenticated session. The Worker sends a test security email only to that verified administrator's own account address. A successful response means Gmail accepted the message; it does not guarantee inbox placement. If the request fails, inspect Cloudflare Worker logs for the safe SMTP diagnostic. Never share or paste the App Password or raw authorization headers.
 
 ## Verification checklist
 
