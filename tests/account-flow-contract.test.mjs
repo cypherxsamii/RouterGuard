@@ -70,6 +70,15 @@ test('email changes require current and new mailbox OTP verification and notify 
   assert.ok(account.includes('Verify current email and send new code'));
   assert.ok(account.includes('Confirm new email'));
 });
+test('account session controls list active devices and revoke one or all other sessions safely', () => {
+  assert.ok(account.includes("authRequest('list-sessions')"));
+  assert.ok(account.includes("authRequest('revoke-session',{token}"));
+  assert.ok(account.includes("authRequest('revoke-other-sessions',{}"));
+  assert.ok(account.includes('Sign out other devices'));
+  assert.ok(account.includes('Session tokens are never displayed'));
+  assert.ok(account.includes("item.token===currentSessionToken?'This device':'Signed-in device'"));
+});
+
 test('account security notifications run in the Worker background without delaying auth responses', () => {
   assert.ok(worker.includes('function scheduleSecurityNotification(ctx: WorkerExecutionContext'));
   assert.ok(worker.includes('ctx.waitUntil(notifySecurity(env, recipients, subject, heading, detail)'));
