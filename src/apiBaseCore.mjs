@@ -12,6 +12,7 @@ export function resolveApiBase(hostname, configuredValue = '', sameOrigin = '') 
     try { targetsProduction = new URL(configured).origin === new URL(PRODUCTION_API).origin; } catch { /* Invalid/relative targets are not the production origin. */ }
     if (targetsProduction && !isProductionHost) return '';
     if (targetsProduction && isProductionHost) return sameOrigin || '';
+    if (targetsProduction && isProductionHost) return sameOrigin || '';
     return configured;
   }
 
