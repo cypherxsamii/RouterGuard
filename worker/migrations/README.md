@@ -45,3 +45,22 @@ the pending migration list before applying anything remotely.
 
 Never mark a migration as applied manually merely to silence a mismatch. Never
 run a remote migration as part of CI.
+
+
+## One-time initial administrator promotion
+
+The initial owner account is promoted with the reviewed SQL script at
+`worker/scripts/promote-initial-admin.sql`. It is deliberately **not** a public
+HTTP endpoint and is not included in automatic migrations. Before running it,
+back up the remote D1 database and confirm that the target email has completed
+signup and email verification. Run the script against the `routerguard-auth`
+remote D1 database using the Cloudflare D1 console or an authorized operator's
+`wrangler d1 execute routerguard-auth --remote --file=worker/scripts/promote-initial-admin.sql`.
+The update matches only the configured owner email, requires `emailVerified = 1`,
+and only changes a normal/null role to `admin`; it does not create an account,
+change credentials, or reset MFA. Check that `promoted_rows` is exactly `1`.
+If it is `0`, stop and verify that the existing account is registered and
+verified; do not weaken the SQL predicate. After promotion, sign in through the
+normal user portal with the existing credentials, open Settings, and enroll
+TOTP. Admin API routes continue to deny access until MFA is successfully
+verified and enabled.
