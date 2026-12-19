@@ -511,7 +511,7 @@ export default {
       }
       if (adminEmailTestRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
       if (adminCampaignRoute && request.method === "POST") {
-        let body: { message?: unknown; subject?: unknown; activationKey?: unknown; recipients?: unknown; requestId?: unknown };
+        let body: { message?: unknown; subject?: unknown; activationKey?: unknown; recipients?: unknown; requestId?: unknown; allVerifiedUsers?: unknown };
         try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
         if (typeof body.message !== "string") return json({ error: "Email paragraph is required." }, 400, origin ?? undefined);
         let draft;
@@ -519,17 +519,25 @@ export default {
         catch (error) { return json({ error: error instanceof Error ? error.message : "Could not compose email." }, 400, origin ?? undefined); }
         if (url.pathname.endsWith("/preview")) return json({ subject: draft.subject, html: draft.html, text: draft.text }, 200, origin ?? undefined);
         if (typeof body.requestId !== "string" || !/^[a-f0-9-]{36}$/i.test(body.requestId)) return json({ error: "A unique campaign request ID is required." }, 400, origin ?? undefined);
-        if (!Array.isArray(body.recipients) || body.recipients.length < 1 || body.recipients.length > 100 ||
-            body.recipients.some((value) => typeof value !== "string" || value.length > 254)) {
-          return json({ error: "Select between 1 and 100 registered recipients." }, 400, origin ?? undefined);
+        const sendAll = body.allVerifiedUsers === true;
+        if (!sendAll && (!Array.isArray(body.recipients) || body.recipients.length < 1 || body.recipients.length > 100 ||
+            body.recipients.some((value) => typeof value !== "string" || value.length > 254))) {
+          return json({ error: "Select between 1 and 100 registered recipients, or choose all verified users." }, 400, origin ?? undefined);
         }
         const campaignClaim = await env.DB.prepare("INSERT OR IGNORE INTO campaign_sends (id,admin_account_id) VALUES (?,?)").bind(body.requestId,session.user.id).run();
         if (!campaignClaim.meta.changes) return json({ error: "This campaign request was already processed. Create a new preview before sending again." }, 409, origin ?? undefined);
-        const recipients = [...new Set((body.recipients as string[]).map((value) => value.trim().toLowerCase()))];
-        const placeholders = recipients.map(() => "?").join(",");
-        const rows = await env.DB.prepare("SELECT lower(email) AS email FROM user WHERE emailVerified=1 AND COALESCE(role,'user') <> 'admin' AND lower(email) IN (" + placeholders + ")").bind(...recipients).all<{email:string}>();
-        const allowed = new Set((rows.results ?? []).map((row) => row.email));
-        if (allowed.size !== recipients.length) { await env.DB.prepare("DELETE FROM campaign_sends WHERE id=?").bind(body.requestId).run(); return json({ error: "One or more recipients are not verified registered user accounts." }, 400, origin ?? undefined); }
+        let recipients: string[];
+        if (sendAll) {
+          const rows = await env.DB.prepare("SELECT lower(email) AS email FROM user WHERE emailVerified=1 AND COALESCE(role,'user') <> 'admin' ORDER BY createdAt").all<{email:string}>();
+          recipients = [...new Set((rows.results ?? []).map((row) => row.email))];
+        } else {
+          recipients = [...new Set((body.recipients as string[]).map((value) => value.trim().toLowerCase()))];
+          const placeholders = recipients.map(() => "?").join(",");
+          const rows = await env.DB.prepare("SELECT lower(email) AS email FROM user WHERE emailVerified=1 AND COALESCE(role,'user') <> 'admin' AND lower(email) IN (" + placeholders + ")").bind(...recipients).all<{email:string}>();
+          const allowed = new Set((rows.results ?? []).map((row) => row.email));
+          if (allowed.size !== recipients.length) { await env.DB.prepare("DELETE FROM campaign_sends WHERE id=?").bind(body.requestId).run(); return json({ error: "One or more recipients are not verified registered user accounts." }, 400, origin ?? undefined); }
+        }
+        if (!recipients.length) { await env.DB.prepare("DELETE FROM campaign_sends WHERE id=?").bind(body.requestId).run(); return json({ error: "No verified user accounts are available." }, 400, origin ?? undefined); }
         const results: Array<{email:string;status:"sent"|"failed";error?:string}> = [];
         for (let offset = 0; offset < recipients.length; offset += 3) {
           const batch = await Promise.allSettled(recipients.slice(offset, offset + 3).map(async (to) => {
