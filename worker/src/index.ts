@@ -317,8 +317,6 @@ export default {
       const passwordChangePath = url.pathname === "/api/auth/change-password";
       const profileUpdatePath = url.pathname === "/api/auth/update-user";
       const emailChangePath = url.pathname === "/api/auth/email-otp/change-email";
-      const sessionRevokePath = url.pathname === "/api/auth/revoke-session" || url.pathname === "/api/auth/revoke-other-sessions";
-      const sessionRevokeSession = sessionRevokePath ? await auth.api.getSession({ headers: request.headers }) : null;
       const emailChangeSession = emailChangePath ? await auth.api.getSession({ headers: request.headers }) : null;
       let requestedNewEmail = "";
       if (emailChangePath && request.method === "POST") {
@@ -431,13 +429,6 @@ export default {
           "RouterGuard account email changed", "Account email address changed",
           "The RouterGuard account email address was changed from " + emailChangeSession.user.email +
             " to " + requestedNewEmail + ". The new address was verified with a one-time code. " + signInContext);
-      }
-      if (response.ok && sessionRevokeSession?.user?.email && sessionRevokePath) {
-        const revokeAllOther = url.pathname === "/api/auth/revoke-other-sessions";
-        scheduleSecurityNotification(ctx, env, [sessionRevokeSession.user.email, ...adminSecurityRecipients(env)],
-          "RouterGuard device session security", revokeAllOther ? "Other device sessions signed out" : "A device session was revoked",
-          (revokeAllOther ? "All other active sessions were revoked for " : "An active device session was revoked for ") +
-            "RouterGuard account " + sessionRevokeSession.user.email + ". " + signInContext);
       }
       if (response.ok && passwordChangeSession?.user?.email && passwordChangePath) {
         try {

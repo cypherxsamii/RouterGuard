@@ -1,12 +1,11 @@
 import {useEffect,useState,type FormEvent} from 'react';
-import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,Monitor,ShieldCheck,Smartphone} from 'lucide-react';
+import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucide-react';
 import ActivationKeyPanel from './ActivationKeyPanel';
 
 import {getApiBase} from './apiBase';
 const API_BASE=getApiBase();
 type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment'|'forgot-password'|'reset-password'|'reset-complete';
 type SessionUser={email?:string;name?:string;image?:string|null;twoFactorEnabled?:boolean};
-type AccountSession={token:string;createdAt?:string;expiresAt?:string;ipAddress?:string;userAgent?:string};
 type ApiResult=Record<string,unknown>;
 
 async function authRequest(path:string,body?:Record<string,unknown>):Promise<ApiResult>{
@@ -36,21 +35,14 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
  const [notice,setNotice]=useState('');const [error,setError]=useState('');const [resetToken,setResetToken]=useState('');const [resetRequestSent,setResetRequestSent]=useState(false);
  const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);const [profileName,setProfileName]=useState('');const [profileImage,setProfileImage]=useState('');const [currentPassword,setCurrentPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmNewPassword,setConfirmNewPassword]=useState('');
  const [newEmail,setNewEmail]=useState('');const [currentEmailOtp,setCurrentEmailOtp]=useState('');const [newEmailOtp,setNewEmailOtp]=useState('');const [emailChangeStage,setEmailChangeStage]=useState('idle');
- const [sessions,setSessions]=useState<AccountSession[]>([]);const [currentSessionToken,setCurrentSessionToken]=useState('');const [sessionsLoading,setSessionsLoading]=useState(false);
 
- async function loadSessions(){
-  setSessionsLoading(true);
-  try{const result=await authRequest('list-sessions');const rows=Array.isArray(result)?result:Array.isArray(result.sessions)?result.sessions:[];setSessions(rows.filter((item):item is AccountSession=>Boolean(item&&typeof item==='object'&&typeof (item as AccountSession).token==='string')));}
-  finally{setSessionsLoading(false);}
- }
  async function refreshSession(){
   const result=await authRequest('get-session');
   const payload=(result.data&&typeof result.data==='object'?result.data:result) as ApiResult;
   const session=(payload.session&&typeof payload.session==='object'?payload.session:payload) as ApiResult;
   const accountValue=payload.user??session.user;
-  setCurrentSessionToken(typeof session.token==='string'?session.token:'');
   const account=accountValue&&typeof accountValue==='object'?accountValue as SessionUser:null;
-  if(account){setUser(account);setProfileName(account.name||'');setProfileImage(account.image||'');setPhase('signed-in');setNotice('');onAuthenticated?.();try{await loadSessions();}catch{setSessions([]);}}
+  if(account){setUser(account);setProfileName(account.name||'');setProfileImage(account.image||'');setPhase('signed-in');setNotice('');onAuthenticated?.();}
   else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');onUnauthenticated?.();}
  }
  useEffect(()=>{if(routeMode==='reset'){const params=new URLSearchParams(window.location.search);const token=params.get('token')||'';setResetToken(token);setPhase(token&&!params.get('error')?'reset-password':'reset-complete');setNotice(token&&!params.get('error')?'Choose a new password for your RouterGuard account.':'This password-reset link is invalid or has expired. Request a new link.');return;}if(!API_BASE){setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('This preview is isolated. Configure a dedicated non-production account API before testing sign-in or registration.');return;}refreshSession().catch(()=>{setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice('We are unable to connect right now. Please try again later.');});},[]);
@@ -150,20 +142,8 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
  async function changeAccountPassword(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(newPassword.length<12||newPassword.length>128||!/[A-Z]/.test(newPassword)||!/[a-z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[^A-Za-z0-9]/.test(newPassword)){setError('Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}if(newPassword!==confirmNewPassword){setError('New passwords do not match.');setBusy(false);return;}try{await authRequest('change-password',{currentPassword,newPassword,revokeOtherSessions:true});setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setNotice('Password changed. A security notification will be sent to your account email.');}catch(e){setError(readableError(e,'We could not change your password. Check your current password and try again.'));}finally{setBusy(false);}}
  async function signOut(){
   setBusy(true);try{await authRequest('sign-out',{});}catch{/* Session may already be expired. */}
-  setUser(null);setCurrentSessionToken('');setSessions([]);setPassword('');setCode('');setSecret('');setBackupCodes([]);setPhase('signed-out');setNotice('Signed out.');onUnauthenticated?.();
+  setUser(null);setPassword('');setCode('');setSecret('');setBackupCodes([]);setPhase('signed-out');setNotice('Signed out.');onUnauthenticated?.();
   setBusy(false);
- }
- async function revokeAccountSession(token:string){
-  setBusy(true);setError('');setNotice('');
-  try{await authRequest('revoke-session',{token});if(token===currentSessionToken){setUser(null);setCurrentSessionToken('');setSessions([]);setPhase('signed-out');setNotice('This device has been signed out.');onUnauthenticated?.();}else{await loadSessions();setNotice('Selected device session was revoked.');}}
-  catch(e){setError(readableError(e,'We could not revoke that session. Refresh and try again.'));}
-  finally{setBusy(false);}
- }
- async function revokeOtherAccountSessions(){
-  setBusy(true);setError('');setNotice('');
-  try{await authRequest('revoke-other-sessions',{});await loadSessions();setNotice('All other active sessions have been signed out.');}
-  catch(e){setError(readableError(e,'We could not revoke the other sessions. Your sign-in may need to be refreshed.'));}
-  finally{setBusy(false);}
  }
  async function copyCodes(){
   try{await navigator.clipboard.writeText(backupCodes.join('\n'));setCopied(true);}catch{setError('Clipboard access was blocked. Copy the codes manually.');}
@@ -244,11 +224,6 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
      <button className='account-security-primary' disabled={busy||newEmailOtp.length!==6}>Confirm new email</button>
      <button type='button' className='account-security-secondary' disabled={busy} onClick={()=>{setEmailChangeStage('idle');setCurrentEmailOtp('');setNewEmailOtp('');}}>Cancel</button>
     </form>:null}
-   </div>
-   <div className="profile-settings-section"><div className="profile-section-heading"><b>Active sessions</b><span>Devices currently signed in to this account</span></div>
-    <div className="account-security-session-tools"><button type="button" className="account-security-secondary" onClick={()=>loadSessions().catch(e=>setError(readableError(e,'Could not load active sessions.')))} disabled={busy||sessionsLoading}>{sessionsLoading?'Refreshing…':'Refresh sessions'}</button><button type="button" className="account-security-danger" onClick={revokeOtherAccountSessions} disabled={busy||sessionsLoading||sessions.filter(item=>item.token!==currentSessionToken).length===0}>Sign out other devices</button></div>
-    {sessionsLoading?<p className="account-security-muted">Loading active sessions…</p>:sessions.length===0?<p className="account-security-muted">No active session details are available. Refresh to try again.</p>:<div className="account-security-session-list">{sessions.map((item,index)=><article className="account-security-session" key={item.token}><div className="account-security-session-icon"><Monitor size={18}/></div><div className="account-security-session-copy"><b>{item.token===currentSessionToken?'This device':'Signed-in device'}</b><small>{item.userAgent||'Browser details unavailable'}</small><small>IP: {item.ipAddress||'Unavailable'}</small><small>Signed in: {item.createdAt?new Date(item.createdAt).toLocaleString():'Unknown'}</small><small>Expires: {item.expiresAt?new Date(item.expiresAt).toLocaleString():'Unknown'}</small></div>{item.token===currentSessionToken?<span className="account-security-session-current">Current</span>:<button type="button" className="account-security-danger" disabled={busy} onClick={()=>revokeAccountSession(item.token)}>Revoke</button>}</article>)}</div>}
-    <p className="account-security-muted">Session tokens are never displayed. If you do not recognize a device, revoke it and change your password.</p>
    </div>
    <div className="profile-settings-section"><div className="profile-section-heading"><b>Password</b><span>Update sign-in password</span></div><form className="account-security-form" onSubmit={changeAccountPassword}><label>Current password<input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} autoComplete="current-password" required/></label><label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password" required/></label><label>Confirm new password<input type="password" value={confirmNewPassword} onChange={e=>setConfirmNewPassword(e.target.value)} autoComplete="new-password" required/></label><button className="account-security-primary" disabled={busy||!currentPassword||!newPassword||!confirmNewPassword}>Change password</button></form></div>
    <ActivationKeyPanel/>
