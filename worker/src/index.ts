@@ -1,7 +1,8 @@
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
-import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, type GmailEnv } from "./email/gmail";
+import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, sendCampaignGmail, type GmailEnv } from "./email/gmail";
+import { composeCampaign } from "./email/campaign";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -451,12 +452,13 @@ export default {
     const adminKeyRoute = url.pathname.startsWith("/api/admin/activation-keys");
     const adminAccountRoute = url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/");
     const adminEmailTestRoute = url.pathname === "/api/admin/email/test";
+    const adminCampaignRoute = url.pathname === "/api/admin/email/campaign/preview" || url.pathname === "/api/admin/email/campaign/send";
     const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/account/entitlement";
-    if (adminKeyRoute || adminAccountRoute || adminEmailTestRoute || userKeyRoute) {
+    if (adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute || userKeyRoute) {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) return json({ error: "Authentication required" }, 401, origin ?? undefined);
       const account = session.user as typeof session.user & { role?: string; twoFactorEnabled?: boolean };
-      if ((adminKeyRoute || adminAccountRoute || adminEmailTestRoute) && (!account.emailVerified || account.role !== "admin" || !account.twoFactorEnabled)) {
+      if ((adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute) && (!account.emailVerified || account.role !== "admin" || !account.twoFactorEnabled)) {
         return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
       }
       const now = new Date().toISOString();
@@ -477,6 +479,30 @@ export default {
         }
       }
       if (adminEmailTestRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
+      if (adminCampaignRoute && request.method === "POST") {
+        let body: { message?: unknown; subject?: unknown; activationKey?: unknown; recipients?: unknown };
+        try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+        if (typeof body.message !== "string") return json({ error: "Email paragraph is required." }, 400, origin ?? undefined);
+        let draft;
+        try { draft = composeCampaign(body.message, typeof body.subject === "string" ? body.subject : undefined, typeof body.activationKey === "string" ? body.activationKey : undefined); }
+        catch (error) { return json({ error: error instanceof Error ? error.message : "Could not compose email." }, 400, origin ?? undefined); }
+        if (url.pathname.endsWith("/preview")) return json({ subject: draft.subject, html: draft.html, text: draft.text }, 200, origin ?? undefined);
+        if (!Array.isArray(body.recipients) || body.recipients.length < 1 || body.recipients.length > 100 ||
+            body.recipients.some((value) => typeof value !== "string" || value.length > 254)) {
+          return json({ error: "Select between 1 and 100 registered recipients." }, 400, origin ?? undefined);
+        }
+        const recipients = [...new Set((body.recipients as string[]).map((value) => value.trim().toLowerCase()))];
+        const placeholders = recipients.map(() => "?").join(",");
+        const rows = await env.DB.prepare("SELECT lower(email) AS email FROM user WHERE emailVerified=1 AND COALESCE(role,'user') <> 'admin' AND lower(email) IN (" + placeholders + ")").bind(...recipients).all<{email:string}>();
+        const allowed = new Set((rows.results ?? []).map((row) => row.email));
+        if (allowed.size !== recipients.length) return json({ error: "One or more recipients are not verified registered user accounts." }, 400, origin ?? undefined);
+        const results = await Promise.allSettled(recipients.map((to) => sendCampaignGmail(env, to, draft)));
+        const sent = results.filter((result) => result.status === "fulfilled").length;
+        const failed = results.length - sent;
+        if (failed) console.error("Admin campaign delivery partially failed.", { sent, failed });
+        return json({ status: failed ? "partial" : "accepted", sent, failed }, failed ? 502 : 200, origin ?? undefined);
+      }
+      if (adminCampaignRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
       if (userKeyRoute) {
         const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
         if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
