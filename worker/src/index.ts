@@ -274,6 +274,27 @@ export default {
       if (request.method === "POST" && signupPaths.has(url.pathname) && env.ALLOW_PUBLIC_SIGNUP !== "true") {
         return json({ error: "New account registration is temporarily unavailable." }, 403, origin ?? undefined);
       }
+      // Better Auth's email-OTP sign-in is passwordless and does not run the
+      // two-factor challenge. Never let an existing MFA-protected or admin
+      // account establish a session through this endpoint. New-user signup
+      // still works because the account does not exist until OTP verification.
+      if (request.method === "POST" && url.pathname === "/api/auth/sign-in/email-otp") {
+        let otpEmail = "";
+        try {
+          const body = await request.clone().json() as { email?: unknown };
+          otpEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+        } catch {
+          // Let Better Auth return the standard validation response for malformed JSON.
+        }
+        if (otpEmail) {
+          const protectedAccount = await env.DB.prepare(
+            'SELECT role, "twoFactorEnabled" AS twoFactorEnabled FROM "user" WHERE lower(email)=? LIMIT 1'
+          ).bind(otpEmail).first<{ role?: string; twoFactorEnabled?: number | boolean }>();
+          if (protectedAccount?.role === "admin" || protectedAccount?.twoFactorEnabled === true || protectedAccount?.twoFactorEnabled === 1) {
+            return json({ error: "This account must sign in with its password and complete authenticator verification. Email-code sign-in is not available for MFA-protected accounts." }, 403, origin ?? undefined);
+          }
+        }
+      }
       const securityPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/disable";
       const passwordChangePath = url.pathname === "/api/auth/change-password";
       const profileUpdatePath = url.pathname === "/api/auth/update-user";
