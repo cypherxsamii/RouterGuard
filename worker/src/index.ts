@@ -34,6 +34,12 @@ async function notifySecurity(env: Env, recipients: string[], subject: string, h
   if (failed) console.error("One or more RouterGuard security alert emails could not be delivered.", { failed, total: unique.length });
 }
 
+function scheduleSecurityNotification(ctx: WorkerExecutionContext, env: Env, recipients: string[], subject: string, heading: string, detail: string) {
+  ctx.waitUntil(notifySecurity(env, recipients, subject, heading, detail).catch((error) => {
+    console.error("RouterGuard security notification task failed.", error instanceof Error ? error.message : "unknown error");
+  }));
+}
+
 function createAuth(env: Env, ctx: WorkerExecutionContext) {
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be configured with at least 32 characters.");
@@ -83,7 +89,7 @@ function createAuth(env: Env, ctx: WorkerExecutionContext) {
         })());
       },
       onPasswordReset: async ({ user }) => {
-        await notifySecurity(env, [user.email, ...adminSecurityRecipients(env)], "RouterGuard password changed", "Password successfully changed", "The password for RouterGuard account " + user.email + " was successfully changed.");
+        scheduleSecurityNotification(ctx, env, [user.email, ...adminSecurityRecipients(env)], "RouterGuard password changed", "Password successfully changed", "The password for RouterGuard account " + user.email + " was successfully changed.");
       },
       revokeSessionsOnPasswordReset: true
     },
@@ -362,7 +368,7 @@ export default {
         try {
           const authResult = await response.clone().json().catch(() => ({})) as { twoFactorRedirect?: boolean };
           const detail = signInContext + (authResult.twoFactorRedirect ? " Additional authenticator verification was requested; this alert records the accepted password step, not proof that the MFA challenge was completed." : "");
-                    await notifySecurity(env, [loginAccountEmail], "RouterGuard sign-in activity", authResult.twoFactorRedirect ? "Sign-in verification started" : "New sign-in to your RouterGuard account", detail);
+                    scheduleSecurityNotification(ctx, env, [loginAccountEmail], "RouterGuard sign-in activity", authResult.twoFactorRedirect ? "Sign-in verification started" : "New sign-in to your RouterGuard account", detail);
         } catch (error) {
           console.error("Sign-in security notification delivery failed.", error instanceof Error ? error.message : "unknown error");
         }
@@ -373,7 +379,7 @@ export default {
           if (signedIn?.user?.email) {
             const account = signedIn.user as typeof signedIn.user & { role?: string };
             const recipients = account.role === "admin" ? [signedIn.user.email, ...adminSecurityRecipients(env)] : [signedIn.user.email];
-                        await notifySecurity(env, recipients, "RouterGuard MFA sign-in completed", "Authenticator verification completed", signInContext);
+                        scheduleSecurityNotification(ctx, env, recipients, "RouterGuard MFA sign-in completed", "Authenticator verification completed", signInContext);
           }
         } catch (error) {
           console.error("MFA sign-in notification delivery failed.", error instanceof Error ? error.message : "unknown error");
@@ -385,7 +391,7 @@ export default {
           const afterEnabled = Boolean(afterSession?.user && (afterSession.user as typeof afterSession.user & { twoFactorEnabled?: boolean }).twoFactorEnabled);
           const event = !beforeEnabled && afterEnabled ? "enabled" : beforeEnabled && !afterEnabled ? "disabled" : null;
           if (event) {
-                        await notifySecurity(env, [beforeSession.user.email, ...adminSecurityRecipients(env)],
+                        scheduleSecurityNotification(ctx, env, [beforeSession.user.email, ...adminSecurityRecipients(env)],
               "RouterGuard two-factor authentication " + event, "Two-factor authentication " + event,
               "Authenticator-based two-factor authentication was " + event + " for account " + beforeSession.user.email + ". " + signInContext);
           }
@@ -401,7 +407,7 @@ export default {
           const imageChanged = Object.prototype.hasOwnProperty.call(requestedProfile, "image") && requestedProfile.image !== oldImage;
           const changes = [nameChanged ? "display name" : "", imageChanged ? "profile photo" : ""].filter(Boolean);
           if (changes.length) {
-                        await notifySecurity(env, [profileChangeSession.user.email, ...adminSecurityRecipients(env)],
+                        scheduleSecurityNotification(ctx, env, [profileChangeSession.user.email, ...adminSecurityRecipients(env)],
               "RouterGuard profile updated", "Account profile updated",
               "The " + changes.join(" and ") + " for RouterGuard account " + profileChangeSession.user.email + " was updated. " + signInContext);
           }
@@ -411,7 +417,7 @@ export default {
       }
       if (response.ok && passwordChangeSession?.user?.email && passwordChangePath) {
         try {
-                    await notifySecurity(env, [passwordChangeSession.user.email, ...adminSecurityRecipients(env)], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked. " + signInContext);
+                    scheduleSecurityNotification(ctx, env, [passwordChangeSession.user.email, ...adminSecurityRecipients(env)], "RouterGuard password changed", "Password successfully changed", "The sign-in password for RouterGuard account " + passwordChangeSession.user.email + " was changed. Other active sessions were requested to be revoked. " + signInContext);
         }
         catch (error) { console.error("Password-change notification delivery failed.", error instanceof Error ? error.message : "unknown error"); }
       }

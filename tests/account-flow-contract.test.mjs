@@ -58,6 +58,15 @@ test('admin portal requires the server admin check and MFA challenge', () => {
   assert.ok(worker.includes('if (!user.twoFactorEnabled)'));
 });
 
+test('account security notifications run in the Worker background without delaying auth responses', () => {
+  assert.ok(worker.includes('function scheduleSecurityNotification(ctx: WorkerExecutionContext'));
+  assert.ok(worker.includes('ctx.waitUntil(notifySecurity(env, recipients, subject, heading, detail)'));
+  assert.ok(worker.includes('scheduleSecurityNotification(ctx, env, [loginAccountEmail]'));
+  assert.ok(worker.includes('scheduleSecurityNotification(ctx, env, [profileChangeSession.user.email'));
+  assert.ok(worker.includes('scheduleSecurityNotification(ctx, env, [passwordChangeSession.user.email'));
+  assert.ok(worker.includes('scheduleSecurityNotification(ctx, env, [user.email, ...adminSecurityRecipients(env)]'));
+});
+
 test('email OTP and account action templates include branded HTML and text fallbacks', () => {
   assert.ok(emailTemplates.includes('export function createEmailOtp('));
   assert.ok(emailTemplates.includes('export function createVerificationEmail('));
