@@ -299,3 +299,11 @@ test('admin panel refresh controls reload both keys and user accounts and preven
 test('revoked key reopen route uses a valid URL path regular expression', () => {
   assert.ok(worker.includes('reopen$/i)'));
 });
+
+test('profile uploads verify actual image signatures after MIME and size checks', () => {
+  assert.ok(worker.includes('imageBytes = atob(encoded)'), 'base64 image data must be decoded before acceptance');
+  assert.ok(worker.includes('imageBytes.slice(0, 8) === "\\x89PNG\\r\\n\\x1a\\n"'), 'PNG uploads must have the PNG file signature');
+  assert.ok(worker.includes('imageBytes.charCodeAt(0) === 0xff'), 'JPEG uploads must have the JPEG file signature');
+  assert.ok(worker.includes('imageBytes.slice(0, 4) === "RIFF" && imageBytes.slice(8, 12) === "WEBP"'), 'WebP uploads must have the RIFF/WEBP signature');
+  assert.ok(worker.includes('if (!matchesDeclaredType)'), 'declared MIME type must match the decoded file content');
+});

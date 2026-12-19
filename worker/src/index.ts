@@ -399,6 +399,14 @@ export default {
           if (encoded.length % 4 !== 0) return json({ error: "Profile image data is invalid." }, 400, origin ?? undefined);
           const decodedBytes = Math.floor(encoded.length * 3 / 4) - (encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0);
           if (decodedBytes > 300 * 1024) return json({ error: "Profile images must be 300 KB or smaller." }, 413, origin ?? undefined);
+          let imageBytes: string;
+          try { imageBytes = atob(encoded); } catch { return json({ error: "Profile image data is invalid." }, 400, origin ?? undefined); }
+          const isPng = imageBytes.length >= 8 && imageBytes.slice(0, 8) === "\x89PNG\r\n\x1a\n";
+          const isJpeg = imageBytes.length >= 3 && imageBytes.charCodeAt(0) === 0xff && imageBytes.charCodeAt(1) === 0xd8 && imageBytes.charCodeAt(2) === 0xff;
+          const isWebp = imageBytes.length >= 12 && imageBytes.slice(0, 4) === "RIFF" && imageBytes.slice(8, 12) === "WEBP";
+          const matchesDeclaredType = imageMatch[1].toLowerCase() === "png" ? isPng :
+            imageMatch[1].toLowerCase() === "jpeg" ? isJpeg : isWebp;
+          if (!matchesDeclaredType) return json({ error: "Profile image content does not match its declared PNG, JPEG or WebP format." }, 400, origin ?? undefined);
         }
       }
       const response = await auth.handler(request);
