@@ -311,8 +311,14 @@ export default {
     }
 
     if (url.pathname.startsWith("/api/auth/")) {
-      // Keep every public account-creation entry point closed until the owner
-      // explicitly enables registration after production email/auth testing.
+      // RouterGuard registration is OTP-first. Do not expose Better Auth's
+      // direct email/password signup endpoint, even when public signup is enabled:
+      // that route bypasses the public OTP-first account creation experience.
+      if (request.method === "POST" && url.pathname === "/api/auth/sign-up/email") {
+        return json({ error: "Password-based registration is unavailable. Create your account with the email verification code." }, 403, origin ?? undefined);
+      }
+      // Keep OTP account creation closed until the owner explicitly disables
+      // registration through the deployment setting.
       const signupPaths = new Set([
         "/api/auth/sign-up/email",
         "/api/auth/email-otp/send-verification-otp",
