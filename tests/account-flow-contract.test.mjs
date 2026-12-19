@@ -244,7 +244,7 @@ test('AI campaign writer is branded, admin-MFA gated, and leaves the generated d
   assert.ok(admin.includes("request('/api/admin/email/campaign/generate'"));
   assert.ok(admin.includes('Email body — edit manually anytime'));
   assert.ok(admin.includes('setCampaignMessage(data.message)'));
-  assert.ok(wrangler.includes('[ai]'));
+  assert.ok(workerConfig.includes('[ai]'));
 });
 
 test('admin Gmail campaigns are MFA-gated, previewable, branded, and limited to verified user recipients', () => {
