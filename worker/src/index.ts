@@ -546,10 +546,10 @@ export default {
         if (!kind) return json({ error: "Choose a valid request type." }, 400, origin ?? undefined);
         if (subject.length < 3 || subject.length > 120 || /[\\r\\n]/.test(subject)) return json({ error: "Subject must be 3–120 characters." }, 400, origin ?? undefined);
         if (reason.length < 10 || reason.length > 5000) return json({ error: "Reason must be 10–5,000 characters." }, 400, origin ?? undefined);
-        const recent = await env.DB.prepare("SELECT id FROM support_requests WHERE account_id=? AND created_at > datetime('now','-1 minute') LIMIT 1").bind(session.user.id).first<{id:string}>();
-        if (recent) return json({ error: "Please wait one minute before sending another support request." }, 429, origin ?? undefined);
         const requestId = crypto.randomUUID();
-        await env.DB.prepare("INSERT INTO support_requests (id, account_id, kind) VALUES (?, ?, ?)").bind(requestId, session.user.id, kind).run();
+        const reservation = await env.DB.prepare("INSERT INTO support_requests (id, account_id, kind) SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM support_requests WHERE account_id=? AND created_at > datetime('now','-1 minute'))")
+          .bind(requestId, session.user.id, kind, session.user.id).run();
+        if (!reservation.meta.changes) return json({ error: "Please wait one minute before sending another support request." }, 429, origin ?? undefined);
         try {
           await sendSupportRequest(env, {
             to: "cypherxsamii@gmail.com",
