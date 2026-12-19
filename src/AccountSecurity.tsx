@@ -205,6 +205,26 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
    <div className="account-security-user"><div><b>{user?.email||'Signed-in account'}</b><small>Authenticated RouterGuard account</small></div><button type="button" onClick={signOut} disabled={busy}>Sign out</button></div>
 
    <div className="profile-settings-section"><div className="profile-section-heading"><b>Profile</b><span>Personal account details</span></div><form className="account-security-form" onSubmit={saveProfile}><div className="profile-image-editor"><div className="profile-avatar">{profileImage?<img src={profileImage} alt="Profile preview"/>:<span>{(profileName||user?.email||'U').trim().charAt(0).toUpperCase()}</span>}</div><label className="profile-upload">Choose picture<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>chooseProfileImage(e.target.files?.[0])}/></label><small>JPG, PNG or WebP · Up to 300 KB</small></div><label>Display name<input value={profileName} onChange={e=>setProfileName(e.target.value)} maxLength={80} required/></label><button className="account-security-primary" disabled={busy||!profileName.trim()}>Save profile</button></form></div>
+   <div className='profile-settings-section'><div className='profile-section-heading'><b>Email address</b><span>Verify both the current and new inbox</span></div>
+    {emailChangeStage==='idle'?<form className='account-security-form' onSubmit={beginEmailChange}>
+     <label>Current email<input value={user?.email||''} readOnly disabled/></label>
+     <label>New email address<input type='email' value={newEmail} onChange={e=>setNewEmail(e.target.value)} autoComplete='email' required/></label>
+     <p className='account-security-muted'>We will send one code to your current email first, then a second code to your new email. Your account address changes only after both checks succeed.</p>
+     <button className='account-security-primary' disabled={busy||!newEmail.trim()}>Start email change</button>
+    </form>:null}
+    {emailChangeStage==='verify-current'?<form className='account-security-form' onSubmit={verifyCurrentEmailForChange}>
+     <p className='account-security-muted'>Enter the code sent to your current address: <b>{user?.email}</b>.</p>
+     <label>Current email verification code<input value={currentEmailOtp} onChange={e=>setCurrentEmailOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode='numeric' autoComplete='one-time-code' minLength={6} maxLength={6} required/></label>
+     <button className='account-security-primary' disabled={busy||currentEmailOtp.length!==6}>Verify current email and send new code</button>
+     <button type='button' className='account-security-secondary' disabled={busy} onClick={()=>{setEmailChangeStage('idle');setCurrentEmailOtp('');setNewEmailOtp('');}}>Cancel</button>
+    </form>:null}
+    {emailChangeStage==='verify-new'?<form className='account-security-form' onSubmit={confirmNewEmail}>
+     <p className='account-security-muted'>Enter the code sent to your new address: <b>{newEmail}</b>. Your account email has not changed yet.</p>
+     <label>New email verification code<input value={newEmailOtp} onChange={e=>setNewEmailOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode='numeric' autoComplete='one-time-code' minLength={6} maxLength={6} required/></label>
+     <button className='account-security-primary' disabled={busy||newEmailOtp.length!==6}>Confirm new email</button>
+     <button type='button' className='account-security-secondary' disabled={busy} onClick={()=>{setEmailChangeStage('idle');setCurrentEmailOtp('');setNewEmailOtp('');}}>Cancel</button>
+    </form>:null}
+   </div>
    <div className="profile-settings-section"><div className="profile-section-heading"><b>Password</b><span>Update sign-in password</span></div><form className="account-security-form" onSubmit={changeAccountPassword}><label>Current password<input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} autoComplete="current-password" required/></label><label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password" required/></label><label>Confirm new password<input type="password" value={confirmNewPassword} onChange={e=>setConfirmNewPassword(e.target.value)} autoComplete="new-password" required/></label><button className="account-security-primary" disabled={busy||!currentPassword||!newPassword||!confirmNewPassword}>Change password</button></form></div>
    <ActivationKeyPanel/>
    <div className="account-factor-row"><div className="account-factor-icon"><Smartphone size={19}/></div><div className="account-factor-copy"><b>Google Authenticator / TOTP</b><small>{enabled?'Enabled · Required at password sign-in':'Not enabled'}</small></div><span className={enabled?'account-factor-on':'account-factor-off'}>{enabled?'ON':'OFF'}</span></div>
