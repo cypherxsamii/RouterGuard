@@ -1,4 +1,4 @@
-const USER_ROUTES = new Set(["/", "/signin", "/signup", "/reset-password", "/demo", "/app"]);
+const USER_ROUTES = new Set(["/", "/signin", "/login", "/signup", "/reset-password", "/demo", "/app"]);
 const ADMIN_HOSTS = new Set(["router-guard-admin.pages.dev"]);
 
 export async function onRequest(context) {
