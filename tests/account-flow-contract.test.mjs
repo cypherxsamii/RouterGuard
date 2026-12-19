@@ -19,7 +19,7 @@ test('user signup uses OTP verification then first-password setup', () => {
   assert.ok(account.includes("setPhase('password-setup')"));
 });
 
-test('user sign-in and authenticated workspace require a verified session', () => {
+test('password recovery exposes request and token-based reset with strong-password rules', () => {\n  assert.ok(account.includes(\"authRequest('request-password-reset'\"));\n  assert.ok(account.includes(\"authRequest('reset-password'\"));\n  assert.ok(account.includes(\"window.location.origin+'/reset-password'\"));\n  assert.ok(account.includes('resetToken'));\n  assert.ok(worker.includes('revokeSessionsOnPasswordReset: true'));\n  assert.ok(worker.includes('resetPasswordTokenExpiresIn: 1800'));\n});\n\ntest('user sign-in and authenticated workspace require a verified session', () => {
   assert.ok(account.includes("authRequest('sign-in/email'"));
   assert.ok(account.includes("authRequest('get-session')"));
   assert.ok(portal.includes("path==='/app'"));
@@ -90,7 +90,7 @@ test('readiness verifies auth and MFA schema columns, not only table names', () 
 
 
 test('public routes stay valid, successful sign-in returns home, and unknown routes are 404', async () => {
-  const validPaths = ['/', '/signin', '/signin/', '/signup', '/demo', '/app'];
+  const validPaths = ['/', '/signin', '/signin/', '/signup', '/reset-password', '/demo', '/app'];
   for (const path of validPaths) {
     let nextCalled = false;
     const response = await onRequest({
