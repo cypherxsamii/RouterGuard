@@ -121,7 +121,7 @@ test('readiness verifies auth and MFA schema columns, not only table names', () 
 });
 
 
-test('public routes stay valid, successful sign-in returns home, and unknown routes are 404', async () => {
+test('public routes stay valid, successful authentication opens the session-verified workspace, and unknown routes are 404', async () => {
   const validPaths = ['/', '/signin', '/signin/', '/login', '/login/', '/signup', '/reset-password', '/demo', '/app'];
   for (const path of validPaths) {
     let nextCalled = false;
@@ -149,6 +149,7 @@ test('public routes stay valid, successful sign-in returns home, and unknown rou
   });
   assert.equal(adminHostResponse.status, 404);
 
-  assert.ok(portal.includes("onAuthenticated={()=>navigate('/')}"), 'successful authentication must return to the welcome URL');
+  assert.ok(portal.includes("onAuthenticated={()=>navigate('/app')}"), 'successful signup and sign-in must open the authenticated workspace');
+  assert.ok(portal.includes("fetch(API_BASE+'/api/auth/get-session',{credentials:'include',cache:'no-store'})"), 'workspace must verify the backend session before rendering the account');
   assert.ok(account.includes("onNavigate('/signin')"), 'signup back-link must use the valid sign-in route');
 });
