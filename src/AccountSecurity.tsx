@@ -1,5 +1,6 @@
 import {useEffect,useState,type FormEvent} from 'react';
 import {Copy,Eye,EyeOff,KeyRound,LockKeyhole,ShieldCheck,Smartphone} from 'lucide-react';
+import {QRCodeSVG} from 'qrcode.react';
 import ActivationKeyPanel from './ActivationKeyPanel';
 
 import {getApiBase} from './apiBase';
@@ -46,10 +47,10 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
  const [phase,setPhase]=useState<Phase>('checking');
  const [user,setUser]=useState<SessionUser|null>(null);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [name,setName]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [showPassword,setShowPassword]=useState(false);const [showConfirm,setShowConfirm]=useState(false);
- const [code,setCode]=useState('');const [secret,setSecret]=useState('');const [backupMode,setBackupMode]=useState(false);
+ const [code,setCode]=useState('');const [secret,setSecret]=useState('');const [totpUri,setTotpUri]=useState('');const [backupMode,setBackupMode]=useState(false);
  const [backupCodes,setBackupCodes]=useState<string[]>([]);
  const [notice,setNotice]=useState('');const [error,setError]=useState('');const [resetToken,setResetToken]=useState('');const [resetRequestSent,setResetRequestSent]=useState(false);
- const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);const [profileName,setProfileName]=useState('');const [profileImage,setProfileImage]=useState('');const [currentPassword,setCurrentPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmNewPassword,setConfirmNewPassword]=useState('');
+ const [busy,setBusy]=useState(false);const [copied,setCopied]=useState(false);const [secretCopied,setSecretCopied]=useState(false);const [profileName,setProfileName]=useState('');const [profileImage,setProfileImage]=useState('');const [currentPassword,setCurrentPassword]=useState('');const [newPassword,setNewPassword]=useState('');const [confirmNewPassword,setConfirmNewPassword]=useState('');
  const [newEmail,setNewEmail]=useState('');const [currentEmailOtp,setCurrentEmailOtp]=useState('');const [newEmailOtp,setNewEmailOtp]=useState('');const [emailChangeStage,setEmailChangeStage]=useState('idle');
 
  async function refreshSession(){
@@ -109,7 +110,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
    const uri=String(result.totpURI||'');const codes=Array.isArray(result.backupCodes)?result.backupCodes.map(String):[];
    const key=getManualSecret(uri);
    if(!key) throw new Error('The authenticator setup response did not include a valid TOTP secret.');
-   setSecret(key);setBackupCodes(codes);setPassword('');setCode('');setPhase('enrollment');
+   setSecret(key);setTotpUri(uri);setSecretCopied(false);setBackupCodes(codes);setPassword('');setCode('');setPhase('enrollment');
   }catch(e){setError(readableError(e,'Authenticator setup could not be started. Please try again.'));}
   finally{setBusy(false);}
  }
@@ -117,7 +118,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
   event.preventDefault();setBusy(true);setError('');
   try{
    await authRequest('two-factor/verify-totp',{code,trustDevice:false});
-   setCode('');setSecret('');setBackupCodes([]);await refreshSession();setNotice('Authenticator enabled. Future password sign-ins will require a code.');
+   setCode('');setSecret('');setTotpUri('');setBackupCodes([]);await refreshSession();setNotice('Authenticator enabled. Future password sign-ins will require a code.');
   }catch(e){setError(readableError(e,'The authenticator code was not accepted. Please try again.'));}
   finally{setBusy(false);}
  }
@@ -155,11 +156,14 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
  async function changeAccountPassword(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(newPassword.length<12||newPassword.length>128||!/[A-Z]/.test(newPassword)||!/[a-z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[^A-Za-z0-9]/.test(newPassword)){setError('Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}if(newPassword!==confirmNewPassword){setError('New passwords do not match.');setBusy(false);return;}try{await authRequest('change-password',{currentPassword,newPassword,revokeOtherSessions:true});setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setNotice('Password changed. A security notification will be sent to your account email.');}catch(e){setError(readableError(e,'We could not change your password. Check your current password and try again.'));}finally{setBusy(false);}}
  async function signOut(){
   setBusy(true);try{await authRequest('sign-out',{});}catch{/* Session may already be expired. */}
-  setUser(null);setPassword('');setCode('');setSecret('');setBackupCodes([]);setPhase('signed-out');setNotice('Signed out.');onUnauthenticated?.();
+  setUser(null);setPassword('');setCode('');setSecret('');setTotpUri('');setBackupCodes([]);setPhase('signed-out');setNotice('Signed out.');onUnauthenticated?.();
   setBusy(false);
  }
  async function copyCodes(){
   try{await navigator.clipboard.writeText(backupCodes.join('\n'));setCopied(true);}catch{setError('Clipboard access was blocked. Copy the codes manually.');}
+ }
+ async function copySecret(){
+  try{await navigator.clipboard.writeText(secret);setSecretCopied(true);}catch{setError('Clipboard access was blocked. Select and copy the setup key manually.');}
  }
  const enabled=Boolean(user?.twoFactorEnabled);
  return <section className="account-security panel">
@@ -246,10 +250,11 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
   </div>:null}
   {phase==='enrollment'?<div className="account-security-content">
    <div className="account-security-note"><KeyRound size={17}/><span>In Google Authenticator, choose <b>Enter a setup key</b>. Account: {user?.email||'RouterGuard account'} · Service: RouterGuard · Key type: Time based.</span></div>
-   <label className="account-secret-label">Your private setup key</label><code className="account-secret">{secret}</code>
+   <div className="authenticator-qr-panel"><b>Scan with your authenticator app</b><p>Open Google Authenticator or another TOTP app and scan this private QR code.</p><div className="authenticator-qr"><QRCodeSVG value={totpUri} size={220} level="M" includeMargin={true} title="Private RouterGuard authenticator setup QR code"/></div><small>Keep this QR code private. Anyone who scans it can generate your sign-in codes.</small></div>
+   <label className="account-secret-label">Manual setup key</label><div className="account-secret-row"><code className="account-secret">{secret}</code><button type="button" className="account-secret-copy" onClick={()=>void copySecret()}><Copy size={14}/>{secretCopied?'Copied':'Copy key'}</button></div>
    <p className="account-security-muted">This key is sensitive. Do not send it to anyone or save it in a public place. Enter it only in your authenticator app.</p>
    {backupCodes.length>0?<div className="backup-code-panel"><div><b>One-time recovery codes</b><small>Save these offline now. Each code can be used once.</small></div><button type="button" onClick={copyCodes}><Copy size={14}/>{copied?'Copied':'Copy codes'}</button><div className="backup-code-grid">{backupCodes.map(item=><code key={item}>{item}</code>)}</div></div>:null}
-   <form className="account-security-form" onSubmit={confirmEnrollment}><label>Enter the current 6-digit code to confirm setup<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" minLength={6} maxLength={6} required/></label><button className="account-security-primary" disabled={busy||code.length!==6}>{busy?'Verifying…':'Confirm and enable'}</button><button type="button" className="account-security-secondary" onClick={()=>{setPhase('signed-in');setSecret('');setBackupCodes([]);setCode('');}}>Cancel setup</button></form>
+   <form className="account-security-form" onSubmit={confirmEnrollment}><label>Enter the current 6-digit code to confirm setup<input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="6-digit code" minLength={6} maxLength={6} required/></label><button className="account-security-primary" disabled={busy||code.length!==6}>{busy?'Verifying…':'Confirm and enable'}</button><button type="button" className="account-security-secondary" onClick={()=>{setPhase('signed-in');setSecret('');setTotpUri('');setBackupCodes([]);setCode('');}}>Cancel setup</button></form>
   </div>:null}
   {error&&<p className="account-security-error" role="alert">{error}</p>}
   {notice&&phase!=='signed-out'&&phase!=='checking'&&<p className="account-security-success" role="status">{notice}</p>}
