@@ -18,7 +18,7 @@ test('DNS rules are stored locally and scoped to the selected router profile',()
 
 test('DNS workspace clearly does not claim enforcement and exports a safe policy document',()=>{
  assert.ok(page.includes('not an active DNS filter'));
- assert.ok(page.includes('enforcement:'not-applied''));
+ assert.ok(page.includes("enforcement:'not-applied'"));
  assert.ok(page.includes('They are not sent to your router, DNS provider or cloud'));
 });
 
