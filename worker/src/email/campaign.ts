@@ -28,8 +28,8 @@ function linkify(value: string): string {
 }
 
 function contactActions(body: string, subject: string): string {
-  const phoneMatch = body.match(/(?:\+\d[\d\s().-]{7,}\d)/);
-  const phone = phoneMatch?.[0].replace(/\D/g, "") ?? "";
+  const phoneMatch = body.match(/(?:\+\d[\d\s().-]{7,}\d|\b03\d{9}\b)/);
+  const rawPhone = phoneMatch?.[0].replace(/\D/g, "") ?? "";\n  const phone = rawPhone.startsWith("03") && rawPhone.length === 11 ? "92" + rawPhone.slice(1) : rawPhone;
   const emailMatch = body.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
   const actions: string[] = [];
   if (phone.length >= 8 && phone.length <= 15) {
