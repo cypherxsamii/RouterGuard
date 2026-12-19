@@ -239,3 +239,18 @@ test('admin Gmail campaigns are MFA-gated, previewable, branded, and limited to 
   assert.ok(campaign.includes('https?:'));
   assert.ok(gmail.includes('export async function sendCampaignGmail'));
 });
+
+test('campaign HTML escapes content and only turns safe HTTP(S) URLs into links', () => {
+  const campaign = read('../worker/src/email/campaign.ts');
+  assert.ok(campaign.includes('function escapeHtml('), 'all user-provided HTML content must be escaped');
+  assert.ok(campaign.includes('function linkify('), 'link rendering must escape surrounding text');
+  assert.ok(campaign.includes('new URL(candidate)'), 'URLs must be parsed before being placed in an href');
+  assert.ok(campaign.includes('parsed.protocol === "https:" || parsed.protocol === "http:"'), 'only HTTP and HTTPS links are allowed');
+  assert.ok(campaign.includes('!parsed.username && !parsed.password'), 'credential-bearing URLs must not become clickable links');
+  assert.ok(campaign.includes('escapeHtml(parsed.toString())'), 'validated href values must still be HTML-escaped');
+  assert.ok(campaign.includes('escapeHtml(subject)'), 'the subject must be escaped in the HTML heading');
+  assert.ok(campaign.includes('escapeHtml(key)'), 'activation keys must be escaped in HTML');
+  assert.ok(campaign.includes('.replace(/[\\r\\n]/g, " ").slice(0, 150)'), 'email subjects must be single-line and length-limited');
+  assert.ok(campaign.includes('body.length > 12000'), 'campaign body size must be bounded');
+  assert.ok(campaign.includes('key.length > 180'), 'activation key size must be bounded');
+});
