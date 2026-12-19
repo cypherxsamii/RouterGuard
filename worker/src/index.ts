@@ -322,10 +322,34 @@ export default {
       if (request.method === "POST" && signupPaths.has(url.pathname) && env.ALLOW_PUBLIC_SIGNUP !== "true") {
         return json({ error: "New account registration is temporarily unavailable." }, 403, origin ?? undefined);
       }
-      // Better Auth's email-OTP sign-in is passwordless and does not run the
-      // two-factor challenge. Never let an existing MFA-protected or admin
-      // account establish a session through this endpoint. New-user signup
-      // still works because the account does not exist until OTP verification.
+      // The email-OTP endpoint is used only to finish a new public signup.
+      // Existing accounts must use password sign-in (and their MFA challenge,
+      // when enabled); otherwise this endpoint would silently become a
+      // passwordless login path for every non-MFA account.
+      if (request.method === "POST" &&
+          (url.pathname === "/api/auth/email-otp/send-verification-otp" ||
+           url.pathname === "/api/auth/sign-in/email-otp")) {
+        let otpEmail = "";
+        let otpType = "";
+        try {
+          const body = await request.clone().json() as { email?: unknown; type?: unknown };
+          otpEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+          otpType = typeof body.type === "string" ? body.type : "";
+        } catch {
+          // Let Better Auth return its standard validation response.
+        }
+        if (otpEmail && (url.pathname.endsWith("/sign-in/email-otp") || otpType === "sign-in")) {
+          const existingAccount = await env.DB.prepare(
+            'SELECT id FROM "user" WHERE lower(email)=? LIMIT 1'
+          ).bind(otpEmail).first<{ id: string }>();
+          if (existingAccount) {
+            return json({ error: "This email already has a RouterGuard account. Sign in with your password instead." }, 409, origin ?? undefined);
+          }
+        }
+      }
+      // New-user signup still works because the user row is created only after
+      // a valid signup OTP is submitted. Existing accounts never get a
+      // passwordless session from this endpoint.
       if (request.method === "POST" && url.pathname === "/api/auth/sign-in/email-otp") {
         let otpEmail = "";
         try {

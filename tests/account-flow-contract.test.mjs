@@ -53,6 +53,16 @@ test('workspace header shows the verified signup profile and profile updates pro
   assert.ok(account.includes('onUserUpdated?.(updated)'), 'saved profile changes should be propagated to the workspace header');
 });
 
+test('signup OTP cannot become passwordless sign-in for an existing account', () => {
+  const sendGuard = worker.indexOf('url.pathname === "/api/auth/email-otp/send-verification-otp" ||');
+  const verifyGuard = worker.indexOf('url.pathname === "/api/auth/sign-in/email-otp") {', sendGuard);
+  assert.ok(sendGuard >= 0, 'signup OTP requests must be checked before Better Auth sends a code');
+  assert.ok(verifyGuard > sendGuard, 'OTP completion must also be checked before Better Auth creates a session');
+  assert.ok(worker.includes('otpType === "sign-in"'), 'only signup-purpose OTP requests should be restricted');
+  assert.ok(worker.includes('SELECT id FROM "user" WHERE lower(email)=? LIMIT 1'), 'existing accounts must be looked up case-insensitively');
+  assert.ok(worker.includes('This email already has a RouterGuard account. Sign in with your password instead.'));
+});
+
 test('passwordless email OTP cannot bypass MFA for existing protected accounts', () => {
   const guard = worker.indexOf('url.pathname === "/api/auth/sign-in/email-otp"');
   const adminGuard = worker.indexOf('protectedAccount?.role === "admin"', guard);
