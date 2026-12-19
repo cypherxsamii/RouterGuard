@@ -121,6 +121,7 @@ function createAuth(env: Env, ctx: WorkerExecutionContext) {
       emailOTP({
         overrideDefaultEmailVerification: true,
         sendVerificationOnSignUp: true,
+        changeEmail: { enabled: true, verifyCurrentEmail: true },
         otpLength: 6,
         expiresIn: 300,
         allowedAttempts: 3,
