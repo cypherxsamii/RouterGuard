@@ -11,6 +11,7 @@ import SupportRequestForm from './SupportRequestForm';
 import {getApiBase} from './apiBase';
 import RouterProfileVault from './RouterProfileVault';
 import {DevicesPage,TrafficPage,CompatibilityPage} from './WorkspaceFeaturePages';
+import DNSPolicyPage from './DNSPolicyPage';
 import type {RouterIdentity,Capability} from './types';
 
 const seed:RouterIdentity={manufacturer:'',model:'',firmware:'',confidence:'unknown'};
@@ -57,7 +58,7 @@ export default function App({onSessionExpired,accountUser,onAccountUserChange}:{
      active==='Devices'?<DevicesPage gateway={gateway}/>:
      active==='Live traffic'?<TrafficPage/>:
      active==='Router compatibility'?<CompatibilityPage router={router} capabilities={caps}/>:
-     active==='DNS insights'?(planRank>=1?<UnlockedFeaturePage title="DNS & website controls" tier="Advanced" description="Advanced plan access is active. Configure only supported DNS resolver or gateway integrations." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>:<LockedPage title="DNS & website controls" tier="Advanced" description="Domain visibility and blocking require an Advanced or Pro activation key and a supported DNS resolver or gateway policy integration." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>):
+     active==='DNS insights'?(planRank>=1?<DNSPolicyPage profileId={selectedProfileId} plan={currentPlan}/>:<LockedPage title="DNS & website controls" tier="Advanced" description="Domain visibility and blocking require an Advanced or Pro activation key and a supported DNS resolver or gateway policy integration." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>):
      active==='Security'?(planRank>=2?<UnlockedFeaturePage title="Advanced security operations" tier="Pro" description="Pro plan access is active. Advanced inspection and prevention still require supported integrations and explicit owner approval." features={['Packet capture and protocol analysis','IDS/IPS integrations','Advanced firewall policies and owner-approved response']}/>:<LockedPage title="Advanced security operations" tier="Pro" description="Advanced inspection and prevention tools require a Pro activation key and supported router/gateway integrations." features={['Packet capture and protocol analysis','IDS/IPS integrations','Advanced firewall policies and owner-approved response']}/>):
      <div>
       <div className="stats">
