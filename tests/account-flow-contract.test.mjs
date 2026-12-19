@@ -11,7 +11,7 @@ const emailTemplates = read('../worker/src/email/templates.ts');
 const workerConfig = read('../worker/wrangler.toml');
 
 test('user signup uses OTP verification then first-password setup', () => {
-  assert.ok(portal.includes("path==='/login'||path==='/signup'"));
+  assert.ok(portal.includes("path==='/signin'||path==='/signup'"));
   assert.ok(account.includes("authRequest('email-otp/send-verification-otp'"));
   assert.ok(account.includes("authRequest('sign-in/email-otp'"));
   assert.ok(account.includes("authRequest('account/set-password'"));
