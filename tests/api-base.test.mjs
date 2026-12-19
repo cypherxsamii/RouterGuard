@@ -41,7 +41,7 @@ test('user portal exposes welcome, sign-in, signup, demo and workspace paths', (
   assert.ok(source.includes("path==='/demo'"));
   assert.ok(source.includes("onAuthenticated={()=>navigate('/')}"));
   assert.ok(source.includes('Page not found'));
-  assert.ok(source.includes('sessionLockFailed'));
+  assert.doesNotMatch(source, /lockPreviousSession|sessionLockReady|sessionLockFailed|\/api\/auth\/sign-out/);
 });
 test('admin portal starts locked and requires explicit fresh sign-in', () => {
   const source = readFileSync(new URL('../src/AdminPortal.tsx', import.meta.url), 'utf8');
@@ -60,4 +60,13 @@ test('Pages middleware serves only declared user and admin routes', async () => 
   assert.equal((await call('https://router-guard-admin.pages.dev/')).status, 200);
   assert.equal((await call('https://router-guard-admin.pages.dev/admin')).status, 404);
   assert.equal((await call('https://router-guard.pages.dev/api/auth/get-session')).status, 200);
+});
+
+
+test('loading the portal never signs out an existing authenticated session', () => {
+  const source = readFileSync(new URL('../src/PortalEntry.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /lockPreviousSession|sessionLockReady|sessionLockFailed/);
+  assert.doesNotMatch(source, /fetch\(API_BASE\s*\+\s*['"]\/api\/auth\/sign-out/);
+  assert.match(source, /fetch\(API_BASE\s*\+\s*['"]\/api\/auth\/get-session/);
+  assert.ok(source.includes("onAuthenticated={()=>navigate('/')}"), 'successful sign-in should return to the welcome page without discarding the session');
 });
