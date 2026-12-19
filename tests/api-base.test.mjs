@@ -39,7 +39,7 @@ test('user portal exposes welcome, sign-in, signup, demo and workspace paths', (
   assert.ok(source.includes("path==='/signin'"));
   assert.ok(source.includes("path==='/signup'"));
   assert.ok(source.includes("path==='/demo'"));
-  assert.ok(source.includes("onAuthenticated={()=>navigate('/')}"));
+  assert.ok(source.includes("onAuthenticated={()=>navigate('/app')}"));
   assert.ok(source.includes('Page not found'));
   assert.doesNotMatch(source, /lockPreviousSession|sessionLockReady|sessionLockFailed|\/api\/auth\/sign-out/);
 });
@@ -68,5 +68,5 @@ test('loading the portal never signs out an existing authenticated session', () 
   assert.doesNotMatch(source, /lockPreviousSession|sessionLockReady|sessionLockFailed/);
   assert.doesNotMatch(source, /fetch\(API_BASE\s*\+\s*['"]\/api\/auth\/sign-out/);
   assert.match(source, /fetch\(API_BASE\s*\+\s*['"]\/api\/auth\/get-session/);
-  assert.ok(source.includes("onAuthenticated={()=>navigate('/')}"), 'successful sign-in should return to the welcome page without discarding the session');
+  assert.ok(source.includes("onAuthenticated={()=>navigate('/app')}"), 'successful sign-in should open the session-verified workspace');
 });
