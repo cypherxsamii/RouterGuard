@@ -212,7 +212,9 @@ export default {
       }
       const authReady = Boolean(env.BETTER_AUTH_SECRET && env.BETTER_AUTH_SECRET.length >= 32 && env.BETTER_AUTH_URL && allowedOrigins(env).length > 0);
       const emailReady = Boolean(
-        env.GOOGLE_APP_PASSWORD?.trim() &&
+        env.GOOGLE_CLIENT_ID?.trim() &&
+        env.GOOGLE_CLIENT_SECRET?.trim() &&
+        env.GOOGLE_REFRESH_TOKEN?.trim() &&
         env.ROUTERGUARD_FROM_EMAIL?.trim() &&
         env.ROUTERGUARD_LOGO_URL?.trim()
       );
