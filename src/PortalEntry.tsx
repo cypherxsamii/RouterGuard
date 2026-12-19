@@ -9,7 +9,7 @@ const API_BASE=getApiBase();
 
 
 type PortalMode='welcome'|'guest';
-function normalizePortalPath(value:string):string{const normalized=value.replace(/\\/+$/,'')||'/';return normalized==='/login'?'/signin':normalized;}
+function normalizePortalPath(value:string):string{const normalized=value.replace(/\/+$/,'')||'/';return normalized==='/login'?'/signin':normalized;}
 function Brand(){return <div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>SMART NETWORK SECURITY</span></div></div>;}
 
 function UserPortalWelcome({navigate}:{navigate:(path:string)=>void}){
@@ -103,9 +103,9 @@ export default function PortalEntry(){
  const buildPortal=(import.meta.env.VITE_PORTAL||'').toLowerCase();
  const host=typeof window!=='undefined'?window.location.hostname.toLowerCase():'';
  const isAdminPortal=buildPortal==='admin'||host==='router-guard-admin.pages.dev'||host.endsWith('.router-guard-admin.pages.dev');
- const [path,setPath]=useState(()=>typeof window!=='undefined'?window.location.pathname.replace(/\/$/,'')||'/':'/');
- useEffect(()=>{const onPopState=()=>setPath(window.location.pathname.replace(/\/$/,'')||'/');window.addEventListener('popstate',onPopState);return ()=>window.removeEventListener('popstate',onPopState);},[]);
- function navigate(nextPath:string){const normalized=nextPath==='/'?'/':nextPath.toLowerCase().replace(/\/$/,'');window.history.pushState({},'',normalized);setPath(normalized);window.scrollTo({top:0,behavior:'smooth'});}
+ const [path,setPath]=useState(()=>typeof window!=='undefined'?normalizePortalPath(window.location.pathname):'/');
+ useEffect(()=>{if(window.location.pathname.replace(/\/+$/,'')==='/login'){window.history.replaceState({},'','/signin');setPath('/signin');}const onPopState=()=>setPath(normalizePortalPath(window.location.pathname));window.addEventListener('popstate',onPopState);return ()=>window.removeEventListener('popstate',onPopState);},[]);
+ function navigate(nextPath:string){const normalized=normalizePortalPath(nextPath.toLowerCase());window.history.pushState({},'',normalized);setPath(normalized);window.scrollTo({top:0,behavior:'smooth'});}
  if(isAdminPortal)return <AdminPortal/>;
  if(path==='/app')return <AuthenticatedWorkspace navigate={navigate}/>;
  if(path==='/demo')return <App/>;
