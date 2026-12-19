@@ -6,7 +6,7 @@ export async function onRequest(context) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
 
   // The API proxy and real static assets must remain reachable.
-  if (path === "/api" || path.startsWith("/api/") || /\.[a-zA-Z0-9]{1,12}$/.test(path)) {
+  if (path === "/api" || path.startsWith("/api/") || /\.(?:js|mjs|css|map|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|json|txt|xml|webmanifest)$/i.test(path)) {
     return context.next();
   }
 
