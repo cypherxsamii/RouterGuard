@@ -101,10 +101,11 @@ export default function PortalEntry(){
  const buildPortal=(import.meta.env.VITE_PORTAL||'').toLowerCase();
  const host=typeof window!=='undefined'?window.location.hostname.toLowerCase():'';
  const isAdminPortal=buildPortal==='admin'||host==='router-guard-admin.pages.dev'||host.endsWith('.router-guard-admin.pages.dev');
- const [path,setPath]=useState(()=>typeof window!=='undefined'?window.location.pathname.toLowerCase():'/');
+ const [path,setPath]=useState('/');
+ useEffect(()=>{if(window.location.pathname!=='/'||window.location.search||window.location.hash)window.history.replaceState({},'', '/');},[]);
 
- useEffect(()=>{const onPopState=()=>setPath(window.location.pathname.toLowerCase());window.addEventListener('popstate',onPopState);return ()=>window.removeEventListener('popstate',onPopState);},[]);
- function navigate(nextPath:string){const normalized=nextPath==='/'?'/':nextPath.toLowerCase();if(window.location.pathname!==normalized)window.history.pushState({},'',normalized);setPath(normalized);window.scrollTo({top:0,behavior:'smooth'});}
+ useEffect(()=>{const onPopState=()=>{if(window.location.pathname!=='/'||window.location.search||window.location.hash)window.history.replaceState({},'', '/');setPath('/');};window.addEventListener('popstate',onPopState);return ()=>window.removeEventListener('popstate',onPopState);},[]);
+ function navigate(nextPath:string){const normalized=nextPath==='/'?'/':nextPath.toLowerCase();if(window.location.pathname!=='/'||window.location.search||window.location.hash)window.history.replaceState({},'', '/');setPath(normalized);window.scrollTo({top:0,behavior:'smooth'});}
  if(isAdminPortal)return <AdminPortal/>;
  if(path==='/app')return <AuthenticatedWorkspace navigate={navigate}/>;
  if(path==='/login'||path==='/signup'){
