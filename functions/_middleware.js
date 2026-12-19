@@ -3,10 +3,10 @@ const ADMIN_HOSTS = new Set(["router-guard-admin.pages.dev"]);
 
 export async function onRequest(context) {
   const url = new URL(context.request.url);
-  const path = url.pathname.replace(/\\/+$/, "") || "/";
+  const path = url.pathname.replace(/\/+$/, "") || "/";
 
   // The API proxy and real static assets must remain reachable.
-  if (path === "/api" || path.startsWith("/api/") || /\\.[a-zA-Z0-9]{1,12}$/.test(path)) {
+  if (path === "/api" || path.startsWith("/api/") || /\.[a-zA-Z0-9]{1,12}$/.test(path)) {
     return context.next();
   }
 
