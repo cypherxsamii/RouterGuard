@@ -206,3 +206,20 @@ test('initial admin promotion is an explicit verified-account-only D1 operation,
   assert.ok(migrationGuide.replace(/[*_`#]/g, '').replace(/\s+/g, ' ').includes('not a public HTTP endpoint'), 'promotion instructions must state that bootstrap is not a public endpoint');
   assert.ok(worker.includes('account.role !== "admin" || !account.twoFactorEnabled'), 'admin APIs remain MFA gated');
 });
+
+test('activation grants drive the live plan display and can be removed by their owner', () => {
+  const activationPanel = read('../src/ActivationKeyPanel.tsx');
+  const planCenter = read('../src/PlanCenter.tsx');
+  assert.ok(worker.includes('/api/activation-keys/deactivate'));
+  assert.ok(worker.includes('WHERE id=? AND account_id=? AND deactivated_at IS NULL'), 'users may only deactivate their own active grant');
+  assert.ok(worker.includes('activationId: entitlement?.activationId ?? null'));
+  assert.ok(worker.includes('status:"activated",activationId'), 'redemption returns the grant reference for later removal');
+  assert.ok(activationPanel.includes('Remove activation'));
+  assert.ok(activationPanel.includes('Refresh plan'));
+  assert.ok(planCenter.includes("fetch(API+'/api/account/entitlement'"));
+  assert.ok(planCenter.includes("setCurrentPlan(String(data.plan||'basic').toLowerCase())"));
+  assert.ok(!planCenter.includes('Current plan: Basic · Free'), 'plan display must not be hard-coded to Basic');
+  const admin = read('../src/AdminPanel.tsx');
+  assert.ok(admin.includes('refreshKeys()'));
+  assert.ok(admin.includes("Refreshing…"));
+});

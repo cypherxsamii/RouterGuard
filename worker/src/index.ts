@@ -581,21 +581,33 @@ export default {
         const reservation = await env.DB.prepare("UPDATE activation_keys SET activation_count=activation_count+1 WHERE id=? AND status='active' AND expires_at>? AND activation_count<max_activations")
           .bind(key.id,now).run();
         if (!reservation.meta.changes) return json({ error: "Key is no longer available." }, 409, origin ?? undefined);
+        const activationId = crypto.randomUUID();
         try {
           await env.DB.prepare("INSERT INTO activation_key_activations (id,key_id,account_id) VALUES (?,?,?)")
-            .bind(crypto.randomUUID(),key.id,session.user.id).run();
+            .bind(activationId,key.id,session.user.id).run();
         } catch {
           await env.DB.prepare("UPDATE activation_keys SET activation_count=MAX(0,activation_count-1) WHERE id=?").bind(key.id).run();
           return json({ error: "This key could not be activated for this account." }, 409, origin ?? undefined);
         }
-        return json({ status:"activated",plan:key.plan,maxRouters:key.maxRouters,expiresAt:key.expiresAt },201,origin ?? undefined);
+        return json({ status:"activated",activationId,plan:key.plan,maxRouters:key.maxRouters,expiresAt:key.expiresAt },201,origin ?? undefined);
+      }
+
+      if (url.pathname === "/api/activation-keys/deactivate" && request.method === "POST") {
+        let body: { activationId?: unknown };
+        try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+        const activationId = typeof body.activationId === "string" ? body.activationId : "";
+        if (!activationId || activationId.length > 64) return json({ error: "A valid activation is required." }, 400, origin ?? undefined);
+        const changed = await env.DB.prepare("UPDATE activation_key_activations SET deactivated_at=? WHERE id=? AND account_id=? AND deactivated_at IS NULL")
+          .bind(now, activationId, session.user.id).run();
+        if (!changed.meta.changes) return json({ error: "Activation not found or already removed." }, 404, origin ?? undefined);
+        return json({ status: "deactivated" }, 200, origin ?? undefined);
       }
 
       if (url.pathname === "/api/account/entitlement" && request.method === "GET") {
         const entitlement = await env.DB.prepare(
-          "SELECT k.plan, k.max_routers AS maxRouters, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
-        ).bind(session.user.id,now).first<{plan:string;maxRouters:number;expiresAt:string}>();
-        return json({ plan: entitlement?.plan ?? "basic", maxRouters: entitlement?.maxRouters ?? 1, expiresAt: entitlement?.expiresAt ?? null },200,origin ?? undefined);
+          "SELECT a.id AS activationId, k.plan, k.max_routers AS maxRouters, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
+        ).bind(session.user.id,now).first<{activationId:string;plan:string;maxRouters:number;expiresAt:string}>();
+        return json({ plan: entitlement?.plan ?? "basic", maxRouters: entitlement?.maxRouters ?? 1, expiresAt: entitlement?.expiresAt ?? null, activationId: entitlement?.activationId ?? null },200,origin ?? undefined);
       }
     }
 
