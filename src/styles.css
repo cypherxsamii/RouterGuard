@@ -347,3 +347,13 @@
  .side.mobile-open .sidefoot{display:block}
  .side.mobile-open .nav{font-size:12px;justify-content:flex-start;padding:0 11px}
 }
+
+/* Authenticated account identity in the workspace header. */
+.account-profile-button{display:inline-flex;align-items:center;gap:9px;min-width:0;max-width:220px;padding:4px 9px 4px 5px;border:1px solid #344b59;border-radius:999px;background:#10232d;color:#dcebe7;cursor:pointer}
+.account-profile-button:hover{border-color:#69cda5;background:#15332e}
+.account-profile-button>img,.account-profile-initials{width:29px;height:29px;flex:none;border-radius:50%;object-fit:cover}
+.account-profile-initials{display:grid;place-items:center;background:linear-gradient(145deg,#1d6b53,#17445a);border:1px solid #4b9a79;color:#e2fff2;font-size:10px;font-weight:700;letter-spacing:.3px}
+.account-profile-name{max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:600}
+.app.light .account-profile-button{background:#f2f8f5;border-color:#c9ddd3;color:#214338}
+.app.light .account-profile-button:hover{background:#e5f5ec;border-color:#4a9b78}
+@media(max-width:700px){.account-profile-name{display:none}.account-profile-button{padding:4px}.account-profile-button>img,.account-profile-initials{width:30px;height:30px}}
