@@ -21,7 +21,9 @@ test('SQL statements are static and user-controlled values are bound separately'
     if (sqlExpression.includes('${')) {
       // The only interpolated SQL is PRAGMA table_info, where the identifier
       // comes from Object.entries(requiredColumns), a fixed server-side map.
-      assert.match(sqlExpression, /^\x60PRAGMA table_info\("\$\{table\}"\)\x60$/);
+      // The generic prepare-call matcher ends at the first SQL parenthesis,
+      // so validate the complete template literal directly against Worker source.
+      assert.match(worker, /\.prepare\(\x60PRAGMA table_info\("\$\{table\}"\)\x60\)/);
       assert.match(worker, /const requiredColumns: Record<string, string\[\]> = \{[\s\S]*?\};[\s\S]*?Object\.entries\(requiredColumns\)/);
     }
     assert.ok(!/\+\s*(?:request|body|url|session|target|key|raw|email)/i.test(sqlExpression),
