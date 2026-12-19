@@ -22,7 +22,7 @@ function LockedPage({title,tier,description,features}:{title:string;tier:string;
 type AccountProfile={id?:string;name?:string;email:string;image?:string|null;twoFactorEnabled?:boolean};
 function profileInitials(name?:string,email?:string):string{
  const value=(name||email||'A').trim();
- const words=value.split(/\\s+/).filter(Boolean);
+ const words=value.split(/\s+/).filter(Boolean);
  if(words.length>1)return (words[0][0]+words[words.length-1][0]).toUpperCase();
  return (words[0]?.slice(0,1)||'A').toUpperCase();
 }
