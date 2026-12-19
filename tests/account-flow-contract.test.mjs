@@ -22,6 +22,15 @@ test('user signup uses OTP verification then first-password setup', () => {
   assert.ok(account.includes("setPhase('password-setup')"));
 });
 
+test('direct email/password signup is closed so public registration stays OTP-first', () => {
+  const directSignupGuard = worker.indexOf('url.pathname === "/api/auth/sign-up/email")');
+  const authDispatcher = worker.indexOf('if (url.pathname.startsWith("/api/auth/"))');
+  assert.ok(directSignupGuard >= 0, 'the direct Better Auth password-signup route must be explicitly denied');
+  assert.ok(directSignupGuard < authDispatcher, 'the direct signup route must be blocked before Better Auth handles it');
+  assert.ok(worker.includes('Password-based registration is unavailable. Create your account with the email verification code.'));
+  assert.ok(worker.includes('url.pathname === "/api/auth/email-otp/send-verification-otp"'), 'OTP signup remains the supported public registration path');
+});
+
 test('password recovery exposes request and token-based reset with strong-password rules', () => {
   assert.ok(account.includes("authRequest('request-password-reset'"));
   assert.ok(account.includes("authRequest('reset-password'"));
