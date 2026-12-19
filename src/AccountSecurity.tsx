@@ -67,7 +67,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
   event.preventDefault();setBusy(true);setError('');
   const valid=newPassword.length>=12&&newPassword.length<=128&&/[A-Z]/.test(newPassword)&&/[a-z]/.test(newPassword)&&/[0-9]/.test(newPassword)&&/[^A-Za-z0-9]/.test(newPassword);
   if(!valid||newPassword!==confirmNewPassword||!resetToken){setError(!resetToken?'This reset link is invalid or expired. Request a new one.':newPassword!==confirmNewPassword?'Passwords do not match.':'Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}
-  try{await authRequest('reset-password',{newPassword,token:resetToken});setNewPassword('');setConfirmNewPassword('');setResetToken('');setResetRequestSent(false);setPhase('reset-complete');setNotice('Your password has been reset. All existing sessions have been revoked. You can now sign in with your new password.');}
+  try{await authRequest('reset-password',{newPassword,token:resetToken});setNewPassword('');setConfirmNewPassword('');setResetToken('');setResetRequestSent(true);setPhase('reset-complete');setNotice('Your password has been reset. All existing sessions have been revoked. You can now sign in with your new password.');}
   catch(e){setError(readableError(e,'The reset link may have expired or already been used. Request a new password-reset link.'));}
   finally{setBusy(false);}
  }
