@@ -24,6 +24,7 @@ test('password recovery exposes request and token-based reset with strong-passwo
   assert.ok(account.includes("authRequest('reset-password'"));
   assert.ok(account.includes("window.location.origin+'/reset-password'"));
   assert.ok(account.includes('resetToken'));
+  assert.ok(portal.includes("path==='/signin'||path==='/signup'||path==='/reset-password'"));
   assert.ok(worker.includes('revokeSessionsOnPasswordReset: true'));
   assert.ok(worker.includes('resetPasswordTokenExpiresIn: 1800'));
 });
