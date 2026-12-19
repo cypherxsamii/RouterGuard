@@ -49,7 +49,7 @@ The Gmail API sender is implemented, but it is not live until the owner configur
 ## Password recovery
 
 - The sign-in page exposes a password-reset request flow that uses Better Auth's `request-password-reset` endpoint.
-- Reset emails use the configured branded Gmail sender and link back to the public `/reset-password` page.
+- Reset emails use the configured branded Gmail sender and link back to the public `/reset-password` page. Delivery is scheduled with the Worker execution context so the reset-request response does not wait on email delivery.
 - Reset tokens expire after 30 minutes and are single-use, as enforced by Better Auth.
 - The reset page submits the token and a policy-compliant password to `reset-password`; the backend revokes all existing sessions after a successful reset.
 - The UI uses a non-enumerating confirmation message so it does not reveal whether an email address has an account.
