@@ -496,14 +496,22 @@ export default {
         const rows = await env.DB.prepare("SELECT lower(email) AS email FROM user WHERE emailVerified=1 AND COALESCE(role,'user') <> 'admin' AND lower(email) IN (" + placeholders + ")").bind(...recipients).all<{email:string}>();
         const allowed = new Set((rows.results ?? []).map((row) => row.email));
         if (allowed.size !== recipients.length) return json({ error: "One or more recipients are not verified registered user accounts." }, 400, origin ?? undefined);
-        const results: PromiseSettledResult<void>[] = [];
+        const results: Array<{email:string;status:"sent"|"failed";error?:string}> = [];
         for (let offset = 0; offset < recipients.length; offset += 3) {
-          results.push(...await Promise.allSettled(recipients.slice(offset, offset + 3).map((to) => sendCampaignGmail(env, to, draft))));
+          const batch = await Promise.allSettled(recipients.slice(offset, offset + 3).map(async (to) => {
+            await sendCampaignGmail(env, to, draft);
+            return to;
+          }));
+          batch.forEach((result, index) => {
+            const email = recipients[offset + index];
+            results.push(result.status === "fulfilled" ? { email, status: "sent" } :
+              { email, status: "failed", error: result.reason instanceof Error ? result.reason.message.slice(0, 180) : "Delivery failed." });
+          });
         }
-        const sent = results.filter((result) => result.status === "fulfilled").length;
+        const sent = results.filter((result) => result.status === "sent").length;
         const failed = results.length - sent;
         if (failed) console.error("Admin campaign delivery partially failed.", { sent, failed });
-        return json({ status: failed ? "partial" : "accepted", sent, failed }, 200, origin ?? undefined);
+        return json({ status: failed ? "partial" : "accepted", sent, failed, results }, 200, origin ?? undefined);
       }
       if (adminCampaignRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
       if (userKeyRoute) {
@@ -591,7 +599,29 @@ export default {
         const changed = await env.DB.prepare("UPDATE activation_keys SET status='revoked', revoked_at=?, revoke_reason=? WHERE id=? AND status IN ('active','deactivated')")
           .bind(now,reason,keyId).run();
         if (!changed.meta.changes) return json({ error: "Key not found or already revoked." }, 404, origin ?? undefined);
-        return json({ status: "revoked" }, 200, origin ?? undefined);
+        const affected = await env.DB.prepare("SELECT DISTINCT u.email FROM activation_key_activations a JOIN user u ON u.id=a.account_id WHERE a.key_id=?").bind(keyId).all<{email:string}>();
+        await Promise.allSettled((affected.results ?? []).map((row) => sendSecurityAlert(env, {
+          to: row.email, subject: "RouterGuard plan key revoked", heading: "Your activation key was revoked",
+          detail: "An administrator revoked the activation key associated with your RouterGuard plan. Reason: " + reason,
+          eventTime: now
+        })));
+        return json({ status: "revoked", notified: affected.results?.length ?? 0 }, 200, origin ?? undefined);
+      }
+      const reopenMatch = url.pathname.match(/^\\/api\\/admin\\/activation-keys\\/([a-f0-9-]+)\\/reopen$/i);
+      if (reopenMatch && request.method === "POST") {
+        const keyId = reopenMatch[1];
+        const key = await env.DB.prepare("SELECT expires_at AS expiresAt, activation_count AS activationCount, max_activations AS maxActivations FROM activation_keys WHERE id=? AND status='revoked'").bind(keyId).first<{expiresAt:string;activationCount:number;maxActivations:number}>();
+        if (!key) return json({ error: "Revoked key not found." }, 404, origin ?? undefined);
+        if (key.expiresAt <= now) return json({ error: "Expired keys cannot be reopened. Create a new key instead." }, 400, origin ?? undefined);
+        if (key.activationCount >= key.maxActivations) return json({ error: "This key has reached its activation limit and cannot be reopened." }, 400, origin ?? undefined);
+        await env.DB.prepare("UPDATE activation_keys SET status='active', revoked_at=NULL, revoke_reason=NULL WHERE id=? AND status='revoked'").bind(keyId).run();
+        const affected = await env.DB.prepare("SELECT DISTINCT u.email FROM activation_key_activations a JOIN user u ON u.id=a.account_id WHERE a.key_id=?").bind(keyId).all<{email:string}>();
+        await Promise.allSettled((affected.results ?? []).map((row) => sendSecurityAlert(env, {
+          to: row.email, subject: "RouterGuard plan key restored", heading: "Your activation key has been reopened",
+          detail: "An administrator reopened the activation key associated with your RouterGuard plan. Your original expiry date and activation limit remain unchanged.",
+          eventTime: now
+        })));
+        return json({ status: "active", notified: affected.results?.length ?? 0 }, 200, origin ?? undefined);
       }
 
       if (url.pathname === "/api/activation-keys/redeem" && request.method === "POST") {
