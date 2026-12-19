@@ -78,6 +78,7 @@ function UserPortalWelcome({navigate}:{navigate:(path:string)=>void}){
 
 function AuthenticatedWorkspace({navigate}:{navigate:(path:string)=>void}){
  const [status,setStatus]=useState<'checking'|'authenticated'|'signed-out'|'unavailable'>('checking');
+ const [accountUser,setAccountUser]=useState<{id?:string;name?:string;email?:string;image?:string|null;twoFactorEnabled?:boolean}|null>(null);
  useEffect(()=>{
   let active=true;
   if(!API_BASE){setStatus('unavailable');return()=>{active=false;};}
@@ -86,9 +87,14 @@ function AuthenticatedWorkspace({navigate}:{navigate:(path:string)=>void}){
     if(!response.ok)throw new Error('Account service unavailable');
     const result=await response.json() as {data?:{session?:unknown;user?:unknown};session?:unknown;user?:unknown};
     const payload=result.data&&typeof result.data==='object'?result.data:result;
-    const session=payload.session&&typeof payload.session==='object'?payload.session as {user?:unknown}:payload;
-    const user=payload.user??session.user;
-    if(active)setStatus(user&&typeof user==='object'?'authenticated':'signed-out');
+    const session=payload.session&&typeof payload.session==='object'?payload.session as {id?:unknown;expiresAt?:unknown}:null;
+    const user=payload.user&&typeof payload.user==='object'?payload.user as {id?:unknown;name?:unknown;email?:unknown;image?:unknown;twoFactorEnabled?:unknown}:null;
+    const expiresAt=session&&typeof session.expiresAt==='string'?Date.parse(session.expiresAt):NaN;
+    const verified=Boolean(session&&typeof session.id==='string'&&session.id&&Number.isFinite(expiresAt)&&expiresAt>Date.now()&&user&&typeof user.id==='string'&&user.id&&typeof user.email==='string'&&user.email);
+    if(active){
+     if(verified&&user){setAccountUser({id:user.id as string,name:typeof user.name==='string'?user.name:'',email:user.email as string,image:typeof user.image==='string'?user.image:null,twoFactorEnabled:user.twoFactorEnabled===true});setStatus('authenticated');}
+     else{setAccountUser(null);setStatus('signed-out');}
+    }
    })
    .catch(()=>{if(active)setStatus('unavailable');});
   return()=>{active=false;};
@@ -96,7 +102,7 @@ function AuthenticatedWorkspace({navigate}:{navigate:(path:string)=>void}){
  if(status==='checking')return <main className="auth-shell"><section className="auth-form-panel"><p>Checking your RouterGuard account session…</p></section></main>;
  if(status==='signed-out'){return <main className="auth-shell"><section className="auth-form-panel"><p>Your session is not active.</p><button className="auth-home-link" onClick={()=>navigate('/signin')}>Sign in to continue</button></section></main>;}
  if(status==='unavailable')return <main className="auth-shell"><section className="auth-form-panel"><h2>Workspace unavailable</h2><p>We could not verify your account session. Please check the account service and try signing in again.</p><button className="auth-home-link" onClick={()=>navigate('/signin')}>Back to login</button></section></main>;
- return <App onSessionExpired={()=>navigate('/signin')}/>;
+ return <App accountUser={accountUser||undefined} onAccountUserChange={setAccountUser} onSessionExpired={()=>navigate('/signin')}/>;
 }
 
 export default function PortalEntry(){

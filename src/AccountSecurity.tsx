@@ -5,7 +5,7 @@ import ActivationKeyPanel from './ActivationKeyPanel';
 import {getApiBase} from './apiBase';
 const API_BASE=getApiBase();
 type Phase='checking'|'signed-out'|'sign-up'|'otp'|'password-setup'|'signed-in'|'challenge'|'enrollment'|'forgot-password'|'reset-password'|'reset-complete';
-type SessionUser={email?:string;name?:string;image?:string|null;twoFactorEnabled?:boolean};
+type SessionUser={id?:string;email?:string;name?:string;image?:string|null;twoFactorEnabled?:boolean};
 type ApiResult=Record<string,unknown>;
 
 async function authRequest(path:string,body?:Record<string,unknown>):Promise<ApiResult>{
@@ -27,13 +27,22 @@ async function accountRequest(path:string,body:Record<string,unknown>):Promise<A
  return data;
 }
 function unwrap(value:ApiResult):ApiResult{return value.data&&typeof value.data==='object'?value.data as ApiResult:value;}
+function authenticatedUser(value:ApiResult):SessionUser|null{
+ const payload=unwrap(value);
+ const session=payload.session&&typeof payload.session==='object'?payload.session as ApiResult:null;
+ const account=payload.user&&typeof payload.user==='object'?payload.user as SessionUser:null;
+ const expiresAt=session&&typeof session.expiresAt==='string'?Date.parse(session.expiresAt):NaN;
+ if(!session||typeof session.id!=='string'||!session.id||!Number.isFinite(expiresAt)||expiresAt<=Date.now()||
+    !account||typeof account.id!=='string'||!account.id||typeof account.email!=='string'||!account.email)return null;
+ return account;
+}
 function readableError(error:unknown,fallback:string):string{const message=error instanceof Error?error.message.trim():'';return message&&message.length<=220?message:fallback;}
 function getManualSecret(uri:string):string{
  try{return new URL(uri).searchParams.get('secret')||'';}catch{return '';}
 }
 
-type AccountSecurityProps={routeMode?:'login'|'signup'|'reset';onNavigate?:(path:string)=>void;onAuthenticated?:()=>void;onUnauthenticated?:()=>void};
-export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,onUnauthenticated}:AccountSecurityProps={}){
+type AccountSecurityProps={routeMode?:'login'|'signup'|'reset';onNavigate?:(path:string)=>void;onAuthenticated?:()=>void;onUnauthenticated?:()=>void;onUserUpdated?:(user:SessionUser)=>void};
+export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,onUnauthenticated,onUserUpdated}:AccountSecurityProps={}){
  const [phase,setPhase]=useState<Phase>('checking');
  const [user,setUser]=useState<SessionUser|null>(null);
  const [email,setEmail]=useState('');const [password,setPassword]=useState('');const [name,setName]=useState('');const [confirmPassword,setConfirmPassword]=useState('');const [showPassword,setShowPassword]=useState(false);const [showConfirm,setShowConfirm]=useState(false);
@@ -45,10 +54,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
 
  async function refreshSession(){
   const result=await authRequest('get-session');
-  const payload=(result.data&&typeof result.data==='object'?result.data:result) as ApiResult;
-  const session=(payload.session&&typeof payload.session==='object'?payload.session:payload) as ApiResult;
-  const accountValue=payload.user??session.user;
-  const account=accountValue&&typeof accountValue==='object'?accountValue as SessionUser:null;
+  const account=authenticatedUser(result);
   if(account){setUser(account);setProfileName(account.name||'');setProfileImage(account.image||'');setPhase('signed-in');setNotice('');onAuthenticated?.();}
   else{setUser(null);setPhase(routeMode==='signup'?'sign-up':'signed-out');setNotice(routeMode==='signup'?'Create your RouterGuard account.':'Sign in to manage account security.');onUnauthenticated?.();}
  }
@@ -144,7 +150,7 @@ export default function AccountSecurity({routeMode,onNavigate,onAuthenticated,on
   catch(e){setError(readableError(e,'The new-email code was not accepted. Request a new code and try again.'));}
   finally{setBusy(false);}
  }
- async function saveProfile(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{const result=unwrap(await authRequest('update-user',{name:profileName.trim(),image:profileImage||null}));const next=(result.user&&typeof result.user==='object'?result.user:result) as SessionUser;setUser(current=>({...current,...next,name:profileName.trim(),image:profileImage||null}));setNotice('Profile updated successfully.');}catch(e){setError(readableError(e,'We could not update your profile. Please try again.'));}finally{setBusy(false);}}
+ async function saveProfile(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');try{const result=unwrap(await authRequest('update-user',{name:profileName.trim(),image:profileImage||null}));const next=(result.user&&typeof result.user==='object'?result.user:result) as SessionUser;const updated={...(user||{}),...next,name:profileName.trim(),image:profileImage||null};setUser(updated);onUserUpdated?.(updated);setNotice('Profile updated successfully.');}catch(e){setError(readableError(e,'We could not update your profile. Please try again.'));}finally{setBusy(false);}}
  function chooseProfileImage(file?:File){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('Choose a JPG, PNG or WebP image.');return;}if(file.size>300*1024){setError('Profile images must be 300 KB or smaller.');return;}const reader=new FileReader();reader.onload=()=>{if(typeof reader.result==='string')setProfileImage(reader.result);};reader.onerror=()=>setError('We could not read that image.');reader.readAsDataURL(file);}
  async function changeAccountPassword(event:FormEvent<HTMLFormElement>){event.preventDefault();setBusy(true);setError('');if(newPassword.length<12||newPassword.length>128||!/[A-Z]/.test(newPassword)||!/[a-z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[^A-Za-z0-9]/.test(newPassword)){setError('Use 12–128 characters with uppercase, lowercase, a number and a special character.');setBusy(false);return;}if(newPassword!==confirmNewPassword){setError('New passwords do not match.');setBusy(false);return;}try{await authRequest('change-password',{currentPassword,newPassword,revokeOtherSessions:true});setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setNotice('Password changed. A security notification will be sent to your account email.');}catch(e){setError(readableError(e,'We could not change your password. Check your current password and try again.'));}finally{setBusy(false);}}
  async function signOut(){
