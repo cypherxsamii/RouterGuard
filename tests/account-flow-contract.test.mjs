@@ -26,6 +26,16 @@ test('user sign-in and authenticated workspace require a verified session', () =
   assert.ok(portal.includes("fetch(API_BASE+'/api/auth/get-session',{credentials:'include',cache:'no-store'})"));
 });
 
+test('passwordless email OTP cannot bypass MFA for existing protected accounts', () => {
+  const guard = worker.indexOf('url.pathname === "/api/auth/sign-in/email-otp"');
+  const adminGuard = worker.indexOf('protectedAccount?.role === "admin"', guard);
+  const mfaGuard = worker.indexOf('protectedAccount?.twoFactorEnabled === true', guard);
+  assert.ok(guard >= 0, 'email OTP sign-in route must be explicitly guarded');
+  assert.ok(adminGuard > guard, 'admin accounts must not use passwordless email OTP sign-in');
+  assert.ok(mfaGuard > guard, 'MFA-enabled accounts must not use passwordless email OTP sign-in');
+  assert.ok(worker.includes('SELECT role, "twoFactorEnabled" AS twoFactorEnabled FROM "user"'));
+});
+
 test('admin portal requires the server admin check and MFA challenge', () => {
   assert.ok(admin.includes("api('/api/admin/status')"));
   assert.ok(admin.includes("'/api/auth/two-factor/verify-totp'"));
