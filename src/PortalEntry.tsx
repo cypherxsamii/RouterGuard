@@ -9,6 +9,7 @@ const API_BASE=getApiBase();
 
 
 type PortalMode='welcome'|'guest';
+function normalizePortalPath(value:string):string{const normalized=value.replace(/\\/+$/,'')||'/';return normalized==='/login'?'/signin':normalized;}
 function Brand(){return <div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>SMART NETWORK SECURITY</span></div></div>;}
 
 function UserPortalWelcome({navigate}:{navigate:(path:string)=>void}){
