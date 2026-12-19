@@ -41,3 +41,11 @@ test('public contact pages no longer expose direct support email or phone detail
  assert.ok(!contact.includes('routerguard.official@gmail.com'));
  assert.ok(!contact.includes('tel:'));
 });
+
+test('contact page keeps contact form separate and links to the dedicated report form',()=>{
+ assert.ok(contact.includes('onOpenReport'));
+ assert.ok(contact.includes('className="contact-report-button"'));
+ assert.ok(contact.includes('Report an issue'));
+ assert.ok(app.includes("active==='Contact Us'?<ContactPage onOpenReport={()=>setActive('Report issue')}/>"));
+ assert.ok(app.includes("active==='Report issue'?<ReportPage/>"));
+});

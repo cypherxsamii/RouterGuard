@@ -1,10 +1,13 @@
-import {Mail,ShieldCheck} from 'lucide-react';
+import {Flag,Mail,ShieldCheck} from 'lucide-react';
 import SupportRequestForm from './SupportRequestForm';
 
-export default function ContactPage(){
+export default function ContactPage({onOpenReport}:{onOpenReport:()=>void}){
  return <div className="about-page">
   <section className="panel about-hero"><div className="about-mark"><Mail size={25}/></div><span className="eyebrow">CONTACT ROUTERGUARD</span><h2>How can we help?</h2><p>Send a plan question, product inquiry or general support request securely from your verified RouterGuard account.</p></section>
-  <section className="panel about-contact"><SupportRequestForm kind="contact" title="Contact support" description="Enter a subject and explain what you need. We will reply to your verified signup email."/></section>
+  <section className="panel about-contact">
+   <SupportRequestForm kind="contact" title="Contact support" description="Enter a subject and explain what you need. We will reply to your verified signup email."/>
+   <div className="contact-report-separator"><span>Need to report a problem instead?</span><button type="button" className="contact-report-button" onClick={onOpenReport}><Flag size={15}/> Report an issue</button></div>
+  </section>
   <p className="about-legal"><ShieldCheck size={14}/> Your request is sent to the RouterGuard support inbox. Your verified account email is used as the reply address; it cannot be replaced with an unverified address. Never share passwords, OTPs, recovery codes or router credentials.</p>
  </div>;
 }
