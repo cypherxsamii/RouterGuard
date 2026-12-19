@@ -203,6 +203,6 @@ test('initial admin promotion is an explicit verified-account-only D1 operation,
   assert.ok(bootstrap.includes("role = 'user' OR role IS NULL"));
   assert.ok(bootstrap.includes("SET role = 'admin'"));
   assert.ok(!worker.includes('promote-initial-admin'), 'role elevation must not be exposed as a Worker route');
-  assert.ok(migrationGuide.replace(/\s+/g, ' ').includes('not a public HTTP endpoint'), 'promotion instructions must state that bootstrap is not a public endpoint');
+  assert.ok(migrationGuide.replace(/[*_`#]/g, '').replace(/\s+/g, ' ').includes('not a public HTTP endpoint'), 'promotion instructions must state that bootstrap is not a public endpoint');
   assert.ok(worker.includes('account.role !== "admin" || !account.twoFactorEnabled'), 'admin APIs remain MFA gated');
 });
