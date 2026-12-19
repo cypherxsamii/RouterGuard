@@ -54,3 +54,8 @@ The Gmail API sender is implemented, but it is not live until the owner configur
 - The reset page submits the token and a policy-compliant password to `reset-password`; the backend revokes all existing sessions after a successful reset.
 - The UI uses a non-enumerating confirmation message so it does not reveal whether an email address has an account.
 - A successful reset triggers the configured security notification to the account email and administrator security recipient.
+
+
+## Background security notifications
+
+Account security alert emails (successful sign-ins, MFA changes, profile changes, password changes and password resets) are scheduled through the Cloudflare Worker execution context. The authentication or account-update response therefore does not wait for Gmail delivery. Delivery failures are logged server-side without undoing an already completed account change; the app must not report that an email was delivered unless delivery is separately confirmed.
