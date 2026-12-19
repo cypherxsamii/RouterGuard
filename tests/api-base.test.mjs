@@ -34,12 +34,13 @@ test('production host matching is case-insensitive and exact', () => {
 
 test('user portal uses explicit sign-in, signup, demo and workspace paths', () => {
   const source = readFileSync(new URL('../src/PortalEntry.tsx', import.meta.url), 'utf8');
-  assert.match(source, /window\.history\.replaceState\(\{\},'', '\/'\)/);
-  assert.match(source, /function navigate\(nextPath:string\)/);
-  assert.doesNotMatch(source, /window\.history\.pushState\(\{\},'',normalized\)/);
-  assert.match(source, /lockPreviousSession\(\)/);
+  assert.match(source, /window\\.history\\.pushState\\(\\{\\},'',normalized\\)/);
+  assert.match(source, /path==='\\/signin'/);
+  assert.match(source, /path==='\\/signup'/);
+  assert.match(source, /path==='\\/demo'/);
+  assert.match(source, /Page not found/);
+  assert.match(source, /sessionLockFailed/);
 });
-
 test('admin portal starts locked and requires explicit fresh sign-in', () => {
   const source = readFileSync(new URL('../src/AdminPortal.tsx', import.meta.url), 'utf8');
   assert.match(source, /useState<Phase>\('login'\)/);
