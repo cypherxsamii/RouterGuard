@@ -28,7 +28,7 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       body: ["GET", "HEAD"].includes(context.request.method) ? undefined : context.request.body,
       redirect: "manual",
     });
-    const upstream = await fetch(upstreamRequest, { cf: { cacheTtl: 0, cacheEverything: false } });
+    const upstream = await fetch(upstreamRequest, { cache: "no-store" });
     const responseHeaders = new Headers(upstream.headers);
     responseHeaders.delete("content-length");
     responseHeaders.delete("content-encoding");
