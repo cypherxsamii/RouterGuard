@@ -316,6 +316,13 @@ export default {
       const securityPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/disable";
       const passwordChangePath = url.pathname === "/api/auth/change-password";
       const profileUpdatePath = url.pathname === "/api/auth/update-user";
+      const emailChangePath = url.pathname === "/api/auth/email-otp/change-email";
+      const emailChangeSession = emailChangePath ? await auth.api.getSession({ headers: request.headers }) : null;
+      let requestedNewEmail = "";
+      if (emailChangePath && request.method === "POST") {
+        try { const body = await request.clone().json() as { newEmail?: unknown }; requestedNewEmail = typeof body.newEmail === "string" ? body.newEmail.trim().toLowerCase() : ""; }
+        catch { /* Better Auth validates malformed payloads. */ }
+      }
       const loginPath = url.pathname === "/api/auth/sign-in/email";
       const mfaVerifyPath = url.pathname === "/api/auth/two-factor/verify-totp" || url.pathname === "/api/auth/two-factor/verify-backup-code";
       let isMfaChallenge = false;
@@ -415,6 +422,13 @@ export default {
         } catch (error) {
           console.error("Profile-change security notification delivery failed.", error instanceof Error ? error.message : "unknown error");
         }
+      }
+      if (response.ok && emailChangeSession?.user?.email && emailChangePath && requestedNewEmail) {
+        scheduleSecurityNotification(ctx, env,
+          [emailChangeSession.user.email, requestedNewEmail, ...adminSecurityRecipients(env)],
+          "RouterGuard account email changed", "Account email address changed",
+          "The RouterGuard account email address was changed from " + emailChangeSession.user.email +
+            " to " + requestedNewEmail + ". The new address was verified with a one-time code. " + signInContext);
       }
       if (response.ok && passwordChangeSession?.user?.email && passwordChangePath) {
         try {
