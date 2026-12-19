@@ -43,7 +43,7 @@ function UserPortalWelcome({navigate}:{navigate:(path:string)=>void}){
     <h1>See your network.<br/><em>Secure your space.</em></h1>
     <p>Understand what is connected, monitor supported network signals, and manage your security from one clear workspace.</p>
     <div className="welcome-actions">
-     <button className="welcome-primary" onClick={()=>navigate('/login')}>Login <ArrowRight size={17}/></button>
+     <button className="welcome-primary" onClick={()=>navigate('/signin')}>Login <ArrowRight size={17}/></button>
      <button className="welcome-secondary" onClick={()=>navigate('/signup')}>Create account</button>
     </div>
     <button className="welcome-guest" onClick={()=>setMode('guest')}>Explore in guest mode <ArrowRight size={14}/></button>
@@ -75,7 +75,7 @@ function UserPortalWelcome({navigate}:{navigate:(path:string)=>void}){
   <section className="welcome-section welcome-contact welcome-reveal" id="welcome-contact">
    <div className="welcome-contact-panel"><div><span className="welcome-section-kicker">GET IN TOUCH</span><h2>Questions about <em>RouterGuard?</em></h2><p>For product questions, feedback, support or business inquiries, our team can be reached by email. Please never send passwords, one-time codes or recovery credentials.</p></div><a className="welcome-contact-button" href="mailto:routerguard.official@gmail.com?subject=RouterGuard%20inquiry"><Mail size={17}/> routerguard.official@gmail.com <ArrowUpRight size={15}/></a></div>
   </section>
-  <footer className="welcome-footer welcome-footer-expanded"><div className="welcome-footer-brand"><Brand/><p>Network clarity, without compromise.</p></div><div className="welcome-footer-links"><a href="#welcome-about">About Us</a><a href="#welcome-features">Features</a><a href="#welcome-pricing">Pricing</a><a href="#welcome-contact">Contact Us</a><button onClick={()=>navigate('/login')}>Login</button><button onClick={()=>navigate('/signup')}>Create Account</button></div><div className="welcome-footer-bottom"><span><ShieldCheck size={14}/> Read-only by default</span><span><Globe2 size={14}/> Local-first privacy</span><span>© {new Date().getFullYear()} RouterGuard · Built by Salman Afzal</span></div></footer>
+  <footer className="welcome-footer welcome-footer-expanded"><div className="welcome-footer-brand"><Brand/><p>Network clarity, without compromise.</p></div><div className="welcome-footer-links"><a href="#welcome-about">About Us</a><a href="#welcome-features">Features</a><a href="#welcome-pricing">Pricing</a><a href="#welcome-contact">Contact Us</a><button onClick={()=>navigate('/signin')}>Login</button><button onClick={()=>navigate('/signup')}>Create Account</button></div><div className="welcome-footer-bottom"><span><ShieldCheck size={14}/> Read-only by default</span><span><Globe2 size={14}/> Local-first privacy</span><span>© {new Date().getFullYear()} RouterGuard · Built by Salman Afzal</span></div></footer>
  </main>;
 }
 
@@ -97,9 +97,9 @@ function AuthenticatedWorkspace({navigate}:{navigate:(path:string)=>void}){
   return()=>{active=false;};
  },[]);
  if(status==='checking')return <main className="auth-shell"><section className="auth-form-panel"><p>Checking your RouterGuard account session…</p></section></main>;
- if(status==='signed-out'){return <main className="auth-shell"><section className="auth-form-panel"><p>Your session is not active.</p><button className="auth-home-link" onClick={()=>navigate('/login')}>Sign in to continue</button></section></main>;}
- if(status==='unavailable')return <main className="auth-shell"><section className="auth-form-panel"><h2>Workspace unavailable</h2><p>We could not verify your account session. Please check the account service and try signing in again.</p><button className="auth-home-link" onClick={()=>navigate('/login')}>Back to login</button></section></main>;
- return <App onSessionExpired={()=>navigate('/login')}/>;
+ if(status==='signed-out'){return <main className="auth-shell"><section className="auth-form-panel"><p>Your session is not active.</p><button className="auth-home-link" onClick={()=>navigate('/signin')}>Sign in to continue</button></section></main>;}
+ if(status==='unavailable')return <main className="auth-shell"><section className="auth-form-panel"><h2>Workspace unavailable</h2><p>We could not verify your account session. Please check the account service and try signing in again.</p><button className="auth-home-link" onClick={()=>navigate('/signin')}>Back to login</button></section></main>;
+ return <App onSessionExpired={()=>navigate('/signin')}/>;
 }
 
 export default function PortalEntry(){
@@ -120,7 +120,7 @@ export default function PortalEntry(){
  if(path!=='/'&&path!=='/signin'&&path!=='/signup')return <main className="auth-shell"><section className="auth-form-panel"><h2>404 · Page not found</h2><p>This RouterGuard page does not exist.</p><button className="auth-home-link" onClick={()=>navigate('/')}>Return to home</button></section></main>;
  if(path==='/signin'||path==='/signup'){
   const signup=path==='/signup';
-  return <main className="auth-shell"><div className="auth-backdrop"/><section className="auth-layout"><div className="auth-aside"><Brand/><div><span className="welcome-kicker">ROUTERGUARD ACCOUNT</span><h1>{signup?'Create your secure workspace.':'Welcome back to your network.'}</h1><p>{signup?'One account for your RouterGuard workspace. Verify your email to get started.':'Sign in to continue to your RouterGuard workspace.'}</p></div><div className="auth-assurance"><ShieldCheck size={18}/><span>Private by design. Your router credentials stay local.</span></div></div><div className="auth-form-panel"><button className="auth-home-link" onClick={()=>navigate('/')}>← Home</button><div className="auth-form-heading"><span>{signup?'GET STARTED':'ACCOUNT ACCESS'}</span><h2>{signup?'Create account':'Login'}</h2><p>{signup?'Enter your details to begin registration.':'Enter your account details to continue.'}</p></div><AccountSecurity key={path} routeMode={signup?'signup':'login'} onNavigate={navigate} onAuthenticated={()=>navigate('/app')}/><div className="auth-switch">{signup?'Already have an account?':'New to RouterGuard?'} <button onClick={()=>navigate(signup?'/login':'/signup')}>{signup?'Login':'Create account'}</button></div></div></section></main>;
+  return <main className="auth-shell"><div className="auth-backdrop"/><section className="auth-layout"><div className="auth-aside"><Brand/><div><span className="welcome-kicker">ROUTERGUARD ACCOUNT</span><h1>{signup?'Create your secure workspace.':'Welcome back to your network.'}</h1><p>{signup?'One account for your RouterGuard workspace. Verify your email to get started.':'Sign in to continue to your RouterGuard workspace.'}</p></div><div className="auth-assurance"><ShieldCheck size={18}/><span>Private by design. Your router credentials stay local.</span></div></div><div className="auth-form-panel"><button className="auth-home-link" onClick={()=>navigate('/')}>← Home</button><div className="auth-form-heading"><span>{signup?'GET STARTED':'ACCOUNT ACCESS'}</span><h2>{signup?'Create account':'Login'}</h2><p>{signup?'Enter your details to begin registration.':'Enter your account details to continue.'}</p></div><AccountSecurity key={path} routeMode={signup?'signup':'login'} onNavigate={navigate} onAuthenticated={()=>navigate('/app')}/><div className="auth-switch">{signup?'Already have an account?':'New to RouterGuard?'} <button onClick={()=>navigate(signup?'/signin':'/signup')}>{signup?'Login':'Create account'}</button></div></div></section></main>;
  }
  return <UserPortalWelcome navigate={navigate}/>;
 }
