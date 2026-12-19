@@ -62,8 +62,12 @@ export default function AdminPortal(){
     finally{setBusy(false);}
   }
   async function signOut(){
-    try{await api('/api/auth/sign-out',{});}catch{/* session may already be expired */}
-    setPhase('login');setPassword('');setCode('');setBackupMode(false);setError('');setNotice('You have been signed out.');
+    setBusy(true);setError('');
+    try{
+      await api('/api/auth/sign-out',{});
+      setPhase('login');setPassword('');setCode('');setBackupMode(false);setNotice('You have been signed out.');
+    }catch(e){setError(e instanceof Error&&e.message.length<=220?e.message:'Sign-out could not be confirmed. Check your connection and retry.');}
+    finally{setBusy(false);}
   }
 
   if(phase==='dashboard') return <div className={"admin-portal-shell "+(theme==='light'?"light":"dark")}>
