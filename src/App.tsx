@@ -19,7 +19,7 @@ const contactPhone='+923393817860';
 const contactHref=`mailto:${contactEmail}?subject=${encodeURIComponent('RouterGuard support inquiry')}`;
 function Pill({state}:{state:Capability['state']}){return <span className={'pill '+state}>{({available:'Available',requires_setup:'Setup needed',unsupported:'Unsupported',unknown:'Not verified'} as const)[state]}</span>}
 function LockedPage({title,tier,description,features}:{title:string;tier:string;description:string;features:string[]}){return <section className="panel locked-feature-page"><div className="locked-feature-icon"><LockKeyhole size={22}/></div><span className="eyebrow">{tier.toUpperCase()} PLAN FEATURE</span><h2>{title}</h2><p>{description}</p><ul>{features.map(x=><li key={x}>{x}</li>)}</ul><div className="plan-contact-actions"><a className="contact-plan" href={contactHref}>Email support <span>↗</span></a><a className="contact-plan secondary-contact" href={`tel:${contactPhone}`}>Call +92 339 3817860</a><small>{contactEmail}</small></div><small>Locked in Basic Free. Availability also depends on verified router/gateway support.</small></section>}
-type AccountProfile={id?:string;name?:string;email:string;image?:string|null;twoFactorEnabled?:boolean};
+type AccountProfile={id?:string;name?:string;email?:string;image?:string|null;twoFactorEnabled?:boolean};
 function profileInitials(name?:string,email?:string):string{
  const value=(name||email||'A').trim();
  const words=value.split(/\s+/).filter(Boolean);
