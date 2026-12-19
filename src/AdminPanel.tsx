@@ -1,10 +1,12 @@
 import {useEffect,useState} from 'react';
+import {getApiBase} from './apiBase';
 import {Clock3,KeyRound,ShieldCheck,Copy,RefreshCw,Ban,MailCheck} from 'lucide-react';
 
-const API_BASE=(import.meta.env.VITE_API_BASE_URL||'https://routerguard.noreplylumichatai.workers.dev').replace(/\/$/,'');
+const API_BASE=getApiBase();
 type KeyRow={id:string;plan:string;status:string;expiresAt:string;maxActivations:number;activationCount:number;maxRouters:number;createdAt:string;revokedAt?:string|null;revokeReason?:string|null};
 type UserRow={id:string;name:string;email:string;emailVerified:boolean;createdAt:string;status:"active"|"disabled";reason?:string|null};
 async function request(path:string,body?:Record<string,unknown>){
+ if(!API_BASE) throw new Error('Account service is not configured for this preview.');
  const response=await fetch(API_BASE+path,{method:body?'POST':'GET',credentials:'include',headers:body?{'content-type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
  const data=await response.json().catch(()=>({error:'Unexpected server response'}));
  if(!response.ok)throw new Error(data.error||data.message||'Request failed');
