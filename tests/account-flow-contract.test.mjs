@@ -193,3 +193,16 @@ test('authenticator enrollment renders a private local QR and copyable manual ke
   assert.ok(account.includes("authRequest('two-factor/verify-totp',{code,trustDevice:false})"), 'enrollment must verify a live six-digit code before enabling MFA');
   assert.ok(account.includes('setTotpUri(uri)'), 'TOTP URI must be retained only for the pending setup screen');
 });
+
+
+test('initial admin promotion is an explicit verified-account-only D1 operation, never public signup', () => {
+  const bootstrap = read('../worker/scripts/promote-initial-admin.sql');
+  const migrationGuide = read('../worker/migrations/README.md');
+  assert.ok(bootstrap.includes("lower(email) = lower('cypherxsamii@gmail.com')"));
+  assert.ok(bootstrap.includes('"emailVerified" = 1'));
+  assert.ok(bootstrap.includes("role = 'user' OR role IS NULL"));
+  assert.ok(bootstrap.includes("SET role = 'admin'"));
+  assert.ok(!worker.includes('promote-initial-admin'), 'role elevation must not be exposed as a Worker route');
+  assert.ok(migrationGuide.includes('not a public HTTP endpoint'));
+  assert.ok(worker.includes('account.role !== "admin" || !account.twoFactorEnabled'), 'admin APIs remain MFA gated');
+});
