@@ -7,6 +7,11 @@ import {getApiBase} from './apiBase';
 
 const API_BASE=getApiBase();
 
+async function lockPreviousSession(){
+ if(!API_BASE)return;
+ try{await fetch(API_BASE+'/api/auth/sign-out',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:'{}',cache:'no-store'});}catch{/* A failed lock request must never grant access; protected APIs still verify sessions. */}
+}
+
 type PortalMode='welcome'|'guest';
 function Brand(){return <div className="portal-brand"><img src="/routerguard-logo.webp" alt="RouterGuard logo"/><div><strong>RouterGuard</strong><span>SMART NETWORK SECURITY</span></div></div>;}
 
@@ -102,10 +107,13 @@ export default function PortalEntry(){
  const host=typeof window!=='undefined'?window.location.hostname.toLowerCase():'';
  const isAdminPortal=buildPortal==='admin'||host==='router-guard-admin.pages.dev'||host.endsWith('.router-guard-admin.pages.dev');
  const [path,setPath]=useState('/');
+ const [sessionLockReady,setSessionLockReady]=useState(false);
+ useEffect(()=>{let active=true;void lockPreviousSession().finally(()=>{if(active)setSessionLockReady(true);});return()=>{active=false;};},[]);
  useEffect(()=>{if(window.location.pathname!=='/'||window.location.search||window.location.hash)window.history.replaceState({},'', '/');},[]);
 
  useEffect(()=>{const onPopState=()=>{if(window.location.pathname!=='/'||window.location.search||window.location.hash)window.history.replaceState({},'', '/');setPath('/');};window.addEventListener('popstate',onPopState);return ()=>window.removeEventListener('popstate',onPopState);},[]);
  function navigate(nextPath:string){const normalized=nextPath==='/'?'/':nextPath.toLowerCase();if(window.location.pathname!=='/'||window.location.search||window.location.hash)window.history.replaceState({},'', '/');setPath(normalized);window.scrollTo({top:0,behavior:'smooth'});}
+ if(!sessionLockReady)return <main className="auth-shell"><section className="auth-form-panel"><p>Securing your RouterGuard session…</p></section></main>;
  if(isAdminPortal)return <AdminPortal/>;
  if(path==='/app')return <AuthenticatedWorkspace navigate={navigate}/>;
  if(path==='/login'||path==='/signup'){
