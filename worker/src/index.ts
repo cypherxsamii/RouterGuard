@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
-import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, sendCampaignGmail, type GmailEnv } from "./email/gmail";
+import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, sendCampaignGmail, sendSupportRequest, type GmailEnv } from "./email/gmail";
 import { composeCampaign } from "./email/campaign";
 
 interface Env extends GmailEnv {
@@ -247,7 +247,8 @@ export default {
           verification: ["id", "identifier", "value", "expiresAt"],
           twoFactor: ["id", "userId", "secret", "backupCodes", "verified", "failedVerificationCount", "lockedUntil"],
           account_access_controls: ["account_id", "status"],
-          activation_keys: ["id", "key_hash", "max_activations", "max_routers", "activation_count"]
+          activation_keys: ["id", "key_hash", "max_activations", "max_routers", "activation_count"],
+          support_requests: ["id", "account_id", "kind", "created_at"]
         };
         databaseReady = true;
         for (const [table, required] of Object.entries(requiredColumns)) {
@@ -523,8 +524,9 @@ export default {
     const adminAccountRoute = url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/");
     const adminEmailTestRoute = url.pathname === "/api/admin/email/test";
     const adminCampaignRoute = url.pathname === "/api/admin/email/campaign/generate" || url.pathname === "/api/admin/email/campaign/preview" || url.pathname === "/api/admin/email/campaign/send";
-    const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/account/entitlement";
-    if (adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute || userKeyRoute) {
+    const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/activation-keys/deactivate" || url.pathname === "/api/account/entitlement";
+    const supportRequestRoute = url.pathname === "/api/support/requests";
+    if (adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute || userKeyRoute || supportRequestRoute) {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) return json({ error: "Authentication required" }, 401, origin ?? undefined);
       const account = session.user as typeof session.user & { role?: string; twoFactorEnabled?: boolean };
@@ -532,6 +534,38 @@ export default {
         return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
       }
       const now = new Date().toISOString();
+      if (supportRequestRoute && request.method === "POST") {
+        if (!account.emailVerified || !session.user.email) return json({ error: "A verified account email is required." }, 403, origin ?? undefined);
+        const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
+        if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
+        let body: { kind?: unknown; subject?: unknown; reason?: unknown };
+        try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+        const kind = body.kind === "plan" || body.kind === "report" ? body.kind : body.kind === "contact" ? "contact" : "";
+        const subject = typeof body.subject === "string" ? body.subject.trim() : "";
+        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+        if (!kind) return json({ error: "Choose a valid request type." }, 400, origin ?? undefined);
+        if (subject.length < 3 || subject.length > 120 || /[\\r\\n]/.test(subject)) return json({ error: "Subject must be 3–120 characters." }, 400, origin ?? undefined);
+        if (reason.length < 10 || reason.length > 5000) return json({ error: "Reason must be 10–5,000 characters." }, 400, origin ?? undefined);
+        const requestId = crypto.randomUUID();
+        const reservation = await env.DB.prepare("INSERT INTO support_requests (id, account_id, kind) SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM support_requests WHERE account_id=? AND created_at > datetime('now','-1 minute'))")
+          .bind(requestId, session.user.id, kind, session.user.id).run();
+        if (!reservation.meta.changes) return json({ error: "Please wait one minute before sending another support request." }, 429, origin ?? undefined);
+        try {
+          await sendSupportRequest(env, {
+            to: "cypherxsamii@gmail.com",
+            replyTo: session.user.email,
+            subject,
+            kind,
+            reason,
+            requestId
+          });
+          return json({ status: "accepted", requestId }, 201, origin ?? undefined);
+        } catch (error) {
+          console.error("RouterGuard support request email delivery failed.", error instanceof Error ? error.message : "unknown error");
+          return json({ error: "Your request was saved but email delivery failed. Please try again later." }, 502, origin ?? undefined);
+        }
+      }
+      if (supportRequestRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
       if (adminEmailTestRoute && request.method === "POST") {
         if (!account.emailVerified) return json({ error: "Verified administrator email required" }, 403, origin ?? undefined);
         try {
@@ -771,7 +805,7 @@ export default {
 
       if (url.pathname === "/api/account/entitlement" && request.method === "GET") {
         const entitlement = await env.DB.prepare(
-          "SELECT a.id AS activationId, k.plan, k.max_routers AS maxRouters, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
+          "SELECT a.id AS activationId, k.plan, k.max_routers AS maxRouters, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC, k.expires_at DESC LIMIT 1"
         ).bind(session.user.id,now).first<{activationId:string;plan:string;maxRouters:number;expiresAt:string}>();
         return json({ plan: entitlement?.plan ?? "basic", maxRouters: entitlement?.maxRouters ?? 1, expiresAt: entitlement?.expiresAt ?? null, activationId: entitlement?.activationId ?? null },200,origin ?? undefined);
       }

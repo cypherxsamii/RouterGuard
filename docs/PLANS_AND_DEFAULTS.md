@@ -1,6 +1,6 @@
 # RouterGuard plans and feature access
 
-RouterGuard exposes three product tiers. The current dashboard prototype has Basic (Free) as the active tier; Advanced and Pro are visible but locked and link to the public GitHub support issue flow.
+RouterGuard uses cumulative tiers. Basic is free. An active Advanced activation key unlocks Basic + Advanced; an active Pro key unlocks Basic + Advanced + Pro. The highest currently active, unexpired key determines the account tier. Expired, revoked or deactivated keys do not grant access.
 
 ## Basic — Free
 - Router discovery and owner-authorized connection where supported
@@ -31,5 +31,5 @@ RouterGuard exposes three product tiers. The current dashboard prototype has Bas
 - Starter quota: 5 GB; starter expiry: 30 days
 - On quota exhaustion: suspend access only when gateway enforcement is verified; otherwise notify only
 
-## Important implementation boundary
-The current plan and default-settings screens are frontend prototypes. Browser-local defaults are not yet account-synced and do not enforce router behavior. Plan gating must be enforced server-side before paid entitlements are released. Every control depends on a verified router/gateway capability; dashboard visibility does not imply support. Never store router admin passwords in Cloudflare or accept credentials for networks the user does not own or administer.
+## Entitlement and compatibility boundary
+The account entitlement endpoint selects the highest active, unexpired plan. The dashboard mirrors that entitlement for plan cards and feature-page access. Router actions remain separately gated by verified hardware/firmware capability and explicit owner permission; a Pro key cannot create hardware support where none exists. Support and report requests require an authenticated, email-verified account and are sent to the fixed RouterGuard support inbox with the verified account email as Reply-To. Message contents are not stored in D1; a minimal request timestamp is stored to enforce a per-account sending cooldown. Every control depends on a verified router/gateway capability; dashboard visibility does not imply support. Never store router admin passwords in Cloudflare or accept credentials for networks the user does not own or administer.

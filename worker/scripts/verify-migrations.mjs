@@ -18,7 +18,7 @@ FROM sqlite_master
 WHERE type = 'table'
   AND name IN ('user', 'session', 'account', 'verification', 'twoFactor',
                'activation_keys', 'activation_key_activations',
-               'admin_audit_events', 'account_access_controls', 'campaign_sends', 'activation_expiry_notifications')
+               'admin_audit_events', 'account_access_controls', 'campaign_sends', 'activation_expiry_notifications', 'support_requests')
 UNION ALL
 SELECT 'column:user.' || name FROM pragma_table_info('user')
 WHERE name IN ('role', 'twoFactorEnabled')
@@ -38,7 +38,7 @@ const expected = [
   "column:user.role", "column:user.twoFactorEnabled",
   "column:twoFactor.secret", "column:twoFactor.backupCodes",
   "column:twoFactor.verified", "column:twoFactor.failedVerificationCount",
-  "column:twoFactor.lockedUntil", "column:activation_keys.max_routers", "table:campaign_sends", "table:activation_expiry_notifications"
+  "column:twoFactor.lockedUntil", "column:activation_keys.max_routers", "table:campaign_sends", "table:activation_expiry_notifications", "table:support_requests"
 ];
 const missing = expected.filter((item) => !output.includes(item));
 if (missing.length) {

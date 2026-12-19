@@ -9,7 +9,7 @@ contains `0001_routerguard_security.sql`,
 `0003_account_access_controls.sql`, while the repository contains
 `0001_routerguard_security.sql`, `0002_better_auth_schema.sql`,
 `0003_account_access_controls.sql`, and
-`0004_activation_key_router_limits.sql`.
+`0004_activation_key_router_limits.sql`, `0005_campaign_and_expiry_notifications.sql`, and `0006_support_requests.sql`.
 
 A row in `d1_migrations` records a migration name; it does not prove that a
 different file with a similar numeric prefix ran. Inspect the actual schema and
@@ -21,7 +21,7 @@ the pending migration list before applying anything remotely.
 - `activation_keys.max_routers` is required by the activation-key API. Migration
   `0004_activation_key_router_limits.sql` adds it with a default of `1` for
   existing keys.
-- `0002_better_auth_schema.sql` uses `CREATE TABLE IF NOT EXISTS`. It fills in
+- `0006_support_requests.sql` adds minimal request timestamps for per-account support-form cooldowns; the submitted message body is delivered by email and is not stored in D1.\n- `0002_better_auth_schema.sql` uses `CREATE TABLE IF NOT EXISTS`. It fills in
   missing tables/indexes, but it does **not** rebuild existing tables or repair
   their nullability/default constraints.
 - Existing deployed Better Auth tables may therefore have nullable
