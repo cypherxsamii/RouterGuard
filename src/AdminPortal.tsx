@@ -25,7 +25,7 @@ function unwrap(value:Record<string,unknown>):Record<string,unknown>{
 export default function AdminPortal(){
   const [theme,setTheme]=useState<'dark'|'light'>(()=>localStorage.getItem('routerguard-admin-theme')==='light'?'light':'dark');
   const toggleTheme=()=>setTheme(current=>{const next=current==='dark'?'light':'dark';localStorage.setItem('routerguard-admin-theme',next);return next;});
-  const [phase,setPhase]=useState<Phase>('checking');
+  const [phase,setPhase]=useState<Phase>('login');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
   const [showPassword,setShowPassword]=useState(false);
@@ -40,7 +40,7 @@ export default function AdminPortal(){
     try { await api('/api/admin/status'); setPhase('dashboard'); setNotice(''); }
     catch{ setPhase('login'); setNotice('Sign in with an authorized administrator account.'); }
   }
-  useEffect(()=>{void checkAdmin();},[]);
+  // Require fresh credentials and MFA on every new admin-page visit; do not auto-unlock from a persisted session.
 
   async function signIn(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError('');
