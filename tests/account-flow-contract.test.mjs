@@ -254,3 +254,31 @@ test('campaign HTML escapes content and only turns safe HTTP(S) URLs into links'
   assert.ok(campaign.includes('body.length > 12000'), 'campaign body size must be bounded');
   assert.ok(campaign.includes('key.length > 180'), 'activation key size must be bounded');
 });
+
+
+test('admin campaigns support all verified users, selected users, idempotent sends and per-recipient reports', () => {
+  const admin = read('../src/AdminPanel.tsx');
+  assert.ok(admin.includes("recipientMode==='all'"));
+  assert.ok(admin.includes('All verified users'));
+  assert.ok(admin.includes('Selected users'));
+  assert.ok(admin.includes('crypto.randomUUID()'));
+  assert.ok(admin.includes('Per-recipient delivery report'));
+  assert.ok(worker.includes('campaign_sends'));
+  assert.ok(worker.includes('This campaign request was already processed'));
+  assert.ok(worker.includes('status: "failed"'));
+});
+
+test('activation keys can be reopened and revoke or reopen events notify affected users', () => {
+  assert.ok(worker.includes('/reopen'));
+  assert.ok(worker.includes('Your activation key was revoked'));
+  assert.ok(worker.includes('Your activation key has been reopened'));
+  assert.ok(worker.includes('A short revocation reason is required.'));
+});
+
+test('daily scheduled plan reminders cover ten days, each of the final three days, and expiry', () => {
+  assert.ok(worker.includes('async scheduled('));
+  assert.ok(worker.includes('last3_'));
+  assert.ok(worker.includes('"10_day"'));
+  assert.ok(worker.includes('"expired"'));
+  assert.ok(worker.includes('activation_expiry_notifications'));
+});
