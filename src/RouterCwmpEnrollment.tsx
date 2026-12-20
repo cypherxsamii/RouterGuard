@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {Copy,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';
 import {getApiBase} from './apiBase';
-type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string};
+type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null};
 type IssuedConnection={id:string;acsUrl:string;username:string;password:string;expiresAt:string};
 const API_BASE=getApiBase();
 export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{profileId:string;manufacturer:string;model:string}){
@@ -46,7 +46,12 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
    {active.lastInformAt&&<div style={{fontSize:12,marginTop:4}}>Last contact: {new Date(active.lastInformAt).toLocaleString()}</div>}
    <div style={{fontSize:12,marginTop:4}}>Authenticated contact count: {active.informCount}</div>
    <div style={{fontSize:12,marginTop:4}}>Credential expires: {new Date(active.expiresAt).toLocaleString()}</div>
-   <small style={{display:'block',marginTop:5}}>This confirms the router reached the ACS. It does not yet mean live traffic, connected-device details or blocking controls are available.</small>
+   {active.deviceInfoJson&&<div style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
+    <b style={{fontSize:13}}>Read-only device information</b>
+    {Object.entries((()=>{try{return JSON.parse(active.deviceInfoJson||'{}') as Record<string,string>}catch{return {}}})()).map(([key,value])=><div key={key} style={{fontSize:12,marginTop:3}}>{key}: {value}</div>)}
+    {active.deviceInfoUpdatedAt&&<small>Updated: {new Date(active.deviceInfoUpdatedAt).toLocaleString()}</small>}
+   </div>}
+   <small style={{display:'block',marginTop:5}}>This read-only query is best-effort and depends on the router’s supported TR-098 data model. It does not expose live traffic, connected-device lists or blocking controls.</small>
    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}><button type="button" className="outline" onClick={()=>void loadStatus()} disabled={busy}><RefreshCw size={14}/> Refresh status</button><button type="button" className="outline" onClick={()=>void revoke(active.id)} disabled={busy}><Unplug size={14}/> Revoke</button></div>
   </div>}
   {!active&&<div style={{display:'grid',gap:8}}>

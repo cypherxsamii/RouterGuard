@@ -42,7 +42,7 @@ test('customer UI explains no-install management-plane and provider ACS warning'
   assert.ok(ui.includes('window.setInterval'));
   assert.ok(ui.includes('Authenticated contact count'));
   assert.ok(ui.includes('RouterGuard stores its hash, not the plaintext password'));
-  assert.ok(ui.includes('does not yet mean live traffic'));
+  assert.ok(ui.includes('does not expose live traffic'));
 
 });
 
@@ -56,4 +56,14 @@ test('CWMP credentials expire after 90 days and expired credentials cannot authe
   assert.ok(worker.includes('revoked_at=?'));
   assert.ok(ui.includes('Credential expires:'));
   assert.ok(ui.includes('expires automatically after 90 days'));
+});
+
+test('ACS queues a read-only GetParameterValues RPC and accepts only its matching response',()=>{
+ const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
+ for(const value of ["rpc_state='queued'","rpc_state='awaiting_response'","readCwmpHeaderId(xml)","parseCwmpParameterValuesResponse(xml)","device_info_json=?"])assert.ok(route.includes(value));
+ assert.equal(route.includes("SetParameterValues"),false);assert.equal(route.includes("Reboot"),false);
+});
+test('CWMP RPC migration adds session state and read-only cache fields',async()=>{
+ const migration=await readFile(new URL('../worker/migrations/0010_router_cwmp_readonly_rpc.sql',import.meta.url),'utf8');
+ for(const field of ['rpc_state','rpc_id','rpc_namespace','device_info_json','device_info_updated_at'])assert.ok(migration.includes(field));
 });

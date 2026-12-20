@@ -6,3 +6,7 @@ export function parseCwmpInform(xml: string): { manufacturer: string; oui: strin
 export function matchesCwmpIdentity(expected: { manufacturer: string; productClass: string; serialNumber?: string | null }, actual: { manufacturer: string; productClass: string; serialNumber: string }): boolean;
 export function buildInformResponse(cwmpId: string, cwmpNamespace: string): string;
 export function cwmpUnauthorizedResponse(): Response;
+
+export function parseCwmpParameterValuesResponse(xml: string): Record<string, string>;
+export function buildGetParameterValuesRequest(cwmpId: string, cwmpNamespace: string): string;
+export function readCwmpHeaderId(xml: string): string;

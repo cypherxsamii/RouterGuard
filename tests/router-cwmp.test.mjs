@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCwmpParameterValuesResponse, buildInformResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, verifyCwmpSecret } from '../worker/src/router-cwmp.mjs';
+import { parseCwmpParameterValuesResponse, buildGetParameterValuesRequest, buildInformResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, verifyCwmpSecret } from '../worker/src/router-cwmp.mjs';
 
 const inform = '<?xml version="1.0" encoding="UTF-8"?>' +
   '<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0">' +
@@ -73,4 +73,13 @@ test('CWMP read-only parameter parser rejects unsafe XML and bounds values', () 
     '<ParameterValueStruct><Name>Device.DeviceInfo.ModelName</Name><Value>' + 'x'.repeat(513) + '</Value></ParameterValueStruct>' +
     '</ParameterList></GetParameterValuesResponse></Envelope>';
   assert.deepEqual(parseCwmpParameterValuesResponse(response), {});
+});
+
+test('GetParameterValues request is read-only, namespaced and limited to device information',()=>{
+ const request=buildGetParameterValuesRequest('rg-12345678','urn:dslforum-org:cwmp-1-0');
+ assert.match(request,/<cwmp:GetParameterValues>/);
+ assert.match(request,/InternetGatewayDevice\.DeviceInfo\.SoftwareVersion/);
+ assert.match(request,/InternetGatewayDevice\.DeviceInfo\.UpTime/);
+ assert.doesNotMatch(request,/SetParameterValues|Reboot|Download|Password|KeyPassphrase/);
+ assert.throws(()=>buildGetParameterValuesRequest('bad','urn:dslforum-org:cwmp-1-0'));
 });

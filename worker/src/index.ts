@@ -1,3 +1,4 @@
+/// <reference path="./router-cwmp.d.mts" />
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
@@ -6,7 +7,7 @@ import { composeCampaign } from "./email/campaign";
 import { ROUTER_INTEGRATIONS } from "./router-integrations";
 import { authorizeRouterCommand } from "./router-command-policy.mjs";
 import { issueRouterProfileAttestation, verifyRouterProfileAttestation } from "./router-profile-attestation.mjs";
-import { buildInformResponse, cwmpUnauthorizedResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, verifyCwmpSecret } from "./router-cwmp.mjs";
+import { buildGetParameterValuesRequest, buildInformResponse, cwmpUnauthorizedResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, parseCwmpParameterValuesResponse, readCwmpHeaderId, verifyCwmpSecret } from "./router-cwmp.mjs";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -318,60 +319,46 @@ export default {
 
 
     if (url.pathname === "/api/router/cwmp/acs") {
-      if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { "cache-control": "no-store" } });
-      if (url.protocol !== "https:") return new Response("HTTPS required", { status: 400, headers: { "cache-control": "no-store" } });
-      const credentials = parseBasicAuthorization(request.headers.get("authorization"));
-      if (!credentials) return cwmpUnauthorizedResponse();
-      let enrollment: {
-        id: string; secret_hash: string; expected_manufacturer: string; expected_product_class: string;
-        expected_serial_number: string | null; observed_serial_number: string | null; status: string; expires_at: string;
-      } | null = null;
-      try {
-        enrollment = await env.DB.prepare(
-          "SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1"
-        ).bind(credentials.username, new Date().toISOString()).first<{
-          id: string; secret_hash: string; expected_manufacturer: string; expected_product_class: string;
-          expected_serial_number: string | null; observed_serial_number: string | null; status: string; expires_at: string;
-        }>();
-      } catch {
-        return new Response("CWMP enrollment service is not enabled until its database migration is applied.", { status: 503, headers: { "cache-control": "no-store" } });
-      }
-      if (!enrollment || !(await verifyCwmpSecret(credentials.password, enrollment.secret_hash))) return cwmpUnauthorizedResponse();
-      let xml = "";
-      try { xml = await request.text(); } catch { return new Response("Invalid CWMP body", { status: 400, headers: { "cache-control": "no-store" } }); }
-      if (xml.length > 65536) return new Response("CWMP body too large", { status: 413, headers: { "cache-control": "no-store" } });
-      if (!xml.trim()) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
-      let identity: ReturnType<typeof parseCwmpInform>;
-      try { identity = parseCwmpInform(xml); } catch {
-        return new Response("Invalid CWMP Inform", { status: 400, headers: { "cache-control": "no-store" } });
-      }
-      if (!identity) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
-      if (!matchesCwmpIdentity({
-        manufacturer: enrollment.expected_manufacturer,
-        productClass: enrollment.expected_product_class,
-        serialNumber: enrollment.expected_serial_number
-      }, identity)) {
-        return new Response("Router identity does not match this enrollment.", { status: 403, headers: { "cache-control": "no-store" } });
-      }
-      if (enrollment.observed_serial_number && enrollment.observed_serial_number.toLowerCase() !== identity.serialNumber.toLowerCase()) {
-        return new Response("A different router identity is already bound to this enrollment.", { status: 403, headers: { "cache-control": "no-store" } });
-      }
-      const now = new Date().toISOString();
-      let updated = false;
-      try {
-        const result = await env.DB.prepare(
-          "UPDATE router_cwmp_enrollments SET status='connected',observed_manufacturer=?,observed_oui=?,observed_product_class=?,observed_serial_number=COALESCE(observed_serial_number,?),last_inform_at=?,updated_at=?,inform_count=inform_count+1 WHERE id=? AND status IN ('pending','connected') AND (observed_serial_number IS NULL OR lower(observed_serial_number)=lower(?))"
-        ).bind(identity.manufacturer, identity.oui, identity.productClass, identity.serialNumber, now, now, enrollment.id, identity.serialNumber).run();
-        updated = (result.meta?.changes ?? 0) === 1;
-      } catch {
-        return new Response("CWMP enrollment storage is unavailable.", { status: 503, headers: { "cache-control": "no-store" } });
-      }
-      if (!updated) return new Response("Router identity changed; re-enrollment is required.", { status: 409, headers: { "cache-control": "no-store" } });
-      return new Response(buildInformResponse(identity.cwmpId, identity.cwmpNamespace), {
-        status: 200,
-        headers: { "content-type": "text/xml; charset=utf-8", "cache-control": "no-store" }
-      });
-    }
+ if(request.method!=="POST")return new Response("Method not allowed",{status:405,headers:{"cache-control":"no-store"}});
+ if(url.protocol!=="https:")return new Response("HTTPS required",{status:400,headers:{"cache-control":"no-store"}});
+ const credentials=parseBasicAuthorization(request.headers.get("authorization"));if(!credentials)return cwmpUnauthorizedResponse();
+ type CwmpEnrollmentRow={id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null};
+ let enrollment:CwmpEnrollmentRow|null=null;
+ try{enrollment=await env.DB.prepare("SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
+ if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return cwmpUnauthorizedResponse();
+ let xml="";try{xml=await request.text();}catch{return new Response("Invalid CWMP body",{status:400,headers:{"cache-control":"no-store"}});}
+ if(xml.length>65536)return new Response("CWMP body too large",{status:413,headers:{"cache-control":"no-store"}});
+ if(!xml.trim()){
+  if(enrollment.rpc_state==="queued"&&enrollment.rpc_id){
+   const claim=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='awaiting_response',updated_at=? WHERE id=? AND rpc_state='queued' AND rpc_id=?").bind(new Date().toISOString(),enrollment.id,enrollment.rpc_id).run();
+   if((claim.meta?.changes??0)!==1)return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
+   return new Response(buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0"),{status:200,headers:{"content-type":"text/xml; charset=utf-8","cache-control":"no-store"}});
+  }
+  return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
+ }
+ let identity:ReturnType<typeof parseCwmpInform>;try{identity=parseCwmpInform(xml);}catch{return new Response("Invalid CWMP message",{status:400,headers:{"cache-control":"no-store"}});}
+ if(identity){
+  if(!matchesCwmpIdentity({manufacturer:enrollment.expected_manufacturer,productClass:enrollment.expected_product_class,serialNumber:enrollment.expected_serial_number},identity))return new Response("Router identity does not match this enrollment.",{status:403,headers:{"cache-control":"no-store"}});
+  if(enrollment.observed_serial_number&&enrollment.observed_serial_number.toLowerCase()!==identity.serialNumber.toLowerCase())return new Response("A different router identity is already bound to this enrollment.",{status:403,headers:{"cache-control":"no-store"}});
+  const now=new Date().toISOString(),rpcId="rg-"+crypto.randomUUID().replace(/-/g,"");
+  const result=await env.DB.prepare("UPDATE router_cwmp_enrollments SET status='connected',observed_manufacturer=?,observed_oui=?,observed_product_class=?,observed_serial_number=COALESCE(observed_serial_number,?),last_inform_at=?,updated_at=?,inform_count=inform_count+1,rpc_state=CASE WHEN rpc_state='idle' THEN 'queued' ELSE rpc_state END,rpc_id=CASE WHEN rpc_state='idle' THEN ? ELSE rpc_id END,rpc_namespace=CASE WHEN rpc_state='idle' THEN ? ELSE rpc_namespace END WHERE id=? AND status IN ('pending','connected') AND (observed_serial_number IS NULL OR lower(observed_serial_number)=lower(?))").bind(identity.manufacturer,identity.oui,identity.productClass,identity.serialNumber,now,now,rpcId,identity.cwmpNamespace,enrollment.id,identity.serialNumber).run();
+  if((result.meta?.changes??0)!==1)return new Response("Router identity changed; re-enrollment is required.",{status:409,headers:{"cache-control":"no-store"}});
+  return new Response(buildInformResponse(identity.cwmpId,identity.cwmpNamespace),{status:200,headers:{"content-type":"text/xml; charset=utf-8","cache-control":"no-store"}});
+ }
+ if(/<(?:[A-Za-z0-9_.-]+:)?Fault(?:\\s|>)/i.test(xml)){
+  if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP fault.",{status:409,headers:{"cache-control":"no-store"}});
+  try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");}catch{return new Response("Mismatched CWMP fault response.",{status:400,headers:{"cache-control":"no-store"}});}
+  await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json='{}',device_info_updated_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=?").bind(new Date().toISOString(),new Date().toISOString(),enrollment.id,enrollment.rpc_id).run();
+  return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
+ }
+ if(/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(xml)){
+  if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP RPC response.",{status:409,headers:{"cache-control":"no-store"}});
+  let values:Record<string,string>;try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");values=parseCwmpParameterValuesResponse(xml);}catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
+  await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json=?,device_info_updated_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=?").bind(JSON.stringify(values),new Date().toISOString(),new Date().toISOString(),enrollment.id,enrollment.rpc_id).run();
+  return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
+ }
+ return new Response("Unsupported CWMP RPC message.",{status:400,headers:{"cache-control":"no-store"}});
+}
 
     const auth = createAuth(env, ctx);
 
@@ -382,7 +369,7 @@ export default {
       if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
       try {
         const rows = await env.DB.prepare(
-          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
+          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt,device_info_json AS deviceInfoJson,device_info_updated_at AS deviceInfoUpdatedAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
         ).bind(session.user.id).all();
         return json({ enrollments: rows.results ?? [] }, 200, origin ?? undefined);
       } catch {
