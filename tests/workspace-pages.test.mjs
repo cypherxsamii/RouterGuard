@@ -8,7 +8,7 @@ const pages=readFileSync(new URL('../src/WorkspaceFeaturePages.tsx',import.meta.
 test('device, traffic and compatibility navigation use separate page components',()=>{
  assert.ok(app.includes("active==='Devices'?<DevicesPage gateway={gateway}/>"));
  assert.ok(app.includes("active==='Live traffic'?<TrafficPage/>"));
- assert.ok(app.includes("active==='Router compatibility'?<CompatibilityPage router={router} capabilities={caps}/>"));
+ assert.ok(app.includes("active==='Router compatibility'?<CompatibilityPage router={router} capabilities={caps} plan={currentPlan==='pro'?'pro':currentPlan==='advanced'?'advanced':'basic'}/>"));
 });
 
 test('device and traffic pages do not invent telemetry when no router adapter is verified',()=>{

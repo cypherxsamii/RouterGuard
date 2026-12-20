@@ -1,0 +1,65 @@
+import {useEffect,useState} from 'react';
+import {AlertTriangle,CheckCircle2,ExternalLink,LockKeyhole,RefreshCw,Router,Save} from 'lucide-react';
+import type {RouterIdentity} from './types';
+
+type ConnectionState='idle'|'checking'|'reachable'|'blocked';
+type ManualDetails={isp:string;hardwareRevision:string;firmware:string;managementUrl:string;protocol:'auto'|'http'|'https'|'api'|'snmp';port:string;username:string;notes:string};
+const emptyDetails:ManualDetails={isp:'',hardwareRevision:'',firmware:'',managementUrl:'',protocol:'auto',port:'',username:'',notes:''};
+const keyFor=(id:string)=>'routerguard-connection-details:'+id;
+function isPrivateGateway(value:string){const parts=value.trim().split('.');return parts.length===4&&parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31));}
+export default function RouterConnectionAssistant({profileId,gateway,router}:{profileId:string;gateway:string;router:RouterIdentity}){
+ const [details,setDetails]=useState<ManualDetails>(emptyDetails);
+ const [state,setState]=useState<ConnectionState>('idle');
+ const [message,setMessage]=useState('Select or save a router profile to begin the automatic authorized connection check.');
+ const [lastChecked,setLastChecked]=useState('');
+ useEffect(()=>{if(!profileId){setDetails(emptyDetails);setState('idle');setMessage('Save a router profile to begin.');return;}try{const raw=localStorage.getItem(keyFor(profileId));setDetails(raw?{...emptyDetails,...JSON.parse(raw)}:emptyDetails);}catch{setDetails(emptyDetails);} },[profileId]);
+ async function checkConnection(protocolPreference:ManualDetails['protocol']=details.protocol,portPreference=details.port){
+  if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
+  setState('checking');setMessage('Trying the router management page over HTTPS, then HTTP. No credentials are sent.');setLastChecked(new Date().toLocaleString());
+  const protocols:('https'|'http')[]=protocolPreference==='http'?['http']:protocolPreference==='https'?['https']:['https','http'];
+  let lastError='No response received.';
+  for(const protocol of protocols){
+   const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);
+   try{
+    const port=portPreference&&/^\d{1,5}$/.test(portPreference)?':'+portPreference:'';const response=await fetch(protocol+'://'+gateway+port+'/',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'manual',signal:controller.signal});
+    window.clearTimeout(timer);
+    setState('reachable');
+    setMessage('The router management web server responded ('+protocol.toUpperCase()+', HTTP '+response.status+'). This confirms page reachability only—not a logged-in session, router identity, or permission to control traffic.');
+    return;
+   }catch(error){
+    window.clearTimeout(timer);
+    lastError=error instanceof Error&&error.name==='AbortError'?'Timed out waiting for '+protocol.toUpperCase()+'.':'Browser blocked or could not read the '+protocol.toUpperCase()+' response (CORS / Private Network Access / TLS / network restriction).';
+   }
+  }
+  setState('blocked');
+  setMessage('Router connection failed: '+lastError+' The browser cannot distinguish a router that is offline from one that blocks cross-origin access. Use the manual details below and open the router login page to confirm access.');
+ }
+ useEffect(()=>{if(!profileId)return;if(!isPrivateGateway(gateway)){setState('blocked');setMessage('Router connection failed: the saved gateway is missing or is not a supported private IPv4 address. Add the correct gateway in Router profile settings.');return;}let preference:ManualDetails['protocol']='auto';let savedPort='';try{const saved=JSON.parse(localStorage.getItem(keyFor(profileId))||'{}');if(['auto','http','https','api','snmp'].includes(saved.protocol))preference=saved.protocol;if(typeof saved.port==='string')savedPort=saved.port;}catch{}void checkConnection(preference,savedPort);},[profileId,gateway]);
+ function save(){if(!profileId)return;localStorage.setItem(keyFor(profileId),JSON.stringify(details));setMessage('Manual connection details saved in this browser only. Router credentials and passwords are not stored.');}
+ const inputStyle={width:'100%',boxSizing:'border-box' as const,padding:'10px 12px',borderRadius:9,border:'1px solid var(--border,#334155)',background:'var(--surface-2,rgba(127,127,127,.08))',color:'inherit',font:'inherit'};
+ const labelStyle={display:'grid',gap:6,fontSize:11,fontWeight:700,letterSpacing:'.04em',color:'var(--muted,#94a3b8)'};
+ const defaultPageUrl=(details.protocol==='https'?'https':'http')+'://'+gateway+(details.port?':'+details.port:'')+'/';let pageUrl=defaultPageUrl;try{if(details.managementUrl.trim()){const candidate=new URL(details.managementUrl.trim(),defaultPageUrl);if((candidate.protocol==='http:'||candidate.protocol==='https:')&&candidate.hostname===gateway)pageUrl=candidate.toString();}}catch{}
+ return <section className="panel" aria-live="polite">
+  <div className="paneltitle"><div><h2><Router size={17}/> Router discovery & authorized connection</h2><p>Automatic check first; manual identification and setup remain available.</p></div><button type="button" className="outline" onClick={()=>void checkConnection()} disabled={state==='checking'||!profileId}><RefreshCw size={14}/> Retry connection</button></div>
+  <div style={{display:'flex',alignItems:'flex-start',gap:10,padding:12,borderRadius:10,marginBottom:14,background:state==='blocked'?'rgba(220,38,38,.10)':state==='reachable'?'rgba(22,163,74,.10)':'rgba(127,127,127,.08)',border:'1px solid '+(state==='blocked'?'rgba(220,38,38,.45)':state==='reachable'?'rgba(22,163,74,.4)':'var(--border,#334155)')}}>
+   {state==='blocked'?<AlertTriangle color="#dc2626"/>:state==='reachable'?<CheckCircle2 color="#16a34a"/>:<LockKeyhole/>}
+   <div><b style={{color:state==='blocked'?'#dc2626':state==='reachable'?'#16a34a':'inherit'}}>{state==='checking'?'Checking router connection…':state==='reachable'?'Management page responded — access not authenticated':state==='blocked'?'Router device connection failed':'Connection check pending'}</b><p style={{margin:'5px 0 0',fontSize:13}}>{message}</p>{lastChecked&&<small>Last attempt: {lastChecked}</small>}</div>
+  </div>
+  <p style={{fontSize:13}}>RouterGuard automatically tries the saved gateway's management page without sending a username or password. A browser CORS or Private Network Access block is not proof that the router is offline. No port scan, password guessing or security bypass is performed.</p>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:16}}>
+   <label style={labelStyle}>ISP / NETWORK PROVIDER<input style={inputStyle} value={details.isp} onChange={e=>setDetails({...details,isp:e.target.value})} placeholder="e.g. your ISP name"/></label>
+   <label style={labelStyle}>HARDWARE REVISION<input style={inputStyle} value={details.hardwareRevision} onChange={e=>setDetails({...details,hardwareRevision:e.target.value})} placeholder="e.g. 180F.A"/></label>
+   <label style={labelStyle}>MANUFACTURER<input style={inputStyle} value={router.manufacturer} readOnly/></label>
+   <label style={labelStyle}>MODEL<input style={inputStyle} value={router.model} readOnly/></label>
+   <label style={labelStyle}>FIRMWARE<input style={inputStyle} value={details.firmware||router.firmware||''} onChange={e=>setDetails({...details,firmware:e.target.value})} placeholder="Firmware version"/></label>
+   <label style={labelStyle}>MANAGEMENT PROTOCOL<select style={inputStyle} value={details.protocol} onChange={e=>setDetails({...details,protocol:e.target.value as ManualDetails['protocol']})}><option value="auto">Auto (HTTPS then HTTP)</option><option value="https">HTTPS</option><option value="http">HTTP</option><option value="api">Vendor API (not tested)</option><option value="snmp">SNMP (not tested in browser)</option></select></label>
+   <label style={labelStyle}>LOCAL GATEWAY<input style={inputStyle} value={gateway} readOnly/></label>
+   <label style={labelStyle}>MANAGEMENT PORT<input style={inputStyle} inputMode="numeric" value={details.port} onChange={e=>setDetails({...details,port:e.target.value.replace(/[^0-9]/g,'').slice(0,5)})} placeholder="Default port"/></label>
+   <label style={labelStyle}>MANAGEMENT PAGE URL<input style={inputStyle} value={details.managementUrl} onChange={e=>setDetails({...details,managementUrl:e.target.value})} placeholder="Optional router login URL"/></label>
+   <label style={labelStyle}>ADMIN USERNAME (OPTIONAL)<input style={inputStyle} value={details.username} onChange={e=>setDetails({...details,username:e.target.value})} placeholder="Stored only in this browser" autoComplete="off"/></label>
+  </div>
+  <label style={{...labelStyle,marginTop:12}}>NETWORK / ACCESS NOTES<textarea style={{...inputStyle,minHeight:72,resize:'vertical'}} value={details.notes} onChange={e=>setDetails({...details,notes:e.target.value})} placeholder="ISP restrictions, VLAN, bridge mode, authorized access method…"/></label>
+  <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}><button type="button" className="outline" onClick={save} disabled={!profileId}><Save size={14}/> Save manual details</button><button type="button" className="outline" onClick={()=>window.open(pageUrl,'_blank','noopener,noreferrer')} disabled={!isPrivateGateway(gateway)}><ExternalLink size={14}/> Open router login page</button></div>
+  <div className="safe" style={{marginTop:14}}><LockKeyhole size={15}/> Manual details stay in this browser. Do not enter router passwords into RouterGuard. Log in on the router's own page. Traffic controls remain disabled until an exact firmware adapter and owner-authorized control API are verified.</div>
+ </section>;
+}

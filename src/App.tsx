@@ -10,6 +10,7 @@ import ReportPage from './ReportPage';
 import SupportRequestForm from './SupportRequestForm';
 import {getApiBase} from './apiBase';
 import RouterProfileVault from './RouterProfileVault';
+import RouterConnectionAssistant from './RouterConnectionAssistant';
 import {DevicesPage,TrafficPage,CompatibilityPage} from './WorkspaceFeaturePages';
 import DNSPolicyPage from './DNSPolicyPage';
 import SecurityReviewPage from './SecurityReviewPage';
@@ -61,7 +62,7 @@ export default function App({onSessionExpired,accountUser,onAccountUserChange}:{
      active==='Report issue'?<ReportPage/>:
      active==='Devices'?<DevicesPage gateway={gateway}/>:
      active==='Live traffic'?<TrafficPage/>:
-     active==='Router compatibility'?<CompatibilityPage router={router} capabilities={caps}/>:
+     active==='Router compatibility'?<CompatibilityPage router={router} capabilities={caps} plan={currentPlan==='pro'?'pro':currentPlan==='advanced'?'advanced':'basic'}/>:
      active==='DNS insights'?(planRank>=1?<DNSPolicyPage profileId={selectedProfileId} plan={currentPlan}/>:<LockedPage title="DNS & website controls" tier="Advanced" description="Domain visibility and blocking require an Advanced or Pro activation key and a supported DNS resolver or gateway policy integration." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>):
      active==='Security'?<SecurityReviewPage profileId={selectedProfileId} plan={currentPlan} mfaEnabled={accountUser?.twoFactorEnabled===true}/>:
      <div>
@@ -76,7 +77,7 @@ export default function App({onSessionExpired,accountUser,onAccountUserChange}:{
        <section className="panel"><div className="paneltitle"><div><h2>Compatibility readiness</h2><p>Feature support for this router profile</p></div><Cpu/></div><div className="ready"><strong>{caps.filter(c=>c.state==='available').length}</strong><span>of {caps.length} verified available</span></div><div className="bar"><i/></div><p className="legend">Setup needed: {caps.filter(c=>c.state==='requires_setup').length} · Not verified/unsupported: {caps.filter(c=>c.state==='unknown'||c.state==='unsupported').length}</p><button className="link" onClick={()=>setActive('Router compatibility')}>View capability report →</button></section>
       </div>
       <section className="panel devices"><div className="paneltitle"><div><h2>Network activity</h2><p>Verified device inventory and traffic telemetry will appear here when a supported router integration is connected.</p></div></div><div className="empty-router-data"><Network size={24}/><b>No verified network data</b><span>No sample devices, traffic or security events are generated.</span></div><footer>No demo values · No remote router access</footer></section>
-      {active==='Overview'&&<><div className="panel"><div className="paneltitle"><div><h2>Local router setup</h2><p>Manage a profile for the router connected to this network.</p></div></div><p className="agent-instructions">The router's management page can be opened in a separate tab. Browser security and router firmware determine whether direct monitoring or configuration is supported. Opening the page does not mean RouterGuard is connected.</p><button className="outline" onClick={()=>setModal(true)}>Configure local router</button><p className="agent-disclaimer">No Windows agent, localhost service, pairing code or cloud relay is used.</p></div><RouterProfileVault profileId={selectedProfileId} onProfileChange={(p,all)=>{setRouter({manufacturer:p.manufacturer,model:p.model,firmware:p.firmware,confidence:'unknown'});setGateway(p.gateway);setProfiles(all)}}/></>}
+      {active==='Overview'&&<><RouterConnectionAssistant profileId={selectedProfileId} gateway={gateway} router={router}/><div className="panel"><div className="paneltitle"><div><h2>Local router setup</h2><p>Manage a profile for the router connected to this network.</p></div></div><p className="agent-instructions">The router's management page can be opened in a separate tab. Browser security and router firmware determine whether direct monitoring or configuration is supported. Opening the page does not mean RouterGuard is connected.</p><button className="outline" onClick={()=>setModal(true)}>Configure local router</button><p className="agent-disclaimer">No Windows agent, localhost service, pairing code or cloud relay is used.</p></div><RouterProfileVault profileId={selectedProfileId} onProfileChange={(p,all)=>{setRouter({manufacturer:p.manufacturer,model:p.model,firmware:p.firmware,confidence:'unknown'});setGateway(p.gateway);setProfiles(all)}}/></>}
      </div>}
     <div className="bottomnote">RouterGuard does not bypass ISP restrictions or inspect encrypted HTTPS content. <span>Privacy by design.</span></div>
    </div>

@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const assistant=readFileSync(new URL('../src/RouterConnectionAssistant.tsx',import.meta.url),'utf8');
+const policy=readFileSync(new URL('../src/routerAccessPolicy.ts',import.meta.url),'utf8');
+const compatibility=readFileSync(new URL('../src/WorkspaceFeaturePages.tsx',import.meta.url),'utf8');
+
+test('router connection assistant is mounted in the overview for the selected saved profile',()=>{
+  assert.ok(app.includes("import RouterConnectionAssistant from './RouterConnectionAssistant'"));
+  assert.ok(app.includes('<RouterConnectionAssistant profileId={selectedProfileId} gateway={gateway} router={router}/>'));
+});
+
+test('automatic check only targets the owner-entered private gateway and sends no credentials',()=>{
+  assert.ok(assistant.includes('isPrivateGateway(gateway)'));
+  assert.ok(assistant.includes("credentials:'omit'"));
+  assert.ok(assistant.includes("method:'GET'"));
+  assert.ok(assistant.includes("portPreference&&/^\\d{1,5}$/.test(portPreference)"));
+  assert.ok(assistant.includes('candidate.hostname===gateway'));
+  assert.ok(assistant.includes("protocols:('https'|'http')[]"));
+  assert.ok(!assistant.includes('Authorization:'));
+  assert.ok(!assistant.includes('password:'));
+});
+
+test('failed connection explains browser restrictions without claiming router is offline',()=>{
+  assert.ok(assistant.includes('Router device connection failed'));
+  assert.ok(assistant.includes('CORS / Private Network Access / TLS / network restriction'));
+  assert.ok(assistant.includes('cannot distinguish a router that is offline'));
+});
+
+test('manual router details are saved locally and no password field is provided',()=>{
+  for(const field of ['isp','hardwareRevision','firmware','managementUrl','protocol','port','username','notes']) assert.ok(assistant.includes(field));
+  assert.ok(assistant.includes("localStorage.setItem(keyFor(profileId),JSON.stringify(details))"));
+  assert.ok(assistant.includes('Do not enter router passwords into RouterGuard'));
+});
+
+test('router control remains disabled until exact adapter and authorized API verification',()=>{
+  assert.ok(assistant.includes('Traffic controls remain disabled until an exact firmware adapter and owner-authorized control API are verified.'));
+});
+
+test('feature access requires both plan tier and verified capability state',()=>{
+  assert.ok(policy.includes("if(rank[plan]<rank[minimum])"));
+  assert.ok(policy.includes("capability.state==='unsupported'"));
+  assert.ok(policy.includes("capability.state==='unknown'"));
+  assert.ok(policy.includes("capability.state==='requires_setup'"));
+  assert.ok(policy.includes("ownerAuthorized"));
+  assert.ok(compatibility.includes('assessFeatureAccess(plan,item)'));
+});
