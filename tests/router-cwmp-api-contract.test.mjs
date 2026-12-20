@@ -36,5 +36,11 @@ test('customer UI explains no-install management-plane and provider ACS warning'
   assert.ok(ui.includes('No PC agent / no extra gateway'));
   assert.ok(ui.includes('management connection, not an inline traffic gateway'));
   assert.ok(ui.includes('Do not replace an existing provider-managed ACS URL'));
-  assert.ok(ui.includes('One-time credentials'));
+  assert.ok(ui.includes('Unique RouterGuard credentials'));
+  assert.ok(ui.includes('Where to enter these values'));
+  assert.ok(ui.includes('window.setInterval'));
+  assert.ok(ui.includes('Authenticated contact count'));
+  assert.ok(ui.includes('RouterGuard stores its hash, not the plaintext password'));
+  assert.ok(ui.includes('does not yet mean live traffic'));
+
 });
