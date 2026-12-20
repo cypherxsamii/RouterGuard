@@ -7,8 +7,9 @@ The Worker exposes a versioned, read-only catalog at `GET /api/router-integratio
 ## First entry: Huawei HG8546M
 
 - Model: Huawei HG8546M
-- Hardware revision: not supplied
-- Firmware: not supplied or verified
+- Hardware revision reported by owner: `180F.A` (not independently verified)
+- Firmware reported by owner: `V5R020C00S255` (not independently verified or tested)
+- Tested firmware versions: none
 - Integration status: not verified
 - Automatic browser detection: not implemented
 - Local protocol/API: not confirmed
@@ -27,7 +28,7 @@ Feature states are intentionally conservative. A plan tier indicates the minimum
 
 ## Next verification work
 
-1. Record the hardware revision and firmware from the owner's router information page.
+1. Treat `180F.A` and `V5R020C00S255` as owner-reported identifiers; confirm them against the router information page or label.
 2. Inspect the router's own UI and vendor/ISP documentation for a safe read-only interface.
 3. Test a read-only identity/status request from the supported browser context.
 4. Verify exact model and firmware before enabling connected-device data.
