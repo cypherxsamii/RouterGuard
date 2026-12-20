@@ -1,0 +1,90 @@
+function toBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+export function generateCwmpSecret() {
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+}
+export async function hashCwmpSecret(secret) {
+  if (typeof secret !== "string" || secret.length < 32 || secret.length > 128) throw new Error("invalid_cwmp_secret");
+  return toBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret))));
+}
+function constantTimeEqual(left, right) {
+  if (typeof left !== "string" || typeof right !== "string") return false;
+  let difference = left.length ^ right.length;
+  for (let i = 0; i < Math.max(left.length, right.length); i += 1) difference |= (left.charCodeAt(i) || 0) ^ (right.charCodeAt(i) || 0);
+  return difference === 0;
+}
+export async function verifyCwmpSecret(secret, expectedHash) {
+  if (typeof expectedHash !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(expectedHash)) return false;
+  try { return constantTimeEqual(await hashCwmpSecret(secret), expectedHash); } catch { return false; }
+}
+export function parseBasicAuthorization(header) {
+  if (typeof header !== "string" || !/^Basic\s+/i.test(header)) return null;
+  try {
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(header.replace(/^Basic\s+/i, "").trim()), c => c.charCodeAt(0)));
+    const separator = decoded.indexOf(":");
+    if (separator < 1) return null;
+    const username = decoded.slice(0, separator);
+    const password = decoded.slice(separator + 1);
+    if (!/^rgcwmp_[A-Za-z0-9_-]{20,80}$/.test(username) || password.length < 32 || password.length > 128) return null;
+    return { username, password };
+  } catch { return null; }
+}
+function decodeXmlText(value) {
+  if (/<[^>]*>/.test(value)) throw new Error("invalid_cwmp_xml_value");
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, code) => {
+    if (code === "amp") return "&";
+    if (code === "lt") return "<";
+    if (code === "gt") return ">";
+    if (code === "quot") return '"';
+    if (code === "apos") return "'";
+    const number = code[0].toLowerCase() === "x" ? Number.parseInt(code.slice(1), 16) : Number.parseInt(code.slice(1), 10);
+    if (!Number.isInteger(number) || number < 0x20 || number > 0x10ffff || (number >= 0xd800 && number <= 0xdfff)) throw new Error("invalid_cwmp_xml_character");
+    return String.fromCodePoint(number);
+  }).replace(/&[^;\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); }).trim();
+}
+function readElement(xml, localName) {
+  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
+  return match ? decodeXmlText(match[2]) : "";
+}
+export function parseCwmpInform(xml) {
+  if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
+  if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
+  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
+  if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\s|>)/i.test(safeXml)) throw new Error("invalid_cwmp_envelope");
+  if (!/<(?:[A-Za-z0-9_.-]+:)?Inform(?:\s|>)/i.test(safeXml)) return null;
+  const deviceId = safeXml.match(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/i);
+  if (!deviceId) throw new Error("cwmp_device_identity_missing");
+  const block = deviceId[2];
+  const identity = {
+    manufacturer: readElement(block, "Manufacturer"),
+    oui: readElement(block, "OUI"),
+    productClass: readElement(block, "ProductClass"),
+    serialNumber: readElement(block, "SerialNumber")
+  };
+  if (!identity.manufacturer || !identity.productClass || !identity.serialNumber || identity.manufacturer.length > 120 || identity.oui.length > 32 || identity.productClass.length > 120 || identity.serialNumber.length > 160) throw new Error("cwmp_device_identity_invalid");
+  return identity;
+}
+function normalizeIdentity(value) { return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, ""); }
+export function matchesCwmpIdentity(expected, actual) {
+  const eManufacturer = normalizeIdentity(expected?.manufacturer);
+  const aManufacturer = normalizeIdentity(actual?.manufacturer);
+  const manufacturerMatches = eManufacturer && (eManufacturer === aManufacturer || (eManufacturer.length >= 5 && aManufacturer.startsWith(eManufacturer)) || (aManufacturer.length >= 5 && eManufacturer.startsWith(aManufacturer)));
+  const productMatches = normalizeIdentity(expected?.productClass) === normalizeIdentity(actual?.productClass);
+  const expectedSerial = normalizeIdentity(expected?.serialNumber);
+  return Boolean(manufacturerMatches && productMatches && (!expectedSerial || expectedSerial === normalizeIdentity(actual?.serialNumber)));
+}
+export function buildInformResponse() {
+  return '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0">' +
+    '<soap-env:Header><cwmp:ID soap-env:mustUnderstand="1">routerguard-inform-1</cwmp:ID></soap-env:Header>' +
+    '<soap-env:Body><cwmp:InformResponse><MaxEnvelopes>1</MaxEnvelopes></cwmp:InformResponse></soap-env:Body></soap-env:Envelope>';
+}
+export function cwmpUnauthorizedResponse() {
+  return new Response("Unauthorized", { status: 401, headers: {
+    "www-authenticate": 'Basic realm="RouterGuard CWMP ACS", charset="UTF-8"',
+    "cache-control": "no-store", "content-type": "text/plain; charset=utf-8"
+  }});
+}
