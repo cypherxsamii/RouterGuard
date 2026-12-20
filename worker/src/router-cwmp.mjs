@@ -96,24 +96,24 @@ const CWMP_READONLY_PARAMETERS = Object.freeze({
 export function parseCwmpParameterValuesResponse(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
-  const safeXml = xml.replace(/<!--[\\s\\S]*?-->/g, "");
-  if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\\s|>)/i.test(safeXml) ||
-      !/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\\s|>)/i.test(safeXml)) {
+  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
+  if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\s|>)/i.test(safeXml) ||
+      !/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(safeXml)) {
     throw new Error("invalid_cwmp_parameter_values_response");
   }
   const values = {};
-  const structs = safeXml.match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\\s[^>]*)?>[\\s\\S]*?<\\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\\s*>/gi) || [];
+  const structs = safeXml.match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\s[^>]*)?>[\s\S]*?<\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\s*>/gi) || [];
   if (structs.length > 100) throw new Error("cwmp_parameter_count_exceeded");
   for (const struct of structs) {
-    const nameMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Name(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_.-]+:)?Name\\s*>/i);
-    const valueMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Value(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_.-]+:)?Value\\s*>/i);
+    const nameMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Name(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?Name\s*>/i);
+    const valueMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Value(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?Value\s*>/i);
     if (!nameMatch || !valueMatch) continue;
     const name = decodeXmlText(nameMatch[1]);
     const field = CWMP_READONLY_PARAMETERS[name];
     if (!field) continue;
     const value = decodeXmlText(valueMatch[1]);
     if (value.length > 512 || Object.hasOwn(values, field)) continue;
-    if (field === "uptime" && !/^\\d{1,12}$/.test(value)) continue;
+    if (field === "uptime" && !/^\d{1,12}$/.test(value)) continue;
     values[field] = value;
   }
   return values;
