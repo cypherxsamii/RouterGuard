@@ -2,7 +2,7 @@ export const ACTIVE_NETWORK_SESSION_KEY = 'routerguard-active-network-session-v1
 const MAX_RECORDS = 1000;
 const MAX_RECORD_BYTES = 128 * 1024;
 const ALLOWED_KINDS = new Set(['device_snapshot', 'traffic_sample', 'dns_event', 'security_event', 'packet_metadata']);
-const FORBIDDEN_KEY = /password|passwd|token|cookie|secret|credential|authorization|privatekey|api.?key/i;
+const FORBIDDEN_KEY = /password|passwd|token|cookie|secret|credential|authorization|privatekey|api.?key|payload|rawpacket|packetbytes|framebytes/i;
 
 function validGateway(value) {
   const parts = value.split('.');
