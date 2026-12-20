@@ -1,0 +1,28 @@
+# Backend-authorized browser router execution
+
+## Intended request path
+
+1. The user signs in to RouterGuard. The Cloudflare Worker validates the account session, account status, plan entitlement and operation policy.
+2. The backend authorizes a narrowly scoped command intent for one saved router profile, one explicitly selected private gateway, one registered adapter and one operation.
+3. The portal/browser performs the local-network request directly to that gateway. The Worker does not connect to the home Wi-Fi, route packets, proxy router requests or receive router passwords/cookies.
+4. The browser returns only a minimized, validated result to the backend. The backend records an operation audit event and the portal renders the result.
+5. Every write operation requires an explicit owner confirmation, a verified exact-model/firmware capability and a tested rollback/recovery path.
+
+## Important boundary
+
+This architecture makes the backend the account/security/policy coordinator; it does not make a Cloudflare Worker a member of the user's private LAN. Browser-to-router requests remain subject to browser Local Network Access / Private Network Access, same-origin and CORS enforcement, router TLS behavior, and the router's own authentication. RouterGuard must not bypass these controls. If a router does not expose a browser-accessible supported interface, the portal must report that automated access is unavailable; backend code cannot manufacture that access.
+
+## Command policy foundation
+
+`worker/src/router-command-policy.mjs` is a pure deny-by-default policy helper. It restricts requests to an action allowlist, RFC1918 IPv4 gateways, registered integration identifiers, plan levels and verified adapter/capability evidence. Write actions additionally require owner confirmation and recovery readiness. Unknown request fields are rejected so router passwords, cookies and tokens cannot accidentally be passed through this command contract.
+
+This helper is a policy foundation, not a live router adapter or an endpoint that can execute router operations. The current Huawei HG8546M integration remains unverified; therefore no live device inventory, traffic counters or configuration changes may be advertised until exact firmware behavior is tested from the portal and the adapter is verified.
+
+## Privacy and safety
+
+- Router passwords and router-origin cookies never enter Worker requests, D1, logs or command tickets.
+- Only the browser makes local router requests.
+- The backend stores account/entitlement/audit metadata, not packet captures or continuous local-network history.
+- Do not send raw LAN device data to the backend by default; keep it in browser-local storage and offer explicit export.
+- A public-IP/ASN lookup is not router authentication or proof of ISP identity.
+- No subnet scanning, credential guessing, open-port exposure, cloud relay or local agent is part of this design.
