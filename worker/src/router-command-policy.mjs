@@ -12,7 +12,7 @@ const ACTIONS = Object.freeze({
 });
 const PLAN_RANK = Object.freeze({ basic: 0, advanced: 1, pro: 2 });
 const ALLOWED_FIELDS = new Set([
-  "routerProfileId", "gateway", "integrationId", "action", "ownerConfirmed"
+  "routerProfileId", "gateway", "integrationId", "action", "ownerConfirmed", "profileAttestation"
 ]);
 function isPrivateIPv4(value) {
   if (typeof value !== "string") return false;
