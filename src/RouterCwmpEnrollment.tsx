@@ -2,7 +2,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {Copy,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';
 import {getApiBase} from './apiBase';
 type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string};
-type IssuedConnection={id:string;acsUrl:string;username:string;password:string};
+type IssuedConnection={id:string;acsUrl:string;username:string;password:string;expiresAt:string};
 const API_BASE=getApiBase();
 export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{profileId:string;manufacturer:string;model:string}){
  const [serialNumber,setSerialNumber]=useState('');
@@ -21,7 +21,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
    const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,integrationId:'huawei-hg8546m',manufacturer,model,serialNumber:serialNumber.trim(),ownerConfirmed:true})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data?.connection?.password)throw new Error(data?.error||'Could not create the router connection.');
-   setIssued({id:data.enrollment.id,acsUrl:data.connection.acsUrl,username:data.connection.username,password:data.connection.password});
+   setIssued({id:data.enrollment.id,acsUrl:data.connection.acsUrl,username:data.connection.username,password:data.connection.password,expiresAt:data.connection.expiresAt||data.enrollment.expiresAt});
    setMessage('Credentials generated. Copy them into the router’s TR-069 / CWMP / ACS settings only if that section is under your control.');
    await loadStatus();
   }catch(error){setMessage(error instanceof Error?error.message:'Could not create the router connection.');}
