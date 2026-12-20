@@ -62,3 +62,13 @@ test('rejects invalid gateway addresses', () => {
   const storage = new MemoryStorage();
   assert.throws(() => startNetworkSession(storage, 'profile-a', '8.8.8.8'), /private IPv4 gateway/);
 });
+
+test('accepts private IPv4 gateway formats and rejects malformed octets', () => {
+  const storage = new MemoryStorage();
+  for (const gateway of ['10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.1.1']) {
+    assert.equal(startNetworkSession(storage, 'profile-a', gateway).gateway, gateway);
+  }
+  for (const gateway of ['192.168.1', '192.168.1.256', '192.168.x.1', '172.32.0.1', '192.168.1.9999']) {
+    assert.throws(() => startNetworkSession(storage, 'profile-a', gateway), /private IPv4 gateway/);
+  }
+});
