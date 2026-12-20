@@ -6,16 +6,16 @@ const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const boundary = await readFile(new URL('../src/NetworkSessionBoundary.tsx', import.meta.url), 'utf8');
 
 test('workspace mounts the network session boundary for the selected profile and gateway', () => {
-  assert.match(app, /NetworkSessionBoundary profileId=\\{selectedProfileId\\} gateway=\\{gateway\\}/);
-  assert.match(app, /import NetworkSessionBoundary from '.\\/NetworkSessionBoundary'/);
+  assert.ok(app.includes("import NetworkSessionBoundary from './NetworkSessionBoundary'"));
+  assert.ok(app.includes('NetworkSessionBoundary profileId={selectedProfileId} gateway={gateway}'));
 });
 
 test('profile switching warns before exporting or discarding a non-empty session', () => {
-  assert.match(boundary, /Network profile changed/);
-  assert.match(boundary, /downloadSession\\(current\\)/);
-  assert.match(boundary, /clearActiveNetworkSession\\(localStorage\\)/);
+  assert.ok(boundary.includes('Network profile changed'));
+  assert.ok(boundary.includes('downloadSession(current)'));
+  assert.ok(boundary.includes('clearActiveNetworkSession(localStorage)'));
 });
 
 test('UI does not claim selected profile proves current Wi-Fi association', () => {
-  assert.match(boundary, /does not prove which Wi-Fi\\/SSID/);
+  assert.ok(boundary.includes('does not prove which Wi-Fi/SSID'));
 });
