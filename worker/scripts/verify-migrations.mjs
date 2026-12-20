@@ -18,7 +18,7 @@ FROM sqlite_master
 WHERE type = 'table'
   AND name IN ('user', 'session', 'account', 'verification', 'twoFactor',
                'activation_keys', 'activation_key_activations',
-               'admin_audit_events', 'account_access_controls', 'account_security_events', 'campaign_sends', 'activation_expiry_notifications', 'support_requests')
+               'admin_audit_events', 'account_access_controls', 'account_security_events', 'campaign_sends', 'activation_expiry_notifications', 'support_requests', 'router_cwmp_enrollments')
 UNION ALL
 SELECT 'column:user.' || name FROM pragma_table_info('user')
 WHERE name IN ('role', 'twoFactorEnabled')
@@ -27,7 +27,10 @@ SELECT 'column:twoFactor.' || name FROM pragma_table_info('twoFactor')
 WHERE name IN ('secret', 'backupCodes', 'verified', 'failedVerificationCount', 'lockedUntil')
 UNION ALL
 SELECT 'column:activation_keys.' || name FROM pragma_table_info('activation_keys')
-WHERE name IN ('max_routers');
+WHERE name IN ('max_routers')
+UNION ALL
+SELECT 'column:router_cwmp_enrollments.' || name FROM pragma_table_info('router_cwmp_enrollments')
+WHERE name IN ('expires_at', 'revoked_at');
 
 `;
 const output = run(["wrangler", "d1", "execute", "routerguard-auth", "--local", "--command", query]);
@@ -38,7 +41,7 @@ const expected = [
   "column:user.role", "column:user.twoFactorEnabled",
   "column:twoFactor.secret", "column:twoFactor.backupCodes",
   "column:twoFactor.verified", "column:twoFactor.failedVerificationCount",
-  "column:twoFactor.lockedUntil", "column:activation_keys.max_routers", "table:campaign_sends", "table:activation_expiry_notifications", "table:support_requests"
+  "column:twoFactor.lockedUntil", "column:activation_keys.max_routers", "table:campaign_sends", "table:activation_expiry_notifications", "table:support_requests", "table:router_cwmp_enrollments", "column:router_cwmp_enrollments.expires_at", "column:router_cwmp_enrollments.revoked_at"
 ];
 const missing = expected.filter((item) => !output.includes(item));
 if (missing.length) {
