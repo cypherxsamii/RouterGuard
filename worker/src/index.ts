@@ -3,6 +3,7 @@ import { APIError } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
 import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, sendCampaignGmail, sendSupportRequest, type GmailEnv } from "./email/gmail";
 import { composeCampaign } from "./email/campaign";
+import { ROUTER_INTEGRATIONS } from "./router-integrations";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -238,6 +239,14 @@ export default {
           "vary": "Origin"
         }
       });
+    }
+
+    if (url.pathname === "/api/router-integrations") {
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, origin ?? undefined);
+      return json({
+        registryVersion: "2026-12-20.1",
+        integrations: ROUTER_INTEGRATIONS
+      }, 200, origin ?? undefined);
     }
 
     if (url.pathname === "/api/network/context" && request.method === "GET") {
