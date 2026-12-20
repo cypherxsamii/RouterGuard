@@ -40,7 +40,8 @@ function decodeXmlText(value) {
     if (code === "gt") return ">";
     if (code === "quot") return '"';
     if (code === "apos") return "'";
-    const number = code[0].toLowerCase() === "x" ? Number.parseInt(code.slice(1), 16) : Number.parseInt(code.slice(1), 10);
+    const isHex = code.toLowerCase().startsWith("#x");
+    const number = isHex ? Number.parseInt(code.slice(2), 16) : Number.parseInt(code.slice(1), 10);
     if (!Number.isInteger(number) || number < 0x20 || number > 0x10ffff || (number >= 0xd800 && number <= 0xdfff)) throw new Error("invalid_cwmp_xml_character");
     return String.fromCodePoint(number);
   }).replace(/&[^;\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); }).trim();
@@ -58,12 +59,17 @@ export function parseCwmpInform(xml) {
   const deviceId = safeXml.match(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/i);
   if (!deviceId) throw new Error("cwmp_device_identity_missing");
   const block = deviceId[2];
+  const namespaceMatch = safeXml.match(/xmlns:[A-Za-z0-9_.-]+=["](urn:dslforum-org:cwmp-1-[0-3])["]/i);
+  const cwmpId = readElement(safeXml, "ID");
   const identity = {
     manufacturer: readElement(block, "Manufacturer"),
     oui: readElement(block, "OUI"),
     productClass: readElement(block, "ProductClass"),
-    serialNumber: readElement(block, "SerialNumber")
+    serialNumber: readElement(block, "SerialNumber"),
+    cwmpId,
+    cwmpNamespace: namespaceMatch?.[1] || ""
   };
+  if (!identity.cwmpId || identity.cwmpId.length > 128 || !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(identity.cwmpNamespace)) throw new Error("cwmp_header_id_or_namespace_invalid");
   if (!identity.manufacturer || !identity.productClass || !identity.serialNumber || identity.manufacturer.length > 120 || identity.oui.length > 32 || identity.productClass.length > 120 || identity.serialNumber.length > 160) throw new Error("cwmp_device_identity_invalid");
   return identity;
 }
@@ -76,10 +82,12 @@ export function matchesCwmpIdentity(expected, actual) {
   const expectedSerial = normalizeIdentity(expected?.serialNumber);
   return Boolean(manufacturerMatches && productMatches && (!expectedSerial || expectedSerial === normalizeIdentity(actual?.serialNumber)));
 }
-export function buildInformResponse() {
+export function buildInformResponse(cwmpId, cwmpNamespace) {
+  if (typeof cwmpId !== "string" || !cwmpId || cwmpId.length > 128 || !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)) throw new Error("invalid_cwmp_response_header");
+  const safeId = cwmpId.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return '<?xml version="1.0" encoding="UTF-8"?>' +
-    '<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0">' +
-    '<soap-env:Header><cwmp:ID soap-env:mustUnderstand="1">routerguard-inform-1</cwmp:ID></soap-env:Header>' +
+    '<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="' + cwmpNamespace + '">' +
+    '<soap-env:Header><cwmp:ID soap-env:mustUnderstand="1">' + safeId + '</cwmp:ID></soap-env:Header>' +
     '<soap-env:Body><cwmp:InformResponse><MaxEnvelopes>1</MaxEnvelopes></cwmp:InformResponse></soap-env:Body></soap-env:Envelope>';
 }
 export function cwmpUnauthorizedResponse() {
