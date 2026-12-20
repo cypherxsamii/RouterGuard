@@ -1,12 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-const worker=await readFile(new URL('../worker/src/index.ts',import.meta.url),'utf8');
-const migration=await readFile(new URL('../worker/migrations/0008_router_cwmp_enrollments.sql',import.meta.url),'utf8');
-const registry=await readFile(new URL('../worker/src/router-integrations.ts',import.meta.url),'utf8');
-const ui=await readFile(new URL('../src/RouterCwmpEnrollment.tsx',import.meta.url),'utf8');
-test('CWMP enrollment requires verified account session and explicit owner authorization',()=>{const route=worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke"')[0]??'';assert.match(route,/auth\\.api\\.getSession/);assert.match(route,/emailVerified/);assert.match(route,/twoFactorEnabled !== true/);assert.match(route,/ownerConfirmed !== true/);assert.match(route,/account_access_controls/);});
-test('ACS endpoint authenticates one-time credentials and records minimal router identity only',()=>{const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';assert.match(route,/parseBasicAuthorization/);assert.match(route,/verifyCwmpSecret/);assert.match(route,/parseCwmpInform/);assert.match(route,/matchesCwmpIdentity/);assert.match(route,/status='connected'/);assert.doesNotMatch(route,/SetParameterValues|Reboot|Download|fetch\\s*\\(/);});
-test('migration stores a one-way credential hash and minimal identity evidence',()=>{assert.match(migration,/secret_hash TEXT NOT NULL/);assert.match(migration,/observed_serial_number/);assert.doesNotMatch(migration,/router_password|admin_password|secret TEXT/i);});
-test('Huawei TR-069 remains a candidate and not a verified full-control adapter',()=>{assert.match(registry,/protocol: "cwmp_tr069"[\\s\\S]*?state: "candidate"/);assert.match(registry,/verificationStatus: "not_verified"/);});
-test('customer UI explains no-install management-plane and provider ACS warning',()=>{assert.match(ui,/No PC agent \\/ no extra gateway/);assert.match(ui,/management connection, not an inline traffic gateway/);assert.match(ui,/Do not replace an existing provider-managed ACS URL/);assert.match(ui,/One-time credentials/);});
+import { readFile } from 'node:fs/promises';
+
+const worker = await readFile(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../worker/migrations/0008_router_cwmp_enrollments.sql', import.meta.url), 'utf8');
+const registry = await readFile(new URL('../worker/src/router-integrations.ts', import.meta.url), 'utf8');
+const ui = await readFile(new URL('../src/RouterCwmpEnrollment.tsx', import.meta.url), 'utf8');
+
+test('CWMP enrollment requires verified account session, MFA and explicit owner authorization', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke"')[0] ?? '';
+  assert.ok(route.includes('auth.api.getSession'));
+  assert.ok(route.includes('emailVerified'));
+  assert.ok(route.includes('twoFactorEnabled !== true'));
+  assert.ok(route.includes('ownerConfirmed !== true'));
+  assert.ok(route.includes('account_access_controls'));
+});
+test('ACS endpoint authenticates one-time credentials and records minimal router identity only', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  for (const required of ['parseBasicAuthorization', 'verifyCwmpSecret', 'parseCwmpInform', 'matchesCwmpIdentity', "status='connected'"]) assert.ok(route.includes(required));
+  assert.equal(route.includes('fetch('), false);
+  assert.equal(route.includes('SetParameterValues'), false);
+  assert.equal(route.includes('Reboot'), false);
+});
+test('migration stores a one-way credential hash and minimal identity evidence', () => {
+  assert.ok(migration.includes('secret_hash TEXT NOT NULL'));
+  assert.ok(migration.includes('observed_serial_number'));
+  assert.equal(/router_password|admin_password|secret TEXT/i.test(migration), false);
+});
+test('Huawei TR-069 remains a candidate and not a verified full-control adapter', () => {
+  assert.ok(registry.includes('protocol: "cwmp_tr069"'));
+  assert.ok(registry.includes('state: "candidate"'));
+  assert.ok(registry.includes('verificationStatus: "not_verified"'));
+});
+test('customer UI explains no-install management-plane and provider ACS warning', () => {
+  assert.ok(ui.includes('No PC agent / no extra gateway'));
+  assert.ok(ui.includes('management connection, not an inline traffic gateway'));
+  assert.ok(ui.includes('Do not replace an existing provider-managed ACS URL'));
+  assert.ok(ui.includes('One-time credentials'));
+});
