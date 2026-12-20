@@ -32,11 +32,14 @@ async function notifySecurity(env: Env, recipients: string[], subject: string, h
   const eventTime = new Date().toISOString();
   const eventType = subject.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 80) || "security_activity";
   const severity = /failed|disabled|locked|revoked|suspicious|rejected/i.test(subject) ? "warning" : "info";
-  const eventWrites = await Promise.allSettled(unique.map((email) =>
-    env.DB.prepare(
+  const eventWrites = await Promise.allSettled(unique.map(async (email) => {
+    await env.DB.prepare(
       "INSERT INTO account_security_events (id,account_id,event_type,severity,title,detail,created_at) SELECT ?,id,?,?,?,?,? FROM user WHERE lower(email)=lower(?)"
-    ).bind(crypto.randomUUID(), eventType, severity, heading, detail.slice(0, 4000), eventTime, email).run()
-  ));
+    ).bind(crypto.randomUUID(), eventType, severity, heading, detail.slice(0, 4000), eventTime, email).run();
+    await env.DB.prepare(
+      "DELETE FROM account_security_events WHERE account_id=(SELECT id FROM user WHERE lower(email)=lower(?)) AND id NOT IN (SELECT id FROM account_security_events WHERE account_id=(SELECT id FROM user WHERE lower(email)=lower(?)) ORDER BY created_at DESC,id DESC LIMIT 100)"
+    ).bind(email, email).run();
+  }));
   const eventFailures = eventWrites.filter((result) => result.status === "rejected").length;
   if (eventFailures) console.error("One or more RouterGuard security events could not be recorded.", { failed: eventFailures, total: unique.length });
   const results = await Promise.allSettled(unique.map((to) => sendSecurityAlert(env, {
