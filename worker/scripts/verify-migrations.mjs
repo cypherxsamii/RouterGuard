@@ -18,7 +18,7 @@ FROM sqlite_master
 WHERE type = 'table'
   AND name IN ('user', 'session', 'account', 'verification', 'twoFactor',
                'activation_keys', 'activation_key_activations',
-               'admin_audit_events', 'account_access_controls', 'campaign_sends', 'activation_expiry_notifications', 'support_requests')
+               'admin_audit_events', 'account_access_controls', 'account_security_events', 'campaign_sends', 'activation_expiry_notifications', 'support_requests')
 UNION ALL
 SELECT 'column:user.' || name FROM pragma_table_info('user')
 WHERE name IN ('role', 'twoFactorEnabled')
@@ -34,7 +34,7 @@ const output = run(["wrangler", "d1", "execute", "routerguard-auth", "--local", 
 const expected = [
   "table:user", "table:session", "table:account", "table:verification",
   "table:twoFactor", "table:activation_keys", "table:activation_key_activations",
-  "table:admin_audit_events", "table:account_access_controls",
+  "table:admin_audit_events", "table:account_access_controls", "table:account_security_events",
   "column:user.role", "column:user.twoFactorEnabled",
   "column:twoFactor.secret", "column:twoFactor.backupCodes",
   "column:twoFactor.verified", "column:twoFactor.failedVerificationCount",
