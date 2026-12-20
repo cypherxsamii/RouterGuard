@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "RouterGuard Network Connector",
+  "version": "0.1.0",
+  "description": "Permission-based local network discovery bridge for RouterGuard.",
+  "permissions": [
+    "storage",
+    "nativeMessaging",
+    "alarms"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "RouterGuard Connector"
+  },
+  "minimum_chrome_version": "116"
+}

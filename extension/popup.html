@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RouterGuard Connector</title>
+  <style>
+    body{font:14px system-ui,sans-serif;width:320px;margin:0;padding:16px;color:#172033;background:#fff}
+    h1{font-size:17px;margin:0 0 12px}p{line-height:1.45;margin:8px 0}
+    .status{padding:11px;border-radius:9px;background:#f1f5f9;margin:12px 0}
+    button{width:100%;padding:10px;border:0;border-radius:8px;background:#1456c0;color:white;font-weight:600;cursor:pointer}
+    small{color:#64748b}#gateway{font-weight:700;font-size:16px}
+  </style>
+</head>
+<body>
+  <h1>RouterGuard Connector</h1>
+  <div class="status" aria-live="polite">
+    <p id="agent">Checking optional local agent…</p>
+    <p id="gateway">Gateway not detected</p>
+    <small id="detail">No router credentials are sent to RouterGuard cloud.</small>
+  </div>
+  <button id="refresh" type="button">Refresh network detection</button>
+  <p><small>Without the optional PC agent, Chrome cannot reliably read the system default gateway or identify every router. Router ownership is not verified by gateway discovery alone.</small></p>
+  <script src="popup.js"></script>
+</body>
+</html>
