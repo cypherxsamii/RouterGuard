@@ -74,3 +74,12 @@ test('CWMP read-only parameter parser rejects unsafe XML and bounds values', () 
     '</ParameterList></GetParameterValuesResponse></Envelope>';
   assert.deepEqual(parseCwmpParameterValuesResponse(response), {});
 });
+
+test('GetParameterValues request is read-only, namespaced and limited to device information',()=>{
+ const request=buildGetParameterValuesRequest('rg-12345678','urn:dslforum-org:cwmp-1-0');
+ assert.match(request,/<cwmp:GetParameterValues>/);
+ assert.match(request,/InternetGatewayDevice\.DeviceInfo\.SoftwareVersion/);
+ assert.match(request,/InternetGatewayDevice\.DeviceInfo\.UpTime/);
+ assert.doesNotMatch(request,/SetParameterValues|Reboot|Download|Password|KeyPassphrase/);
+ assert.throws(()=>buildGetParameterValuesRequest('bad','urn:dslforum-org:cwmp-1-0'));
+});
