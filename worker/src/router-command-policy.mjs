@@ -1,0 +1,41 @@
+const ACTIONS = Object.freeze({
+  read_status: { capability: "router_status", minimumPlan: "basic", write: false },
+  read_clients: { capability: "connected_devices", minimumPlan: "basic", write: false },
+  read_counters: { capability: "traffic_counters", minimumPlan: "advanced", write: false },
+  read_dns: { capability: "dns_insights", minimumPlan: "advanced", write: false },
+  block_device: { capability: "device_restrictions", minimumPlan: "advanced", write: true },
+  unblock_device: { capability: "device_restrictions", minimumPlan: "advanced", write: true },
+  set_dns: { capability: "dns_insights", minimumPlan: "advanced", write: true },
+  set_qos: { capability: "qos", minimumPlan: "pro", write: true },
+  reboot: { capability: "router_reboot", minimumPlan: "pro", write: true },
+  restore_config: { capability: "config_restore", minimumPlan: "pro", write: true }
+});
+const PLAN_RANK = Object.freeze({ basic: 0, advanced: 1, pro: 2 });
+const ALLOWED_FIELDS = new Set([
+  "routerProfileId", "gateway", "integrationId", "action", "plan",
+  "adapterVerified", "capabilityVerified", "ownerConfirmed", "recoveryPrepared"
+]);
+function isPrivateIPv4(value) {
+  if (typeof value !== "string") return false;
+  const parts = value.trim().split(".");
+  if (parts.length !== 4 || !parts.every((part) => /^(0|[1-9]\\d{0,2})$/.test(part) && Number(part) <= 255)) return false;
+  const [a, b] = parts.map(Number);
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+export function authorizeRouterCommand(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return { allowed: false, code: "invalid_request", reason: "A command request object is required." };
+  if (Object.keys(input).some((key) => !ALLOWED_FIELDS.has(key))) return { allowed: false, code: "unexpected_field", reason: "Unknown fields are not accepted. Router credentials, cookies and tokens must never be submitted." };
+  if (typeof input.routerProfileId !== "string" || !/^[a-zA-Z0-9_-]{8,100}$/.test(input.routerProfileId)) return { allowed: false, code: "invalid_profile", reason: "A valid saved router profile ID is required." };
+  if (!isPrivateIPv4(input.gateway)) return { allowed: false, code: "invalid_gateway", reason: "Only an explicitly selected RFC1918 private IPv4 gateway is allowed." };
+  if (typeof input.integrationId !== "string" || !/^[a-z0-9-]{3,80}$/.test(input.integrationId)) return { allowed: false, code: "invalid_integration", reason: "A registered router integration is required." };
+  const action = ACTIONS[input.action];
+  if (!action) return { allowed: false, code: "unsupported_action", reason: "This router operation is not in the approved action allowlist." };
+  if (!Object.hasOwn(PLAN_RANK, input.plan) || PLAN_RANK[input.plan] < PLAN_RANK[action.minimumPlan]) return { allowed: false, code: "plan_required", reason: "The account plan does not include this operation." };
+  if (input.adapterVerified !== true || input.capabilityVerified !== true) return { allowed: false, code: "capability_unverified", reason: "The exact router adapter and requested capability must be verified before execution." };
+  if (action.write && input.ownerConfirmed !== true) return { allowed: false, code: "owner_confirmation_required", reason: "The router owner must explicitly confirm this change in the portal." };
+  if (action.write && input.recoveryPrepared !== true) return { allowed: false, code: "recovery_required", reason: "A tested rollback or recovery path must be prepared before this change." };
+  return { allowed: true, code: "authorized_for_browser_execution", reason: "Backend policy checks passed. The browser must still obtain router-side authorization and pass browser network security checks." , action: input.action, capability: action.capability, write: action.write };
+}
+export function routerCommandActionNames() {
+  return Object.keys(ACTIONS);
+}
