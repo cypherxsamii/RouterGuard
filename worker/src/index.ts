@@ -4,6 +4,7 @@ import { emailOTP, twoFactor } from "better-auth/plugins";
 import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, sendCampaignGmail, sendSupportRequest, type GmailEnv } from "./email/gmail";
 import { composeCampaign } from "./email/campaign";
 import { ROUTER_INTEGRATIONS } from "./router-integrations";
+import { authorizeRouterCommand } from "./router-command-policy.mjs";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -314,6 +315,86 @@ export default {
     }
 
     const auth = createAuth(env, ctx);
+    if (url.pathname === "/api/router/commands/authorize" && request.method === "POST") {
+      const session = await auth.api.getSession({ headers: request.headers });
+      if (!session?.user || !session.user.emailVerified) {
+        return json({ error: "Verified account session required." }, 401, origin ?? undefined);
+      }
+      const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1")
+        .bind(session.user.id).first<{ status: string }>();
+      if (access?.status === "disabled") {
+        return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
+      }
+
+      let body: {
+        routerProfileId?: unknown;
+        gateway?: unknown;
+        integrationId?: unknown;
+        action?: unknown;
+        ownerConfirmed?: unknown;
+      };
+      try {
+        body = await request.json() as typeof body;
+      } catch {
+        return json({ error: "Invalid JSON body." }, 400, origin ?? undefined);
+      }
+
+      const now = new Date().toISOString();
+      const entitlement = await env.DB.prepare(
+        "SELECT k.plan FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC, k.expires_at DESC LIMIT 1"
+      ).bind(session.user.id, now).first<{ plan: string }>();
+      const integration = ROUTER_INTEGRATIONS.find((item) => item.id === body.integrationId);
+      if (!integration) {
+        return json({ allowed: false, code: "unknown_integration", reason: "This router integration is not registered. No router request was made." }, 404, origin ?? undefined);
+      }
+
+      const featureByAction: Record<string, string> = {
+        read_status: "router_status",
+        read_clients: "connected_devices",
+        read_counters: "traffic_counters",
+        read_dns: "dns_insights",
+        block_device: "device_restrictions",
+        unblock_device: "device_restrictions",
+        set_dns: "dns_insights",
+        set_qos: "qos",
+        reboot: "router_reboot",
+        restore_config: "config_restore"
+      };
+      const featureId = typeof body.action === "string" ? featureByAction[body.action] : undefined;
+      const feature = featureId ? integration.features.find((item) => item.id === featureId) : undefined;
+      const adapterVerified = integration.verificationStatus === "verified" && integration.firmware.status === "verified";
+      const capabilityVerified = adapterVerified && (feature?.state as string | undefined) === "available";
+      const decision = authorizeRouterCommand({
+        routerProfileId: body.routerProfileId,
+        gateway: body.gateway,
+        integrationId: body.integrationId,
+        action: body.action,
+        ownerConfirmed: body.ownerConfirmed
+      }, {
+        plan: entitlement?.plan === "advanced" || entitlement?.plan === "pro" ? entitlement.plan : "basic",
+        adapterVerified,
+        capabilityVerified,
+        recoveryPrepared: false
+      });
+
+      if (!decision.allowed) {
+        return json({
+          ...decision,
+          integration: integration.id,
+          adapterStatus: integration.verificationStatus,
+          firmwareStatus: integration.firmware.status,
+          featureStatus: feature?.state ?? "unknown",
+          nextStep: "Complete exact-model and firmware adapter verification before RouterGuard can authorize a browser-side router operation. No router request was made."
+        }, decision.code === "plan_required" ? 403 : 409, origin ?? undefined);
+      }
+
+      return json({
+        ...decision,
+        execution: "browser_only",
+        nextStep: "Backend policy passed. The portal must still request router-side authorization and execute the local request directly in the user's browser."
+      }, 200, origin ?? undefined);
+    }
+
     if (url.pathname === "/api/security/events") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, origin ?? undefined);
       const session = await auth.api.getSession({ headers: request.headers });
