@@ -5,33 +5,32 @@ const base = {
   routerProfileId: 'router_12345678',
   gateway: '192.168.1.1',
   integrationId: 'huawei-hg8546m',
-  action: 'read_clients',
-  plan: 'basic',
-  adapterVerified: true,
-  capabilityVerified: true
+  action: 'read_clients'
 };
-test('allows a verified read-only operation for an eligible plan', () => {
-  assert.equal(authorizeRouterCommand(base).allowed, true);
+const verified = { plan: 'basic', adapterVerified: true, capabilityVerified: true };
+test('allows a verified read-only operation when trusted server evidence permits it', () => {
+  assert.equal(authorizeRouterCommand(base, verified).allowed, true);
 });
-test('does not mistake a gateway address for adapter verification', () => {
-  const result = authorizeRouterCommand({ ...base, adapterVerified: false });
-  assert.equal(result.code, 'capability_unverified');
+test('does not trust client-supplied plan or adapter verification fields', () => {
+  const result = authorizeRouterCommand({ ...base, plan: 'pro', adapterVerified: true, capabilityVerified: true }, { plan: 'basic', adapterVerified: false, capabilityVerified: false });
+  assert.equal(result.code, 'unexpected_field');
 });
 test('rejects public, loopback and link-local targets', () => {
   for (const gateway of ['8.8.8.8', '127.0.0.1', '169.254.1.1', '192.0.2.1']) {
-    assert.equal(authorizeRouterCommand({ ...base, gateway }).allowed, false, gateway);
+    assert.equal(authorizeRouterCommand({ ...base, gateway }, verified).allowed, false, gateway);
   }
 });
-test('write operations require owner confirmation and a prepared recovery path', () => {
-  const request = { ...base, action: 'block_device', plan: 'advanced' };
-  assert.equal(authorizeRouterCommand(request).code, 'owner_confirmation_required');
-  assert.equal(authorizeRouterCommand({ ...request, ownerConfirmed: true }).code, 'recovery_required');
-  assert.equal(authorizeRouterCommand({ ...request, ownerConfirmed: true, recoveryPrepared: true }).allowed, true);
+test('write operations require owner confirmation and a server-recorded recovery path', () => {
+  const request = { ...base, action: 'block_device', ownerConfirmed: true };
+  const evidence = { plan: 'advanced', adapterVerified: true, capabilityVerified: true };
+  assert.equal(authorizeRouterCommand({ ...request, ownerConfirmed: false }, evidence).code, 'owner_confirmation_required');
+  assert.equal(authorizeRouterCommand(request, evidence).code, 'recovery_required');
+  assert.equal(authorizeRouterCommand(request, { ...evidence, recoveryPrepared: true }).allowed, true);
 });
 test('rejects credentials, cookies, tokens and all unrecognized fields', () => {
-  const result = authorizeRouterCommand({ ...base, password: 'do-not-send' });
+  const result = authorizeRouterCommand({ ...base, password: 'do-not-send' }, verified);
   assert.equal(result.code, 'unexpected_field');
 });
-test('enforces plan requirements', () => {
-  assert.equal(authorizeRouterCommand({ ...base, action: 'read_counters' }).code, 'plan_required');
+test('enforces plan requirements using server-trusted entitlement evidence', () => {
+  assert.equal(authorizeRouterCommand({ ...base, action: 'read_counters' }, verified).code, 'plan_required');
 });
