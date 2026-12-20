@@ -332,7 +332,7 @@ export default {
       const manufacturer = typeof body.manufacturer === "string" ? body.manufacturer.trim() : "";
       const model = typeof body.model === "string" ? body.model.trim() : "";
       const octets = gateway.split(".");
-      const validPrivateGateway = octets.length === 4 && octets.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255) &&
+      const validPrivateGateway = octets.length === 4 && octets.every((part) => /^[0-9]{1,3}$/.test(part) && Number(part) <= 255) &&
         (Number(octets[0]) === 10 || (Number(octets[0]) === 172 && Number(octets[1]) >= 16 && Number(octets[1]) <= 31) || (Number(octets[0]) === 192 && Number(octets[1]) === 168));
       if (!/^[a-zA-Z0-9_-]{8,100}$/.test(profileId) || !validPrivateGateway || manufacturer.length < 2 || manufacturer.length > 80 || model.length < 2 || model.length > 100) {
         return json({ error: "A valid local profile ID, private IPv4 gateway, manufacturer and model are required." }, 400, origin ?? undefined);
