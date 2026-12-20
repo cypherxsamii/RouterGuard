@@ -16,7 +16,9 @@ This architecture makes the backend the account/security/policy coordinator; it 
 
 `worker/src/router-command-policy.mjs` is a pure deny-by-default policy helper. It restricts requests to an action allowlist, RFC1918 IPv4 gateways, registered integration identifiers, plan levels and verified adapter/capability evidence. Write actions additionally require owner confirmation and recovery readiness. Unknown request fields are rejected so router passwords, cookies and tokens cannot accidentally be passed through this command contract.
 
-This helper is a policy foundation, not a live router adapter or an endpoint that can execute router operations. The current Huawei HG8546M integration remains unverified; therefore no live device inventory, traffic counters or configuration changes may be advertised until exact firmware behavior is tested from the portal and the adapter is verified.
+`POST /api/router/commands/authorize` is the authenticated Worker preflight endpoint. It validates the verified user session and account status, loads the active plan from D1 (never from client input), resolves the integration and capability against the server registry, and returns a decision. A successful decision would only authorize the portal to attempt a direct browser-to-router request; it does not execute or proxy that request. Router profile IDs are currently browser-local identifiers, not persisted or ownership-verified backend records.
+
+This endpoint is a policy preflight, not a live router adapter or an endpoint that can execute router operations. The current Huawei HG8546M integration remains unverified; therefore no live device inventory, traffic counters or configuration changes may be advertised until exact firmware behavior is tested from the portal and the adapter is verified.
 
 ## Privacy and safety
 
