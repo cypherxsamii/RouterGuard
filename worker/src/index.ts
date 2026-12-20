@@ -324,14 +324,14 @@ export default {
       if (!credentials) return cwmpUnauthorizedResponse();
       let enrollment: {
         id: string; secret_hash: string; expected_manufacturer: string; expected_product_class: string;
-        expected_serial_number: string | null; observed_serial_number: string | null; status: string;
+        expected_serial_number: string | null; observed_serial_number: string | null; status: string; expires_at: string;
       } | null = null;
       try {
         enrollment = await env.DB.prepare(
-          "SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') LIMIT 1"
-        ).bind(credentials.username).first<{
+          "SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1"
+        ).bind(credentials.username, new Date().toISOString()).first<{
           id: string; secret_hash: string; expected_manufacturer: string; expected_product_class: string;
-          expected_serial_number: string | null; observed_serial_number: string | null; status: string;
+          expected_serial_number: string | null; observed_serial_number: string | null; status: string; expires_at: string;
         }>();
       } catch {
         return new Response("CWMP enrollment service is not enabled until its database migration is applied.", { status: 503, headers: { "cache-control": "no-store" } });
@@ -382,7 +382,7 @@ export default {
       if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
       try {
         const rows = await env.DB.prepare(
-          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
+          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
         ).bind(session.user.id).all();
         return json({ enrollments: rows.results ?? [] }, 200, origin ?? undefined);
       } catch {
@@ -421,25 +421,26 @@ export default {
       if (entitlement?.maxRouters) maxRouters = Math.max(1, Math.min(100, entitlement.maxRouters));
       try {
         const existing = await env.DB.prepare(
-          "SELECT id FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status IN ('pending','connected') LIMIT 1"
-        ).bind(session.user.id, routerProfileId).first<{ id: string }>();
+          "SELECT id FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1"
+        ).bind(session.user.id, routerProfileId, new Date().toISOString()).first<{ id: string }>();
         if (existing) return json({ error: "This router profile already has a pending or active CWMP enrollment. Check its status or revoke it before creating another." }, 409, origin ?? undefined);
         const count = await env.DB.prepare(
-          "SELECT COUNT(*) AS total FROM router_cwmp_enrollments WHERE account_id=? AND status IN ('pending','connected')"
-        ).bind(session.user.id).first<{ total: number }>();
+          "SELECT COUNT(*) AS total FROM router_cwmp_enrollments WHERE account_id=? AND status IN ('pending','connected') AND expires_at>?"
+        ).bind(session.user.id, new Date().toISOString()).first<{ total: number }>();
         if ((count?.total ?? 0) >= maxRouters) return json({ error: "The account has reached its active router limit.", code: "router_limit_reached", maxRouters }, 403, origin ?? undefined);
         const id = crypto.randomUUID();
         const username = "rgcwmp_" + crypto.randomUUID().replace(/-/g, "");
         const password = generateCwmpSecret();
         const secretHash = await hashCwmpSecret(password);
         const now = new Date().toISOString();
+        const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
         await env.DB.prepare(
-          "INSERT INTO router_cwmp_enrollments (id,account_id,router_profile_id,username,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
-        ).bind(id, session.user.id, routerProfileId, username, secretHash, manufacturer, model, serialNumber || null, "pending", now, now).run();
+          "INSERT INTO router_cwmp_enrollments (id,account_id,router_profile_id,username,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,status,created_at,updated_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
+        ).bind(id, session.user.id, routerProfileId, username, secretHash, manufacturer, model, serialNumber || null, "pending", now, now, expiresAt).run();
         const acsUrl = new URL("/api/router/cwmp/acs", env.BETTER_AUTH_URL).toString();
         return json({
-          enrollment: { id, routerProfileId, status: "pending", manufacturer, productClass: model, expectedSerialNumber: serialNumber || null },
-          connection: { acsUrl, username, password, authentication: "HTTP Basic over HTTPS" },
+          enrollment: { id, routerProfileId, status: "pending", manufacturer, productClass: model, expectedSerialNumber: serialNumber || null, expiresAt },
+          connection: { acsUrl, username, password, authentication: "HTTP Basic over HTTPS", expiresAt },
           secretDisplay: "one_time_only",
           routerLimit: maxRouters,
           warning: "Only configure this ACS endpoint if you administer this router and its TR-069 settings are available to you. Do not overwrite an existing provider-managed ACS unless you are authorized and understand the service impact."
@@ -462,8 +463,8 @@ export default {
       if (!/^[0-9a-f-]{36}$/i.test(enrollmentId)) return json({ error: "A valid enrollment ID is required." }, 400, origin ?? undefined);
       try {
         const result = await env.DB.prepare(
-          "UPDATE router_cwmp_enrollments SET status='revoked',updated_at=? WHERE id=? AND account_id=? AND status IN ('pending','connected')"
-        ).bind(new Date().toISOString(), enrollmentId, session.user.id).run();
+          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=?,updated_at=? WHERE id=? AND account_id=? AND status IN ('pending','connected') AND expires_at>?"
+        ).bind(new Date().toISOString(), new Date().toISOString(), enrollmentId, session.user.id, new Date().toISOString()).run();
         if ((result.meta?.changes ?? 0) !== 1) return json({ error: "Active enrollment not found." }, 404, origin ?? undefined);
         return json({ revoked: true, enrollmentId }, 200, origin ?? undefined);
       } catch {

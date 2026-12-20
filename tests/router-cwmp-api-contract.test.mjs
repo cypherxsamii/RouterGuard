@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const worker = await readFile(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../worker/migrations/0008_router_cwmp_enrollments.sql', import.meta.url), 'utf8');
+const expiryMigration = await readFile(new URL('../worker/migrations/0009_router_cwmp_credential_expiry.sql', import.meta.url), 'utf8');
 const registry = await readFile(new URL('../worker/src/router-integrations.ts', import.meta.url), 'utf8');
 const ui = await readFile(new URL('../src/RouterCwmpEnrollment.tsx', import.meta.url), 'utf8');
 
@@ -43,4 +44,16 @@ test('customer UI explains no-install management-plane and provider ACS warning'
   assert.ok(ui.includes('RouterGuard stores its hash, not the plaintext password'));
   assert.ok(ui.includes('does not yet mean live traffic'));
 
+});
+
+test('CWMP credentials expire after 90 days and expired credentials cannot authenticate or consume router slots', () => {
+  assert.ok(expiryMigration.includes('ADD COLUMN expires_at TEXT'));
+  assert.ok(expiryMigration.includes('ADD COLUMN revoked_at TEXT'));
+  assert.ok(expiryMigration.includes("'+90 days'"));
+  assert.ok(worker.includes("AND expires_at>? LIMIT 1"));
+  assert.ok(worker.includes('const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString()'));
+  assert.ok(worker.includes('AND expires_at>?'));
+  assert.ok(worker.includes('revoked_at=?'));
+  assert.ok(ui.includes('Credential expires:'));
+  assert.ok(ui.includes('expires automatically after 90 days'));
 });

@@ -1,8 +1,8 @@
 import {useCallback,useEffect,useState} from 'react';
 import {Copy,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';
 import {getApiBase} from './apiBase';
-type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number};
-type IssuedConnection={id:string;acsUrl:string;username:string;password:string};
+type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string};
+type IssuedConnection={id:string;acsUrl:string;username:string;password:string;expiresAt:string};
 const API_BASE=getApiBase();
 export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{profileId:string;manufacturer:string;model:string}){
  const [serialNumber,setSerialNumber]=useState('');
@@ -21,7 +21,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
    const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,integrationId:'huawei-hg8546m',manufacturer,model,serialNumber:serialNumber.trim(),ownerConfirmed:true})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data?.connection?.password)throw new Error(data?.error||'Could not create the router connection.');
-   setIssued({id:data.enrollment.id,acsUrl:data.connection.acsUrl,username:data.connection.username,password:data.connection.password});
+   setIssued({id:data.enrollment.id,acsUrl:data.connection.acsUrl,username:data.connection.username,password:data.connection.password,expiresAt:data.connection.expiresAt||data.enrollment.expiresAt});
    setMessage('Credentials generated. Copy them into the router’s TR-069 / CWMP / ACS settings only if that section is under your control.');
    await loadStatus();
   }catch(error){setMessage(error instanceof Error?error.message:'Could not create the router connection.');}
@@ -36,7 +36,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
  }
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setMessage('Copied.');}catch{setMessage('Clipboard access is blocked. Select and copy the value manually.');}}
  if(!supported||!profileId)return null;
- const active=enrollments.find(item=>item.routerProfileId===profileId&&item.status!=='revoked');
+ const active=enrollments.find(item=>item.routerProfileId===profileId&&item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now());
  return <section style={{display:'grid',gap:10,padding:14,border:'1px solid var(--border,#334155)',borderRadius:12,marginBottom:14}}>
   <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><ShieldCheck size={17}/><b>Customer-side secure router connection (TR-069)</b><span style={{fontSize:12,opacity:.75}}>No PC agent / no extra gateway</span></div>
   <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard. This is a management connection, not an inline traffic gateway. Exact HG8546M firmware support and editable ACS settings are not yet verified.</p>
@@ -45,6 +45,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
    {active.serialNumber&&<div style={{fontSize:12,marginTop:4}}>Router-reported serial: {active.serialNumber}</div>}
    {active.lastInformAt&&<div style={{fontSize:12,marginTop:4}}>Last contact: {new Date(active.lastInformAt).toLocaleString()}</div>}
    <div style={{fontSize:12,marginTop:4}}>Authenticated contact count: {active.informCount}</div>
+   <div style={{fontSize:12,marginTop:4}}>Credential expires: {new Date(active.expiresAt).toLocaleString()}</div>
    <small style={{display:'block',marginTop:5}}>This confirms the router reached the ACS. It does not yet mean live traffic, connected-device details or blocking controls are available.</small>
    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}><button type="button" className="outline" onClick={()=>void loadStatus()} disabled={busy}><RefreshCw size={14}/> Refresh status</button><button type="button" className="outline" onClick={()=>void revoke(active.id)} disabled={busy}><Unplug size={14}/> Revoke</button></div>
   </div>}
@@ -56,7 +57,8 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
   {issued&&<div style={{display:'grid',gap:8,padding:10,border:'1px solid var(--border,#64748b)',borderRadius:8}}>
    <b>Unique RouterGuard credentials — copy now</b>
    {([{label:'ACS URL',value:issued.acsUrl},{label:'ACS username',value:issued.username},{label:'ACS password',value:issued.password}] as const).map(item=><div key={item.label} style={{display:'grid',gap:4}}><small>{item.label}</small><div style={{display:'flex',gap:6}}><input readOnly value={item.value} style={{minWidth:0,flex:1,padding:8,borderRadius:6,border:'1px solid var(--border,#64748b)',background:'transparent',color:'inherit'}}/><button type="button" className="outline" onClick={()=>void copy(item.value)} aria-label={'Copy '+item.label}><Copy size={14}/></button></div></div>)}
-   <small>The password is shown only in this page session; RouterGuard stores its hash, not the plaintext password. If lost, revoke this enrollment and generate a new one.</small>
+   <small>The password is shown only in this page session; RouterGuard stores its hash, not the plaintext password. This credential expires automatically after 90 days. If lost, revoke this enrollment and generate a new one.</small>
+   <small>Credential expiry: {new Date(issued.expiresAt).toLocaleString()}</small>
    <div style={{display:'grid',gap:5,fontSize:12,marginTop:4}}><b>Where to enter these values</b><ol style={{margin:'2px 0 0',paddingLeft:20,display:'grid',gap:4}}><li>Open the router’s original administrator portal.</li><li>Find its TR-069, CWMP or ACS settings section.</li><li>Enter the ACS URL, username and password shown above.</li><li>Save only if you are authorized to manage that section, then return here and wait for the status to update.</li></ol></div>
    <small>If the ACS section is missing or locked, do not change unrelated WAN/ISP settings. This method cannot be enabled from RouterGuard alone.</small>
   </div>}
