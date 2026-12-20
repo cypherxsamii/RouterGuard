@@ -75,6 +75,23 @@ export default function NetworkSessionBoundary({profileId,gateway,authorization}
       setNotice('Could not start a session for the verified router authorization.');
     }
   },[profileId,gateway,authorization?.status,authorization?.routerIdentity,authorization?.sessionId,authorization?.verifiedAt,authorization?.expiresAt]);
+  useEffect(()=>{
+    if(!authorization||authorization.status!=='authorized')return;
+    const delay=Date.parse(authorization.expiresAt)-Date.now();
+    if(!Number.isFinite(delay)||delay<=0)return;
+    const timer=window.setTimeout(()=>{
+      const current=readActiveNetworkSession(localStorage);
+      if(current?.authorizationSessionId!==authorization.sessionId)return;
+      if(current.records.length){
+        const save=window.confirm('Router authorization lease expired. Save the current network session before clearing it? Choose Cancel to discard the unsaved session.');
+        if(save)downloadSession(current);
+      }
+      clearActiveNetworkSession(localStorage);
+      setSession(null);
+      setNotice('Router authorization expired. Network data is locked until the router adapter verifies access again.');
+    },delay);
+    return()=>window.clearTimeout(timer);
+  },[authorization?.status,authorization?.sessionId,authorization?.expiresAt]);
   function save(){
     if(!session||!session.records.length)return;
     downloadSession(session);
