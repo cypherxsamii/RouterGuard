@@ -9,6 +9,8 @@ export interface NetworkSession {
   id: string;
   profileId: string;
   gateway: string;
+  routerIdentity?: string;
+  authorizationSessionId?: string;
   startedAt: string;
   updatedAt: string;
   records: NetworkSessionRecord[];
@@ -20,7 +22,7 @@ export interface SessionStorage {
 }
 export const ACTIVE_NETWORK_SESSION_KEY: string;
 export function readActiveNetworkSession(storage: SessionStorage): NetworkSession | null;
-export function startNetworkSession(storage: SessionStorage, profileId: string, gateway: string, now?: string): NetworkSession;
+export function startNetworkSession(storage: SessionStorage, profileId: string, gateway: string, now?: string, authorization?: { routerIdentity: string; sessionId: string }): NetworkSession;
 export function appendNetworkSessionRecord(storage: SessionStorage, profileId: string, gateway: string, record: Omit<NetworkSessionRecord, 'id'>): NetworkSession;
 export function clearActiveNetworkSession(storage: SessionStorage): void;
 export function serializeNetworkSession(session: NetworkSession): string;
