@@ -1,6 +1,7 @@
 import {useMemo,useState} from 'react';
 import {Activity,Download,ExternalLink,Network,ShieldCheck} from 'lucide-react';
 import type {Capability,RouterIdentity} from './types';
+import {assessFeatureAccess,type RouterPlan} from './routerAccessPolicy';
 
 function isPrivateGateway(value:string):boolean{
  const parts=value.split('.');
@@ -31,7 +32,7 @@ export function TrafficPage(){
  </div>;
 }
 
-export function CompatibilityPage({router,capabilities}:{router:RouterIdentity;capabilities:Capability[]}){
+export function CompatibilityPage({router,capabilities,plan='basic'}:{router:RouterIdentity;capabilities:Capability[];plan?:RouterPlan}){
  const available=useMemo(()=>capabilities.filter(item=>item.state==='available').length,[capabilities]);
  function exportReport(){
   const report={format:'routerguard-compatibility-report',version:1,createdAt:new Date().toISOString(),router:{manufacturer:router.manufacturer,model:router.model,firmware:router.firmware||'',confidence:router.confidence},capabilities};
@@ -42,7 +43,7 @@ export function CompatibilityPage({router,capabilities}:{router:RouterIdentity;c
   <section className="panel">
    <div className="paneltitle"><div><h2><ShieldCheck size={17}/> Router compatibility report</h2><p>Capability status is evaluated against the saved router identity.</p></div><button type="button" className="outline" onClick={exportReport}><Download size={14}/> Export report</button></div>
    <div className="ready"><strong>{available}</strong><span>of {capabilities.length} capabilities verified available</span></div>
-   <div className="capability-list">{capabilities.map(item=><div className="caprow" key={item.id}><div><b>{item.label}</b><p>{item.reason}</p></div><span className={'pill '+item.state}>{({available:'Available',requires_setup:'Setup needed',unsupported:'Unsupported',unknown:'Not verified'} as const)[item.state]}</span></div>)}</div>
+   <div className="capability-list">{capabilities.map(item=>{const access=assessFeatureAccess(plan,item);return <div className="caprow" key={item.id}><div><b>{item.label}</b><p>{item.reason}</p><small>Plan access: {access.label}</small></div><span className={'pill '+(access.state==='available'?'available':access.state==='locked'?'unsupported':'unknown')}>{access.label}</span></div>})}</div>
    <p className="plan-footnote">Router profile: {router.manufacturer||'Unknown manufacturer'} {router.model||'· model not supplied'} · Firmware: {router.firmware||'Not supplied'}</p>
   </section>
   <section className="panel"><h2>Verification policy</h2><p>Unknown is not treated as supported. A capability becomes available only after its protocol, model, firmware and permission requirements are verified. Exported report contains router identity and capability status only, never passwords or credentials.</p></section>
