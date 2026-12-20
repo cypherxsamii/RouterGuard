@@ -28,3 +28,10 @@ This endpoint is a policy preflight, not a live router adapter or an endpoint th
 - Do not send raw LAN device data to the backend by default; keep it in browser-local storage and offer explicit export.
 - A public-IP/ASN lookup is not router authentication or proof of ISP identity.
 - No subnet scanning, credential guessing, open-port exposure, cloud relay or local agent is part of this design.
+
+
+## Customer-managed CWMP management channel
+
+A second, separate management path is available for candidate routers with an editable TR-069/CWMP client. After account authentication, MFA and explicit router-administrator confirmation, RouterGuard issues a unique per-router ACS credential. The router initiates HTTPS to the Worker ACS endpoint and sends a CWMP Inform. The Worker stores only the credential hash and minimal device identity/last-contact metadata, then returns the matching InformResponse. Credentials can be revoked by the account owner.
+
+This channel is not a Worker-to-LAN proxy and is not a data-plane gateway. The current implementation sends no SetParameterValues, Reboot, Download or other configuration RPC. It does not capture packets, read device inventories or automatically enforce traffic policies. Those capabilities require separately verified TR-069 data-model parameters or a supported traffic-path integration. The exact Huawei HG8546M firmware remains a candidate, not verified.

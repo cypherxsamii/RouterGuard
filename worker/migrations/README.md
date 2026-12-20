@@ -32,6 +32,8 @@ the pending migration list before applying anything remotely.
   future constraint-normalization migration must be separately designed,
   tested with populated tables, and reviewed for foreign-key preservation.
 
+Migration `0008_router_cwmp_enrollments.sql` adds the customer-managed TR-069 enrollment registry. It stores only a hash of the RouterGuard-issued ACS secret and minimal router identity/contact metadata. The CWMP ACS endpoint only acknowledges Inform in this phase; it does not issue configuration RPCs.
+
 ## Safe rollout procedure
 
 1. Back up the remote D1 database before any schema write.

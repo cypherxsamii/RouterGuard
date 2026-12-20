@@ -6,6 +6,7 @@ import { composeCampaign } from "./email/campaign";
 import { ROUTER_INTEGRATIONS } from "./router-integrations";
 import { authorizeRouterCommand } from "./router-command-policy.mjs";
 import { issueRouterProfileAttestation, verifyRouterProfileAttestation } from "./router-profile-attestation.mjs";
+import { buildInformResponse, cwmpUnauthorizedResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, verifyCwmpSecret } from "./router-cwmp.mjs";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -315,7 +316,161 @@ export default {
       }, ready ? 200 : 503, origin ?? undefined);
     }
 
+
+    if (url.pathname === "/api/router/cwmp/acs") {
+      if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { "cache-control": "no-store" } });
+      if (url.protocol !== "https:") return new Response("HTTPS required", { status: 400, headers: { "cache-control": "no-store" } });
+      const credentials = parseBasicAuthorization(request.headers.get("authorization"));
+      if (!credentials) return cwmpUnauthorizedResponse();
+      let enrollment: {
+        id: string; secret_hash: string; expected_manufacturer: string; expected_product_class: string;
+        expected_serial_number: string | null; observed_serial_number: string | null; status: string;
+      } | null = null;
+      try {
+        enrollment = await env.DB.prepare(
+          "SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') LIMIT 1"
+        ).bind(credentials.username).first<{
+          id: string; secret_hash: string; expected_manufacturer: string; expected_product_class: string;
+          expected_serial_number: string | null; observed_serial_number: string | null; status: string;
+        }>();
+      } catch {
+        return new Response("CWMP enrollment service is not enabled until its database migration is applied.", { status: 503, headers: { "cache-control": "no-store" } });
+      }
+      if (!enrollment || !(await verifyCwmpSecret(credentials.password, enrollment.secret_hash))) return cwmpUnauthorizedResponse();
+      let xml = "";
+      try { xml = await request.text(); } catch { return new Response("Invalid CWMP body", { status: 400, headers: { "cache-control": "no-store" } }); }
+      if (xml.length > 65536) return new Response("CWMP body too large", { status: 413, headers: { "cache-control": "no-store" } });
+      if (!xml.trim()) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+      let identity: ReturnType<typeof parseCwmpInform>;
+      try { identity = parseCwmpInform(xml); } catch {
+        return new Response("Invalid CWMP Inform", { status: 400, headers: { "cache-control": "no-store" } });
+      }
+      if (!identity) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+      if (!matchesCwmpIdentity({
+        manufacturer: enrollment.expected_manufacturer,
+        productClass: enrollment.expected_product_class,
+        serialNumber: enrollment.expected_serial_number
+      }, identity)) {
+        return new Response("Router identity does not match this enrollment.", { status: 403, headers: { "cache-control": "no-store" } });
+      }
+      if (enrollment.observed_serial_number && enrollment.observed_serial_number.toLowerCase() !== identity.serialNumber.toLowerCase()) {
+        return new Response("A different router identity is already bound to this enrollment.", { status: 403, headers: { "cache-control": "no-store" } });
+      }
+      const now = new Date().toISOString();
+      let updated = false;
+      try {
+        const result = await env.DB.prepare(
+          "UPDATE router_cwmp_enrollments SET status='connected',observed_manufacturer=?,observed_oui=?,observed_product_class=?,observed_serial_number=COALESCE(observed_serial_number,?),last_inform_at=?,updated_at=?,inform_count=inform_count+1 WHERE id=? AND status IN ('pending','connected') AND (observed_serial_number IS NULL OR lower(observed_serial_number)=lower(?))"
+        ).bind(identity.manufacturer, identity.oui, identity.productClass, identity.serialNumber, now, now, enrollment.id, identity.serialNumber).run();
+        updated = (result.meta?.changes ?? 0) === 1;
+      } catch {
+        return new Response("CWMP enrollment storage is unavailable.", { status: 503, headers: { "cache-control": "no-store" } });
+      }
+      if (!updated) return new Response("Router identity changed; re-enrollment is required.", { status: 409, headers: { "cache-control": "no-store" } });
+      return new Response(buildInformResponse(identity.cwmpId, identity.cwmpNamespace), {
+        status: 200,
+        headers: { "content-type": "text/xml; charset=utf-8", "cache-control": "no-store" }
+      });
+    }
+
     const auth = createAuth(env, ctx);
+
+    if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET") {
+      const session = await auth.api.getSession({ headers: request.headers });
+      if (!session?.user || !session.user.emailVerified) return json({ error: "Verified account session required." }, 401, origin ?? undefined);
+      const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{ status: string }>();
+      if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
+      try {
+        const rows = await env.DB.prepare(
+          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
+        ).bind(session.user.id).all();
+        return json({ enrollments: rows.results ?? [] }, 200, origin ?? undefined);
+      } catch {
+        return json({ error: "CWMP enrollment is not enabled until the reviewed database migration is applied." }, 503, origin ?? undefined);
+      }
+    }
+
+    if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST") {
+      const session = await auth.api.getSession({ headers: request.headers });
+      if (!session?.user || !session.user.emailVerified) return json({ error: "Verified account session required." }, 401, origin ?? undefined);
+      if (session.user.twoFactorEnabled !== true) return json({ error: "Enable authenticator-based two-factor authentication before creating a remote router-management credential." }, 403, origin ?? undefined);
+      const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{ status: string }>();
+      if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
+      let body: { routerProfileId?: unknown; integrationId?: unknown; manufacturer?: unknown; model?: unknown; serialNumber?: unknown; ownerConfirmed?: unknown };
+      try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body." }, 400, origin ?? undefined); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "A JSON object is required." }, 400, origin ?? undefined);
+      const routerProfileId = typeof body.routerProfileId === "string" ? body.routerProfileId : "";
+      const integrationId = typeof body.integrationId === "string" ? body.integrationId : "";
+      const manufacturer = typeof body.manufacturer === "string" ? body.manufacturer.trim() : "";
+      const model = typeof body.model === "string" ? body.model.trim() : "";
+      const serialNumber = typeof body.serialNumber === "string" ? body.serialNumber.trim() : "";
+      if (body.ownerConfirmed !== true) return json({ error: "Explicit router-administrator authorization is required." }, 403, origin ?? undefined);
+      if (!/^[a-zA-Z0-9_-]{8,100}$/.test(routerProfileId) || manufacturer.length < 2 || manufacturer.length > 120 || model.length < 2 || model.length > 120 || serialNumber.length > 160) {
+        return json({ error: "Valid router profile, manufacturer and model are required. Serial number is optional." }, 400, origin ?? undefined);
+      }
+      const integration = ROUTER_INTEGRATIONS.find((item) => item.id === integrationId);
+      const channel = integration?.managementChannels?.find((item) => item.protocol === "cwmp_tr069" && item.mode === "device_initiated" && item.state !== "unsupported");
+      if (!integration || !channel || integration.manufacturer.toLowerCase() !== manufacturer.toLowerCase() ||
+          !integration.models.some((value) => value.toLowerCase() === model.toLowerCase())) {
+        return json({ error: "This exact router model does not have a registered TR-069 onboarding candidate. No credentials were created." }, 409, origin ?? undefined);
+      }
+      let maxRouters = 1;
+      const entitlement = await env.DB.prepare(
+        "SELECT k.max_routers AS maxRouters FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
+      ).bind(session.user.id, new Date().toISOString()).first<{ maxRouters: number }>();
+      if (entitlement?.maxRouters) maxRouters = Math.max(1, Math.min(100, entitlement.maxRouters));
+      try {
+        const existing = await env.DB.prepare(
+          "SELECT id FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status IN ('pending','connected') LIMIT 1"
+        ).bind(session.user.id, routerProfileId).first<{ id: string }>();
+        if (existing) return json({ error: "This router profile already has a pending or active CWMP enrollment. Check its status or revoke it before creating another." }, 409, origin ?? undefined);
+        const count = await env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM router_cwmp_enrollments WHERE account_id=? AND status IN ('pending','connected')"
+        ).bind(session.user.id).first<{ total: number }>();
+        if ((count?.total ?? 0) >= maxRouters) return json({ error: "The account has reached its active router limit.", code: "router_limit_reached", maxRouters }, 403, origin ?? undefined);
+        const id = crypto.randomUUID();
+        const username = "rgcwmp_" + crypto.randomUUID().replace(/-/g, "");
+        const password = generateCwmpSecret();
+        const secretHash = await hashCwmpSecret(password);
+        const now = new Date().toISOString();
+        await env.DB.prepare(
+          "INSERT INTO router_cwmp_enrollments (id,account_id,router_profile_id,username,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)"
+        ).bind(id, session.user.id, routerProfileId, username, secretHash, manufacturer, model, serialNumber || null, "pending", now, now).run();
+        const acsUrl = new URL("/api/router/cwmp/acs", env.BETTER_AUTH_URL).toString();
+        return json({
+          enrollment: { id, routerProfileId, status: "pending", manufacturer, productClass: model, expectedSerialNumber: serialNumber || null },
+          connection: { acsUrl, username, password, authentication: "HTTP Basic over HTTPS" },
+          secretDisplay: "one_time_only",
+          routerLimit: maxRouters,
+          warning: "Only configure this ACS endpoint if you administer this router and its TR-069 settings are available to you. Do not overwrite an existing provider-managed ACS unless you are authorized and understand the service impact."
+        }, 201, origin ?? undefined);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (message.includes("no such table")) return json({ error: "CWMP enrollment is not enabled until the reviewed database migration is applied." }, 503, origin ?? undefined);
+        return json({ error: "Could not create a CWMP enrollment. No router credentials were stored." }, 500, origin ?? undefined);
+      }
+    }
+
+    if (url.pathname === "/api/router/cwmp/enrollments/revoke" && request.method === "POST") {
+      const session = await auth.api.getSession({ headers: request.headers });
+      if (!session?.user || !session.user.emailVerified) return json({ error: "Verified account session required." }, 401, origin ?? undefined);
+      const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{ status: string }>();
+      if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
+      let body: { enrollmentId?: unknown };
+      try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body." }, 400, origin ?? undefined); }
+      const enrollmentId = typeof body.enrollmentId === "string" ? body.enrollmentId : "";
+      if (!/^[0-9a-f-]{36}$/i.test(enrollmentId)) return json({ error: "A valid enrollment ID is required." }, 400, origin ?? undefined);
+      try {
+        const result = await env.DB.prepare(
+          "UPDATE router_cwmp_enrollments SET status='revoked',updated_at=? WHERE id=? AND account_id=? AND status IN ('pending','connected')"
+        ).bind(new Date().toISOString(), enrollmentId, session.user.id).run();
+        if ((result.meta?.changes ?? 0) !== 1) return json({ error: "Active enrollment not found." }, 404, origin ?? undefined);
+        return json({ revoked: true, enrollmentId }, 200, origin ?? undefined);
+      } catch {
+        return json({ error: "CWMP enrollment is not enabled until the reviewed database migration is applied." }, 503, origin ?? undefined);
+      }
+    }
+
     if (url.pathname === "/api/router/profiles/attest" && request.method === "POST") {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session?.user || !session.user.emailVerified) {
