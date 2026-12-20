@@ -18,7 +18,7 @@ const ALLOWED_FIELDS = new Set([
 function isPrivateIPv4(value) {
   if (typeof value !== "string") return false;
   const parts = value.trim().split(".");
-  if (parts.length !== 4 || !parts.every((part) => /^(0|[1-9]\\d{0,2})$/.test(part) && Number(part) <= 255)) return false;
+  if (parts.length !== 4 || !parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)) return false;
   const [a, b] = parts.map(Number);
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
