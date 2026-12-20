@@ -5,7 +5,7 @@ const inform = \`<?xml version="1.0" encoding="UTF-8"?>
 <soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0">
  <soap-env:Header><cwmp:ID soap-env:mustUnderstand="1">inform-77</cwmp:ID></soap-env:Header><soap-env:Body><cwmp:Inform><DeviceId><Manufacturer>Huawei Technologies Co., Ltd</Manufacturer><OUI>001E10</OUI><ProductClass>HG8546M</ProductClass><SerialNumber>RG-ONT-12345</SerialNumber></DeviceId></cwmp:Inform></soap-env:Body>
 </soap-env:Envelope>\`;
-test('CWMP Inform parser extracts router-reported identity',()=>assert.deepEqual(parseCwmpInform(inform),{manufacturer:'Huawei Technologies Co., Ltd',oui:'001E10',productClass:'HG8546M',serialNumber:'RG-ONT-12345'}));
+test('CWMP Inform parser extracts router-reported identity',()=>assert.deepEqual(parseCwmpInform(inform),{manufacturer:'Huawei Technologies Co., Ltd',oui:'001E10',productClass:'HG8546M',serialNumber:'RG-ONT-12345',cwmpId:'inform-77',cwmpNamespace:'urn:dslforum-org:cwmp-1-0'}));
 test('CWMP parser rejects DTD/entity declarations and oversized bodies',()=>{assert.throws(()=>parseCwmpInform('<!DOCTYPE x [<!ENTITY y "z">]><Envelope/>'));assert.throws(()=>parseCwmpInform('x'.repeat(65537)));});
 test('non-Inform SOAP methods are not ownership proof',()=>assert.equal(parseCwmpInform('<Envelope><Body><GetRPCMethods/></Body></Envelope>'),null));
 test('CWMP secret is high entropy and only its hash is stored',async()=>{const secret=generateCwmpSecret();assert.match(secret,/^[A-Za-z0-9_-]{43}$/);const hash=await hashCwmpSecret(secret);assert.notEqual(hash,secret);assert.equal(await verifyCwmpSecret(secret,hash),true);assert.equal(await verifyCwmpSecret(secret+'x',hash),false);});
