@@ -12,6 +12,7 @@ RouterGuard is a hosted web dashboard for the user's currently connected network
 - Router identity profile stored in the current browser.
 - Local router management page can be opened using a validated private gateway address.
 - Compatibility states distinguish available, setup needed, unsupported and not verified.
+- Backend-authorized browser execution policy foundation: account/backend checks coordinate narrowly scoped portal actions; only the browser can attempt local router requests, and no router credentials or cookies are sent to the Worker.
 - Illustrative device rows and the Windows/Linux local-agent implementation have been removed.
 
 **This is not yet a live router-monitoring release.** The current router profile is metadata only. Opening a router's own management page does not grant RouterGuard permission to read or change its settings. No connected-device inventory, traffic counters, packet capture, router configuration changes, reboot schedule or recovery operation is claimed as live until a model/firmware integration has been implemented and tested end-to-end.
@@ -29,7 +30,7 @@ RouterGuard is a hosted web dashboard for the user's currently connected network
 
 ## Browser integration limitation
 
-A hosted HTTPS page cannot generally read another origin's router cookies or bypass browser same-origin/CORS/private-network protections. RouterGuard may open the router's local management UI, but automated monitoring and configuration require a router-supported interface that the browser can access safely (for example, an explicitly CORS-enabled local API) or a separately approved local integration. This project intentionally does not use a Windows/Linux agent. Unsupported firmware must be labelled unsupported rather than simulated.
+The Cloudflare Worker coordinates account authorization, plan checks, action policy and audit metadata; it does not join the user's Wi-Fi or route traffic to the home router. The signed-in portal/browser must make any local router request directly on the user's current LAN. A hosted HTTPS page cannot read another origin's router cookies or bypass browser same-origin/CORS/Local Network Access protections. Automated monitoring and configuration therefore require a router-supported interface that the browser can access safely (for example, an explicitly CORS-enabled local API) and a verified adapter. No Windows/Linux agent, localhost relay or cloud router proxy is used. Unsupported firmware must be labelled unsupported rather than simulated. See [backend-authorized browser execution](docs/BACKEND_BROWSER_ROUTER_EXECUTION.md).
 
 ## Development
 
