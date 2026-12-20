@@ -43,3 +43,15 @@ test('frontend Huawei placeholder is scoped to the exact HG8546M model',()=>{
   assert.ok(adapter.includes('matches:r=>/huawei/i.test(r.manufacturer)&&/hg8546m/i.test(r.model)'));
   assert.ok(!adapter.includes('(hg|ont|gpon)'));
 });
+
+
+test('network context exposes transient public network metadata without persistence',()=>{
+  assert.ok(worker.includes('url.pathname === "/api/network/context"'));
+  for (const field of ['publicIp','asn','asOrganization','city','region','country']) assert.ok(worker.includes(field));
+  assert.ok(worker.includes('This response is not written to D1 or an activity log.'));
+});
+
+test('frontend requests network context automatically without sending account credentials',()=>{
+  assert.ok(read('../src/App.tsx').includes("fetch(API_BASE+'/api/network/context',{method:'GET',credentials:'omit',cache:'no-store'})"));
+  assert.ok(read('../src/App.tsx').includes('no password guessing or fabricated router details'));
+});
