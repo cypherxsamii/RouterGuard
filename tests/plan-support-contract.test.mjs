@@ -36,10 +36,11 @@ test('contact and report forms submit subject and reason from verified account s
  assert.ok(worker.includes("datetime('now','-1 minute')"),'support form must be rate-limited per account');
 });
 
-test('public contact pages no longer expose direct support email or phone details',()=>{
- assert.ok(!contact.includes('mailto:'));
- assert.ok(!contact.includes('routerguard.official@gmail.com'));
- assert.ok(!contact.includes('tel:'));
+test('contact page exposes the requested clickable direct email and phone links',()=>{
+ assert.ok(contact.includes('mailto:cypherxsamii@gmail.com'));
+ assert.ok(contact.includes('tel:+923393817860'));
+ assert.ok(contact.includes('cypherxsamii@gmail.com'));
+ assert.ok(contact.includes('+92 339 3817860'));
 });
 
 test('contact page keeps contact form separate and links to the dedicated report form',()=>{
