@@ -35,6 +35,18 @@ test('manual router details are saved locally and no password field is provided'
   assert.ok(assistant.includes('Do not enter router passwords into RouterGuard'));
 });
 
+test('ownership remains unverified until a firmware-specific authenticated router challenge exists',()=>{
+  assert.ok(assistant.includes('Router ownership: not verified.'));
+  assert.ok(assistant.includes('authenticated challenge'));
+  assert.ok(assistant.includes('cannot reliably read the Wi-Fi SSID/BSSID or default gateway'));
+});
+
+test('firmware upgrades are not automatic and require exact ISP and hardware approval',()=>{
+  assert.ok(assistant.includes('RouterGuard will not upload or flash firmware automatically.'));
+  assert.ok(assistant.includes('exact hardware revision, ISP/OLT provisioning'));
+  assert.ok(assistant.includes('permanently brick the ONT'));
+});
+
 test('router control remains disabled until exact adapter and authorized API verification',()=>{
   assert.ok(assistant.includes('Traffic controls remain disabled until an exact firmware adapter and owner-authorized control API are verified.'));
 });
