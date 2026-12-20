@@ -1,3 +1,4 @@
+/// <reference path="./router-cwmp.d.mts" />
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
@@ -321,8 +322,9 @@ export default {
  if(request.method!=="POST")return new Response("Method not allowed",{status:405,headers:{"cache-control":"no-store"}});
  if(url.protocol!=="https:")return new Response("HTTPS required",{status:400,headers:{"cache-control":"no-store"}});
  const credentials=parseBasicAuthorization(request.headers.get("authorization"));if(!credentials)return cwmpUnauthorizedResponse();
- let enrollment:{id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null}|null=null;
- try{enrollment=await env.DB.prepare("SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<NonNullable<typeof enrollment>>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
+ type CwmpEnrollmentRow={id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null};
+ let enrollment:CwmpEnrollmentRow|null=null;
+ try{enrollment=await env.DB.prepare("SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
  if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return cwmpUnauthorizedResponse();
  let xml="";try{xml=await request.text();}catch{return new Response("Invalid CWMP body",{status:400,headers:{"cache-control":"no-store"}});}
  if(xml.length>65536)return new Response("CWMP body too large",{status:413,headers:{"cache-control":"no-store"}});
