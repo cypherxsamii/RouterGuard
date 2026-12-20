@@ -13,10 +13,10 @@ export default function RouterConnectionAssistant({profileId,gateway,router}:{pr
  const [message,setMessage]=useState('Select or save a router profile to begin the automatic authorized connection check.');
  const [lastChecked,setLastChecked]=useState('');
  useEffect(()=>{if(!profileId){setDetails(emptyDetails);setState('idle');setMessage('Save a router profile to begin.');return;}try{const raw=localStorage.getItem(keyFor(profileId));setDetails(raw?{...emptyDetails,...JSON.parse(raw)}:emptyDetails);}catch{setDetails(emptyDetails);} },[profileId]);
- async function checkConnection(){
+ async function checkConnection(protocolPreference:ManualDetails['protocol']=details.protocol){
   if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
   setState('checking');setMessage('Trying the router management page over HTTPS, then HTTP. No credentials are sent.');setLastChecked(new Date().toLocaleString());
-  const protocols:('https'|'http')[]=details.protocol==='http'?['http']:details.protocol==='https'?['https']:['https','http'];
+  const protocols:('https'|'http')[]=protocolPreference==='http'?['http']:protocolPreference==='https'?['https']:['https','http'];
   let lastError='No response received.';
   for(const protocol of protocols){
    const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);
@@ -34,7 +34,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router}:{pr
   setState('blocked');
   setMessage('Router connection failed: '+lastError+' The browser cannot distinguish a router that is offline from one that blocks cross-origin access. Use the manual details below and open the router login page to confirm access.');
  }
- useEffect(()=>{if(profileId&&isPrivateGateway(gateway)){void checkConnection();}},[profileId,gateway]);
+ useEffect(()=>{if(!profileId)return;if(!isPrivateGateway(gateway)){setState('blocked');setMessage('Router connection failed: the saved gateway is missing or is not a supported private IPv4 address. Add the correct gateway in Router profile settings.');return;}let preference:ManualDetails['protocol']='auto';try{const saved=JSON.parse(localStorage.getItem(keyFor(profileId))||'{}');if(['auto','http','https','api','snmp'].includes(saved.protocol))preference=saved.protocol;}catch{}void checkConnection(preference);},[profileId,gateway]);
  function save(){if(!profileId)return;localStorage.setItem(keyFor(profileId),JSON.stringify(details));setMessage('Manual connection details saved in this browser only. Router credentials and passwords are not stored.');}
  const inputStyle={width:'100%',boxSizing:'border-box' as const,padding:'10px 12px',borderRadius:9,border:'1px solid var(--border,#334155)',background:'var(--surface-2,rgba(127,127,127,.08))',color:'inherit',font:'inherit'};
  const labelStyle={display:'grid',gap:6,fontSize:11,fontWeight:700,letterSpacing:'.04em',color:'var(--muted,#94a3b8)'};
