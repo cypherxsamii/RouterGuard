@@ -15,20 +15,24 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  useEffect(()=>{if(!profileId){setDetails(emptyDetails);setState('idle');setMessage('Save a router profile to begin.');return;}try{const raw=localStorage.getItem(keyFor(profileId));setDetails(raw?{...emptyDetails,...JSON.parse(raw)}:emptyDetails);}catch{setDetails(emptyDetails);} },[profileId]);
  async function checkConnection(protocolPreference:ManualDetails['protocol']=details.protocol,portPreference=details.port){
   if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
-  setState('checking');setMessage('Trying the router management page over HTTPS, then HTTP. No credentials are sent.');setLastChecked(new Date().toLocaleString());
+  setState('checking');setMessage('Trying the saved router gateway over HTTPS and HTTP, checking the standard page and Huawei ONT index page. No credentials are sent.');setLastChecked(new Date().toLocaleString());
   const protocols:('https'|'http')[]=protocolPreference==='http'?['http']:protocolPreference==='https'?['https']:['https','http'];
   let lastError='No response received.';
+  const paths=['/','/index.asp'];
   for(const protocol of protocols){
-   const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);
-   try{
-    const port=portPreference&&/^\d{1,5}$/.test(portPreference)?':'+portPreference:'';const response=await fetch(protocol+'://'+gateway+port+'/',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'manual',signal:controller.signal});
-    window.clearTimeout(timer);
-    setState('reachable');
-    setMessage('The router management web server responded ('+protocol.toUpperCase()+', HTTP '+response.status+'). This confirms page reachability only—not a logged-in session, router identity, or permission to control traffic.');
-    return;
-   }catch(error){
-    window.clearTimeout(timer);
-    lastError=error instanceof Error&&error.name==='AbortError'?'Timed out waiting for '+protocol.toUpperCase()+'.':'Browser blocked or could not read the '+protocol.toUpperCase()+' response (CORS / Private Network Access / TLS / network restriction).';
+   for(const path of paths){
+    const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);
+    try{
+     const port=portPreference&&/^\d{1,5}$/.test(portPreference)?':'+portPreference:'';const target=protocol+'://'+gateway+port+path;const response=await fetch(target,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'manual',signal:controller.signal});
+     window.clearTimeout(timer);
+     if(response.type==='opaqueredirect'||response.status===0){lastError='The '+protocol.toUpperCase()+' '+path+' endpoint redirected or returned an unreadable response.';continue;}
+     setState('reachable');
+     setMessage('A readable router management response was received from '+protocol.toUpperCase()+' '+path+' (HTTP '+response.status+'). This confirms only that the page responded—not router identity, a logged-in session, or permission to control traffic.');
+     return;
+    }catch(error){
+     window.clearTimeout(timer);
+     lastError=error instanceof Error&&error.name==='AbortError'?'Timed out waiting for '+protocol.toUpperCase()+' '+path+'.':'Browser blocked or could not read '+protocol.toUpperCase()+' '+path+' (CORS / Private Network Access / TLS / network restriction).';
+    }
    }
   }
   setState('blocked');
