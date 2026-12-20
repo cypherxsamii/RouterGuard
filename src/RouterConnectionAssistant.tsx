@@ -21,7 +21,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router}:{pr
   for(const protocol of protocols){
    const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);
    try{
-    const port=portPreference&&/^\\d{1,5}$/.test(portPreference)?':'+portPreference:'';const response=await fetch(protocol+'://'+gateway+port+'/',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'manual',signal:controller.signal});
+    const port=portPreference&&/^\d{1,5}$/.test(portPreference)?':'+portPreference:'';const response=await fetch(protocol+'://'+gateway+port+'/',{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'manual',signal:controller.signal});
     window.clearTimeout(timer);
     setState('reachable');
     setMessage('The router management web server responded ('+protocol.toUpperCase()+', HTTP '+response.status+'). This confirms page reachability only—not a logged-in session, router identity, or permission to control traffic.');
