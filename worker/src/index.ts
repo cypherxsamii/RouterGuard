@@ -346,7 +346,7 @@ export default {
  if(/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(xml)){
   if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP RPC response.",{status:409,headers:{"cache-control":"no-store"}});
   let values:Record<string,string>;try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");values=parseCwmpParameterValuesResponse(xml);}catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
-  await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json=?,device_info_updated_at=?,rpc_state='idle',rpc_id=NULL,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=?").bind(JSON.stringify(values),new Date().toISOString(),new Date().toISOString(),enrollment.id,enrollment.rpc_id).run();
+  await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json=?,device_info_updated_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=?").bind(JSON.stringify(values),new Date().toISOString(),new Date().toISOString(),enrollment.id,enrollment.rpc_id).run();
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  }
  return new Response("Unsupported CWMP RPC message.",{status:400,headers:{"cache-control":"no-store"}});
