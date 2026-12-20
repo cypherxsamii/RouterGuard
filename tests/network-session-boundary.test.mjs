@@ -31,3 +31,9 @@ test('a changed physical router or authorization session starts a fresh isolated
   assert.ok(boundary.includes('current.authorizationSessionId===authorization.sessionId'));
   assert.ok(boundary.includes('A fresh, isolated session has started'));
 });
+
+test('authorization lease expiry automatically locks and clears the active session', () => {
+  assert.ok(boundary.includes('Router authorization lease expired'));
+  assert.ok(boundary.includes('window.setTimeout'));
+  assert.ok(boundary.includes('window.clearTimeout'));
+});
