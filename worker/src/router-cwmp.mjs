@@ -119,6 +119,16 @@ export function parseCwmpParameterValuesResponse(xml) {
   return values;
 }
 
+
+export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace) {
+ if(typeof cwmpId!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(cwmpId)||!/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace))throw new Error("invalid_cwmp_request_header");
+ const paths=["InternetGatewayDevice.DeviceInfo.Manufacturer","InternetGatewayDevice.DeviceInfo.ModelName","InternetGatewayDevice.DeviceInfo.HardwareVersion","InternetGatewayDevice.DeviceInfo.SoftwareVersion","InternetGatewayDevice.DeviceInfo.UpTime"];
+ return '<?xml version="1.0" encoding="UTF-8"?>'+'<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="'+cwmpNamespace+'"><soap-env:Header><cwmp:ID soap-env:mustUnderstand="1">'+cwmpId+'</cwmp:ID></soap-env:Header><soap-env:Body><cwmp:GetParameterValues><ParameterNames xmlns:soap-enc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" soap-enc:arrayType="xsd:string['+paths.length+']">'+paths.map(path=>'<string>'+path+'</string>').join('')+'</ParameterNames><ParameterKey>RouterGuardReadOnlyInfo</ParameterKey></cwmp:GetParameterValues></soap-env:Body></soap-env:Envelope>';
+}
+export function readCwmpHeaderId(xml) {
+ if(typeof xml!=="string"||xml.length>65536||/<!/i.test(xml))throw new Error("invalid_cwmp_xml");
+ return readElement(xml,"ID");
+}
 export function buildInformResponse(cwmpId, cwmpNamespace) {
   if (typeof cwmpId !== "string" || !cwmpId || cwmpId.length > 128 || !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)) throw new Error("invalid_cwmp_response_header");
   const safeId = cwmpId.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
