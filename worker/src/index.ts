@@ -250,9 +250,17 @@ export default {
     }
 
     if (url.pathname === "/api/network/context" && request.method === "GET") {
-      // Return the caller's current public IP for browser-local settings scoping.
-      // This value is never written to D1 or an activity log by this route.
-      return json({ publicIp: request.headers.get("cf-connecting-ip") || null }, 200, origin ?? undefined);
+      // Cloudflare connection metadata identifies the public network operator.
+      // This response is not written to D1 or an activity log.
+      const cf = (request as Request & { cf?: { asn?: number; asOrganization?: string; city?: string; region?: string; country?: string } }).cf;
+      return json({
+        publicIp: request.headers.get("cf-connecting-ip") || null,
+        asn: typeof cf?.asn === "number" ? cf.asn : null,
+        asOrganization: cf?.asOrganization || null,
+        city: cf?.city || null,
+        region: cf?.region || null,
+        country: cf?.country || request.headers.get("cf-ipcountry") || null
+      }, 200, origin ?? undefined);
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
