@@ -29,8 +29,21 @@ function adminSecurityRecipients(env: Env): string[] {
 
 async function notifySecurity(env: Env, recipients: string[], subject: string, heading: string, detail: string) {
   const unique = [...new Set(recipients.map((value) => value.trim().toLowerCase()).filter(Boolean))];
+  const eventTime = new Date().toISOString();
+  const eventType = subject.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 80) || "security_activity";
+  const severity = /failed|disabled|locked|revoked|suspicious|rejected/i.test(subject) ? "warning" : "info";
+  const eventWrites = await Promise.allSettled(unique.map(async (email) => {
+    await env.DB.prepare(
+      "INSERT INTO account_security_events (id,account_id,event_type,severity,title,detail,created_at) SELECT ?,id,?,?,?,?,? FROM user WHERE lower(email)=lower(?)"
+    ).bind(crypto.randomUUID(), eventType, severity, heading, detail.slice(0, 4000), eventTime, email).run();
+    await env.DB.prepare(
+      "DELETE FROM account_security_events WHERE account_id=(SELECT id FROM user WHERE lower(email)=lower(?)) AND id NOT IN (SELECT id FROM account_security_events WHERE account_id=(SELECT id FROM user WHERE lower(email)=lower(?)) ORDER BY created_at DESC,id DESC LIMIT 100)"
+    ).bind(email, email).run();
+  }));
+  const eventFailures = eventWrites.filter((result) => result.status === "rejected").length;
+  if (eventFailures) console.error("One or more RouterGuard security events could not be recorded.", { failed: eventFailures, total: unique.length });
   const results = await Promise.allSettled(unique.map((to) => sendSecurityAlert(env, {
-    to, subject, heading, detail, eventTime: new Date().toISOString()
+    to, subject, heading, detail, eventTime
   })));
   const failed = results.filter((result) => result.status === "rejected").length;
   if (failed) console.error("One or more RouterGuard security alert emails could not be delivered.", { failed, total: unique.length });
@@ -248,7 +261,8 @@ export default {
           twoFactor: ["id", "userId", "secret", "backupCodes", "verified", "failedVerificationCount", "lockedUntil"],
           account_access_controls: ["account_id", "status"],
           activation_keys: ["id", "key_hash", "max_activations", "max_routers", "activation_count"],
-          support_requests: ["id", "account_id", "kind", "created_at"]
+          support_requests: ["id", "account_id", "kind", "created_at"],
+          account_security_events: ["id", "account_id", "event_type", "severity", "title", "detail", "created_at"]
         };
         databaseReady = true;
         for (const [table, required] of Object.entries(requiredColumns)) {
@@ -283,6 +297,19 @@ export default {
     }
 
     const auth = createAuth(env, ctx);
+    if (url.pathname === "/api/security/events") {
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, origin ?? undefined);
+      const session = await auth.api.getSession({ headers: request.headers });
+      if (!session?.user || !session.user.emailVerified) return json({ error: "Verified account session required" }, 401, origin ?? undefined);
+      const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
+      if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
+      const requestedLimit = Number(url.searchParams.get("limit") || "50");
+      const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(100, Math.floor(requestedLimit))) : 50;
+      const rows = await env.DB.prepare(
+        "SELECT id,event_type AS eventType,severity,title,detail,created_at AS createdAt FROM account_security_events WHERE account_id=? ORDER BY created_at DESC,id DESC LIMIT ?"
+      ).bind(session.user.id, limit).all<{id:string;eventType:string;severity:string;title:string;detail:string;createdAt:string}>();
+      return json({ events: rows.results ?? [], count: rows.results?.length ?? 0 }, 200, origin ?? undefined);
+    }
     if (url.pathname === "/api/account/set-password" && request.method === "POST") {
       try {
         const session = await auth.api.getSession({ headers: request.headers });
