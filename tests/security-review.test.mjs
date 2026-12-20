@@ -27,6 +27,7 @@ test('Account security activity uses a verified private API feed',()=>{
  assert.ok(worker.includes('FROM account_security_events WHERE account_id=?'));
  assert.ok(worker.includes('session.user.emailVerified'));
  assert.ok(worker.includes('access?.status === "disabled"'));
+ assert.ok(worker.includes('ORDER BY created_at DESC,id DESC LIMIT 100'));
  assert.ok(migration.includes('REFERENCES "user"("id") ON DELETE CASCADE'));
 });
 test('Export includes review state without router credentials or enforcement claims',()=>{
