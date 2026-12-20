@@ -1,17 +1,23 @@
 import {useEffect,useState} from 'react';
 import {AlertTriangle,CheckCircle2,ExternalLink,LockKeyhole,RefreshCw,Router,Save} from 'lucide-react';
 import type {RouterIdentity} from './types';
+import {getApiBase} from './apiBase';
+
+const API_BASE=getApiBase();
 
 type ConnectionState='idle'|'checking'|'reachable'|'blocked';
 type ManualDetails={isp:string;hardwareRevision:string;firmware:string;managementUrl:string;protocol:'auto'|'http'|'https'|'api'|'snmp';port:string;username:string;notes:string};
 const emptyDetails:ManualDetails={isp:'',hardwareRevision:'',firmware:'',managementUrl:'',protocol:'auto',port:'',username:'',notes:''};
 const keyFor=(id:string)=>'routerguard-connection-details:'+id;
+function integrationForRouter(router:RouterIdentity){return router.manufacturer.trim().toLowerCase()==='huawei'&&router.model.trim().toLowerCase()==='hg8546m'?'huawei-hg8546m':'';}
 function isPrivateGateway(value:string){const parts=value.trim().split('.');return parts.length===4&&parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31));}
 export default function RouterConnectionAssistant({profileId,gateway,router,networkOperator,networkAsn,publicIp}:{profileId:string;gateway:string;router:RouterIdentity;networkOperator?:string|null;networkAsn?:number|null;publicIp?:string|null}){
  const [details,setDetails]=useState<ManualDetails>(emptyDetails);
  const [state,setState]=useState<ConnectionState>('idle');
  const [message,setMessage]=useState('Select or save a router profile to begin the automatic authorized connection check.');
  const [lastChecked,setLastChecked]=useState('');
+ const [preflightState,setPreflightState]=useState<'idle'|'checking'|'allowed'|'denied'>('idle');
+ const [preflightMessage,setPreflightMessage]=useState('Backend authorization has not been checked. This check never sends router credentials or executes a router command.');
  useEffect(()=>{if(!profileId){setDetails(emptyDetails);setState('idle');setMessage('Save a router profile to begin.');return;}try{const raw=localStorage.getItem(keyFor(profileId));setDetails(raw?{...emptyDetails,...JSON.parse(raw)}:emptyDetails);}catch{setDetails(emptyDetails);} },[profileId]);
  async function checkConnection(protocolPreference:ManualDetails['protocol']=details.protocol,portPreference=details.port){
   if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
@@ -39,6 +45,21 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
   setMessage('Router connection failed: '+lastError+' The browser cannot distinguish a router that is offline from one that blocks cross-origin access. Use the manual details below and open the router login page to confirm access.');
  }
  useEffect(()=>{if(!profileId)return;if(!isPrivateGateway(gateway)){setState('blocked');setMessage('Router connection failed: the saved gateway is missing or is not a supported private IPv4 address. Add the correct gateway in Router profile settings.');return;}let preference:ManualDetails['protocol']='auto';let savedPort='';try{const saved=JSON.parse(localStorage.getItem(keyFor(profileId))||'{}');if(['auto','http','https','api','snmp'].includes(saved.protocol))preference=saved.protocol;if(typeof saved.port==='string')savedPort=saved.port;}catch{}void checkConnection(preference,savedPort);},[profileId,gateway]);
+ async function checkBackendAuthorization(){
+  const integrationId=integrationForRouter(router);
+  if(!API_BASE){setPreflightState('denied');setPreflightMessage('RouterGuard API is not configured in this browser. No request was made.');return;}
+  if(!profileId||!isPrivateGateway(gateway)){setPreflightState('denied');setPreflightMessage('Save a router profile with a valid private IPv4 gateway before requesting authorization.');return;}
+  if(!integrationId){setPreflightState('denied');setPreflightMessage('This exact manufacturer/model does not yet have a registered backend integration. No router request was made.');return;}
+  setPreflightState('checking');setPreflightMessage('Checking signed-in account, server-side plan entitlement and verified router capability. No router command is being executed.');
+  try{
+   const response=await fetch(API_BASE+'/api/router/commands/authorize',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,gateway,integrationId,action:'read_status',ownerConfirmed:false})});
+   const data=await response.json().catch(()=>({}));
+   if(response.ok&&data?.allowed===true){setPreflightState('allowed');setPreflightMessage('Backend policy preflight passed. This is not a live router connection: router-side authorization and a verified browser adapter are still required. No router request was made.');return;}
+   setPreflightState('denied');
+   const detail=[data?.reason,data?.nextStep,data?.error].find(value=>typeof value==='string'&&value.trim());
+   setPreflightMessage((detail||'Backend authorization was not granted. No router request was made.')+' '+(data?.adapterStatus?'Adapter: '+data.adapterStatus+'. ':'')+(data?.firmwareStatus?'Firmware: '+data.firmwareStatus+'. ':'')+(data?.featureStatus?'Feature: '+data.featureStatus+'.':''));
+  }catch{setPreflightState('denied');setPreflightMessage('Could not reach the RouterGuard authorization service. No router request was made. Check your sign-in session and try again.');}
+ }
  function save(){if(!profileId)return;localStorage.setItem(keyFor(profileId),JSON.stringify(details));setMessage('Manual connection details saved in this browser only. Router credentials and passwords are not stored.');}
  const inputStyle={width:'100%',boxSizing:'border-box' as const,padding:'10px 12px',borderRadius:9,border:'1px solid var(--border,#334155)',background:'var(--surface-2,rgba(127,127,127,.08))',color:'inherit',font:'inherit'};
  const labelStyle={display:'grid',gap:6,fontSize:11,fontWeight:700,letterSpacing:'.04em',color:'var(--muted,#94a3b8)'};
@@ -49,6 +70,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
    {state==='blocked'?<AlertTriangle color="#dc2626"/>:state==='reachable'?<CheckCircle2 color="#16a34a"/>:<LockKeyhole/>}
    <div><b style={{color:state==='blocked'?'#dc2626':state==='reachable'?'#16a34a':'inherit'}}>{state==='checking'?'Checking router connection…':state==='reachable'?'Management page responded — access not authenticated':state==='blocked'?'Router device connection failed':'Connection check pending'}</b><p style={{margin:'5px 0 0',fontSize:13}}>{message}</p>{lastChecked&&<small>Last attempt: {lastChecked}</small>}</div>
   </div>
+  <div style={{display:'grid',gap:8,padding:12,border:'1px solid var(--border,#334155)',borderRadius:10,marginBottom:14}}><div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><b>Backend authorization preflight</b><button type="button" className="outline" onClick={()=>void checkBackendAuthorization()} disabled={preflightState==='checking'||!profileId}>{preflightState==='checking'?'Checking…':'Check authorization'}</button></div><p style={{margin:0,fontSize:13}} aria-live="polite">{preflightMessage}</p><small>State: {preflightState==='allowed'?'Policy passed — router not connected':preflightState==='denied'?'Not authorized / unavailable':preflightState==='checking'?'Checking':'Not checked'}</small></div>
   <p style={{fontSize:13}}>ISP / network operator is detected automatically from the public IP connection metadata; you do not need to enter it when detection succeeds. This can identify an upstream carrier instead of a retail ISP. RouterGuard separately tries the saved local gateway without sending a username or password. A browser CORS or Private Network Access block is not proof that the router is offline. No port scan, password guessing or security bypass is performed.</p>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:16}}>
    <label style={labelStyle}>ISP / NETWORK PROVIDER<input style={inputStyle} value={networkOperator||details.isp} onChange={e=>setDetails({...details,isp:e.target.value})} placeholder="Automatically detected from public IP" readOnly={Boolean(networkOperator)}/><small>{networkOperator?(networkAsn?`Automatically detected · AS${networkAsn}`:'Automatically detected from network metadata'):publicIp?'Public IP found; ISP/operator name unavailable. Manual entry is optional.':'Detecting public network operator… If unavailable, manual entry is optional.'}</small></label>
