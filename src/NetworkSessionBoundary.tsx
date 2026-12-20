@@ -8,6 +8,22 @@ import {
   type NetworkSession
 } from './networkSessionStore.mjs';
 
+type VerifiedRouterAuthorization={
+  status:'authorized';
+  routerIdentity:string;
+  sessionId:string;
+  gateway:string;
+  verifiedAt:string;
+  expiresAt:string;
+};
+
+function isCurrentAuthorization(value:VerifiedRouterAuthorization|undefined,gateway:string):value is VerifiedRouterAuthorization{
+  if(!value||value.status!=='authorized'||!value.routerIdentity.trim()||!value.sessionId.trim()||value.gateway!==gateway)return false;
+  const verifiedAt=Date.parse(value.verifiedAt);
+  const expiresAt=Date.parse(value.expiresAt);
+  const now=Date.now();
+  return Number.isFinite(verifiedAt)&&Number.isFinite(expiresAt)&&verifiedAt<=now&&expiresAt>now;
+}
 function downloadSession(session:NetworkSession){
   const blob=new Blob([serializeNetworkSession(session)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
@@ -17,36 +33,48 @@ function downloadSession(session:NetworkSession){
   link.click();
   URL.revokeObjectURL(url);
 }
-
-export default function NetworkSessionBoundary({profileId,gateway}:{profileId:string;gateway:string}){
-  const [session,setSession]=useState<NetworkSession|null>(()=>readActiveNetworkSession(localStorage));
-  const [notice,setNotice]=useState('');
+export default function NetworkSessionBoundary({profileId,gateway,authorization}:{profileId:string;gateway:string;authorization?:VerifiedRouterAuthorization}){
+  const [session,setSession]=useState<NetworkSession|null>(null);
+  const [notice,setNotice]=useState('Waiting for a verified router authorization signal. A selected profile or reachable gateway does not start a monitoring session.');
   useEffect(()=>{
     const current=readActiveNetworkSession(localStorage);
-    if(!profileId){
+    const authorized=isCurrentAuthorization(authorization,gateway);
+    const sameAuthorization=authorized&&current?.profileId===profileId&&current.gateway===gateway&&
+      current.routerIdentity===authorization.routerIdentity&&current.authorizationSessionId===authorization.sessionId;
+    if(!authorized||!profileId){
       if(current?.records.length){
-        const save=window.confirm('No router profile is selected. Save the current network session before clearing it? Choose Cancel to discard the unsaved session.');
+        const save=window.confirm('Router authorization is not verified or has ended. Save the current network session before clearing it? Choose Cancel to discard the unsaved session.');
         if(save)downloadSession(current);
+        else setNotice('Previous session data was discarded because router authorization is not active.');
+      }else if(current){
+        setNotice('Previous router session ended. No data is available until router authorization is verified again.');
       }
       clearActiveNetworkSession(localStorage);
       setSession(null);
       return;
     }
-    if(current?.profileId===profileId&&current.gateway===gateway){
+    if(sameAuthorization){
       setSession(current);
+      setNotice('Verified router authorization is active for this exact router session.');
       return;
     }
     if(current?.records.length){
-      const save=window.confirm('Network profile changed. Save the current session data before switching? Choose Cancel to discard unsaved session data.');
+      const save=window.confirm('Router identity or authorization session changed. Save the previous network data before starting a fresh session? Choose Cancel to discard it.');
       if(save)downloadSession(current);
-      else setNotice('Previous unsaved session data was discarded. The new profile starts with an empty session.');
-    }else if(current){
-      setNotice('Previous profile session ended. The new profile starts with an empty session.');
+      else setNotice('Previous session data was discarded. A new authorized router session is starting empty.');
     }
     clearActiveNetworkSession(localStorage);
-    try{setSession(startNetworkSession(localStorage,profileId,gateway));}
-    catch{setSession(null);}
-  },[profileId,gateway]);
+    try{
+      setSession(startNetworkSession(localStorage,profileId,gateway,new Date().toISOString(),{
+        routerIdentity:authorization.routerIdentity,
+        sessionId:authorization.sessionId
+      }));
+      setNotice('Verified router authorization is active. A fresh, isolated session has started.');
+    }catch{
+      setSession(null);
+      setNotice('Could not start a session for the verified router authorization.');
+    }
+  },[profileId,gateway,authorization?.status,authorization?.routerIdentity,authorization?.sessionId,authorization?.verifiedAt,authorization?.expiresAt]);
   function save(){
     if(!session||!session.records.length)return;
     downloadSession(session);
@@ -54,17 +82,17 @@ export default function NetworkSessionBoundary({profileId,gateway}:{profileId:st
   }
   return <section className="panel" aria-live="polite">
     <div className="paneltitle">
-      <div><h2><Network size={17}/> Network session isolation</h2><p>Active data is scoped to the selected router profile in this browser.</p></div>
-      <span className={'pill '+(session?'available':'unknown')}>{session?'Fresh profile session':'No active profile'}</span>
+      <div><h2><Network size={17}/> Network session isolation</h2><p>Live session data is available only while a verified router authorization session is active.</p></div>
+      <span className={'pill '+(session?'available':'unknown')}>{session?'Router authorized':'Awaiting router authorization'}</span>
     </div>
-    <div className="safe"><ShieldAlert size={16}/> Switching profiles starts an empty session. Archived files are never loaded into another profile automatically. This selected-profile boundary does not prove which Wi-Fi/SSID the device is physically connected to.</div>
+    <div className="safe"><ShieldAlert size={16}/> A saved profile, RouterGuard login, or reachable gateway alone never grants network-data access. When verified router authorization ends or changes, the active session is locked, and you can export or discard its local records. A new router session starts empty.</div>
     <div className="router-vault-meta">
-      <span>Profile: {session?.profileId||'None'}</span>
-      <span>Gateway: {session?.gateway||'Not selected'}</span>
+      <span>Profile: {session?.profileId||'Not authorized'}</span>
+      <span>Gateway: {session?.gateway||'Not authorized'}</span>
       <span>Captured records: {session?.records.length??0}</span>
     </div>
     <div className="panelbottom">
-      <span>{session?.records.length?'Session data is available to save.':'No verified monitoring records are available to save yet.'}</span>
+      <span>{session?.records.length?'Session data is available to save.':session?'No verified monitoring records are available to save yet.':'No network data is exposed until router authorization is verified.'}</span>
       <button type="button" className="outline" onClick={save} disabled={!session||session.records.length===0}><Download size={14}/> Save current data</button>
     </div>
     {notice&&<p className="admin-action-notice" role="status">{notice}</p>}
