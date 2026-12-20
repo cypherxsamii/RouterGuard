@@ -1,5 +1,5 @@
 export type RouterPlan = "basic" | "advanced" | "pro";
-export type IntegrationState = "unknown" | "requires_setup" | "unsupported";
+export type IntegrationState = "available" | "unknown" | "requires_setup" | "unsupported";
 
 export interface RouterIntegrationFeature {
   id: string;
