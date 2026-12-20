@@ -46,3 +46,10 @@ RouterGuard now has a separate customer-managed TR-069/CWMP enrollment foundatio
 The ACS currently authenticates the unique RouterGuard-issued credential, validates the CPE-reported manufacturer/product class and optional serial, binds the first authenticated serial when none was supplied, and acknowledges only the CWMP Inform. It does not issue configuration RPCs or collect traffic data. Exact HG8546M firmware support, editable ACS settings, HTTPS Basic authentication and data-model compatibility remain unverified.
 
 Do not overwrite an existing provider-managed ACS setting unless the customer is authorized and understands the impact. A successful CWMP Inform verifies the authenticated device-to-ACS connection and reported identity; it does not by itself establish legal ownership, expose every router capability, or place RouterGuard inline before internet traffic.
+
+
+## Read-only CWMP device-information parsing foundation
+
+RouterGuard now defines a strict allowlist parser for a future authenticated GetParameterValuesResponse handler. It recognizes only manufacturer, model name, hardware version, software version and uptime under the standard TR-098 and TR-181 DeviceInfo roots. Unknown paths—including Wi-Fi passphrases, account credentials, WAN secrets and arbitrary vendor parameters—are discarded. Input size, parameter count and value lengths are bounded; uptime must be numeric.
+
+This parser is a safety boundary only. The ACS does not yet queue or issue GetParameterValues, correlate RPC sessions, persist returned device information, or display firmware details. Those require a separately tested CWMP request/response state machine and exact-model data-model verification. No device-information feature should be advertised as live until that protocol flow is implemented and tested against a supported router.

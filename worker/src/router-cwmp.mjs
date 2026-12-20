@@ -80,6 +80,45 @@ export function matchesCwmpIdentity(expected, actual) {
   const expectedSerial = normalizeIdentity(expected?.serialNumber);
   return Boolean(manufacturerMatches && productMatches && (!expectedSerial || expectedSerial === normalizeIdentity(actual?.serialNumber)));
 }
+
+const CWMP_READONLY_PARAMETERS = Object.freeze({
+  "Device.DeviceInfo.Manufacturer": "manufacturer",
+  "Device.DeviceInfo.ModelName": "model",
+  "Device.DeviceInfo.HardwareVersion": "hardwareVersion",
+  "Device.DeviceInfo.SoftwareVersion": "softwareVersion",
+  "Device.DeviceInfo.UpTime": "uptime",
+  "InternetGatewayDevice.DeviceInfo.Manufacturer": "manufacturer",
+  "InternetGatewayDevice.DeviceInfo.ModelName": "model",
+  "InternetGatewayDevice.DeviceInfo.HardwareVersion": "hardwareVersion",
+  "InternetGatewayDevice.DeviceInfo.SoftwareVersion": "softwareVersion",
+  "InternetGatewayDevice.DeviceInfo.UpTime": "uptime"
+});
+export function parseCwmpParameterValuesResponse(xml) {
+  if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
+  if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
+  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
+  if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\s|>)/i.test(safeXml) ||
+      !/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(safeXml)) {
+    throw new Error("invalid_cwmp_parameter_values_response");
+  }
+  const values = {};
+  const structs = safeXml.match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\s[^>]*)?>[\s\S]*?<\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\s*>/gi) || [];
+  if (structs.length > 100) throw new Error("cwmp_parameter_count_exceeded");
+  for (const struct of structs) {
+    const nameMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Name(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?Name\s*>/i);
+    const valueMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Value(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?Value\s*>/i);
+    if (!nameMatch || !valueMatch) continue;
+    const name = decodeXmlText(nameMatch[1]);
+    const field = CWMP_READONLY_PARAMETERS[name];
+    if (!field) continue;
+    const value = decodeXmlText(valueMatch[1]);
+    if (value.length > 512 || Object.hasOwn(values, field)) continue;
+    if (field === "uptime" && !/^\d{1,12}$/.test(value)) continue;
+    values[field] = value;
+  }
+  return values;
+}
+
 export function buildInformResponse(cwmpId, cwmpNamespace) {
   if (typeof cwmpId !== "string" || !cwmpId || cwmpId.length > 128 || !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)) throw new Error("invalid_cwmp_response_header");
   const safeId = cwmpId.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
