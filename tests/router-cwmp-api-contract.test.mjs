@@ -42,7 +42,7 @@ test('customer UI explains no-install management-plane and provider ACS warning'
   assert.ok(ui.includes('window.setInterval'));
   assert.ok(ui.includes('Authenticated contact count'));
   assert.ok(ui.includes('RouterGuard stores its hash, not the plaintext password'));
-  assert.ok(ui.includes('does not yet mean live traffic'));
+  assert.ok(ui.includes('does not expose live traffic'));
 
 });
 
