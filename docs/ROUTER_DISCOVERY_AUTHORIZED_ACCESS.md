@@ -53,3 +53,10 @@ Do not overwrite an existing provider-managed ACS setting unless the customer is
 RouterGuard now defines a strict allowlist parser for a future authenticated GetParameterValuesResponse handler. It recognizes only manufacturer, model name, hardware version, software version and uptime under the standard TR-098 and TR-181 DeviceInfo roots. Unknown paths—including Wi-Fi passphrases, account credentials, WAN secrets and arbitrary vendor parameters—are discarded. Input size, parameter count and value lengths are bounded; uptime must be numeric.
 
 This parser is a safety boundary only. The ACS does not yet queue or issue GetParameterValues, correlate RPC sessions, persist returned device information, or display firmware details. Those require a separately tested CWMP request/response state machine and exact-model data-model verification. No device-information feature should be advertised as live until that protocol flow is implemented and tested against a supported router.
+
+
+## Read-only CWMP RPC session
+
+After a valid authenticated Inform, the ACS queues one read-only GetParameterValues request for the standard TR-098 DeviceInfo manufacturer, model, hardware version, software version and uptime paths. The next empty CPE POST receives that request; the response must carry the matching CWMP ID before the allowlisted parser stores the minimal result. Unsupported CWMP Fault responses clear the pending request without retrying or changing router settings. RPC state is persisted per enrollment so a Worker instance does not need in-memory session state.
+
+This is best-effort and model-dependent. It currently requests the TR-098 InternetGatewayDevice.DeviceInfo paths only; routers exposing only TR-181 may return a CWMP Fault and no information will be shown. Exact HG8546M firmware/data-model support remains unverified. No write RPCs, traffic capture, connected-device inventory or blocking controls are included.
