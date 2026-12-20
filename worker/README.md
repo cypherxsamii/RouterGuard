@@ -57,7 +57,7 @@ After the Worker has been configured in the intended environment, sign in to the
 ## Current limitations
 
 - Gmail delivery, Worker secrets and real browser session behavior require owner-side Cloudflare/Gmail verification.
-- Router profiles are browser-local metadata only. Automated router monitoring/control is not implemented until a verified local browser-accessible adapter is available.
+- Router profiles remain browser-local metadata. A customer-managed TR-069/CWMP enrollment foundation now supports authenticated, read-only Inform identity checks for candidate routers; it does not yet provide router configuration commands, traffic monitoring, packet capture or inline filtering. Exact HG8546M firmware and ACS editability remain unverified.
 - The account Worker does not accept router credentials, router cookies, packet captures, DNS history or traffic payloads.
 - Keep router credentials, packet captures, device history and traffic contents local; do not store them in D1.
 

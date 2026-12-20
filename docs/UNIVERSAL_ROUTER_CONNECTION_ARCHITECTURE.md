@@ -13,14 +13,14 @@ When a signed-in user opens RouterGuard, make a best-effort automatic discovery 
 - **Optional local agent (desktop fallback and mobile bridge):** reads the operating system's active interface/default route and performs supported local discovery when browser restrictions prevent it. It may provide a narrowly scoped local bridge to a paired mobile browser. It is not a cloud relay and must not be required for portal account/dashboard use.
 - **Mobile browser:** works without a desktop extension. It tries direct local router access when the browser and router support it; otherwise it may pair with an optional PC agent on the same LAN. If neither route is supported, the portal remains usable but live router control is unavailable.
 - **Router adapters:** protocol and firmware-specific implementations. Examples may include documented vendor HTTP APIs, TR-064, SNMP, RouterOS API, OpenWrt ubus/SSH where supported, and other documented interfaces.
-- **Backend:** account authentication, plan checks, short-lived browser/agent authorization, revocation and minimal security audit metadata. Router commands and raw network data do not pass through the backend.
+- **Backend:** account authentication, plan checks, short-lived browser/agent authorization, revocation and minimal security audit metadata. A separate customer-managed CWMP/ACS channel can accept authenticated device-initiated Inform messages and retain only a credential hash plus minimal router identity/contact metadata. The current ACS phase is read-only and is not a traffic gateway.
 
 ## Discovery ladder
 
 1. Reuse the last paired router profile as a candidate only; do not treat a profile or network fingerprint as ownership proof.
 2. Ask the optional agent for the OS-selected default gateway and active interface where installed.
 3. On mobile or extension-free browsers, use supported browser local-network access or an explicitly paired local agent; do not assume the browser can read SSID/BSSID or the default route.
-4. Identify a router candidate using non-invasive, supported router-side information.
+4. Identify a router candidate using non-invasive, supported router-side information. If the exact integration advertises a customer-managed CWMP candidate, offer the separate ACS enrollment path after account MFA and explicit administrator confirmation.
 5. Match manufacturer/model/hardware/firmware to the adapter registry.
 6. If the adapter is unknown, open a short guided setup asking only for missing fields and explaining exact locations in the router's original admin interface or ISP documentation when verified.
 7. Never perform broad port scans, credential guessing, CORS/PNA bypasses or router firmware flashing.
@@ -90,3 +90,8 @@ A higher plan cannot unlock a feature the router does not support.
 - Some legacy routers have only a web UI with anti-CSRF/session workflows and no documented API; safe automation may be unavailable or require a firmware-specific adapter.
 - Whole-network packet capture requires router packet/flow export or a supported local capture interface; it cannot be promised for every modem.
 - A router may be detected but still not be controllable. Report discovery, identity, authentication and capability status separately.
+
+
+## Customer-managed CWMP boundary
+
+The CWMP/ACS path is a management-plane connection initiated outbound by the router. It can work without customer-side PC software or a separate gateway when the router has an editable TR-069 client and supports the ACS authentication method. It does not make RouterGuard sit before the router in the packet path, does not add missing router capabilities, and does not prove legal ownership solely from a serial number. The first implementation only authenticates Inform and binds the reported identity; it does not issue configuration RPCs. Do not replace an existing provider-managed ACS without authority and impact review.
