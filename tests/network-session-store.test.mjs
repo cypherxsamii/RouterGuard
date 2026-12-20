@@ -62,3 +62,16 @@ test('rejects invalid gateway addresses', () => {
   const storage = new MemoryStorage();
   assert.throws(() => startNetworkSession(storage, 'profile-a', '8.8.8.8'), /private IPv4 gateway/);
 });
+
+test('stores physical router identity and authorization session separately from profile metadata', () => {
+  const storage = new MemoryStorage();
+  const session = startNetworkSession(storage, 'profile-a', '192.168.1.1', '2026-12-20T12:00:00.000Z', {
+    routerIdentity: 'router-hardware-id-a', sessionId: 'router-auth-session-a'
+  });
+  assert.equal(session.routerIdentity, 'router-hardware-id-a');
+  assert.equal(session.authorizationSessionId, 'router-auth-session-a');
+  assert.equal(readActiveNetworkSession(storage)?.authorizationSessionId, 'router-auth-session-a');
+  assert.throws(() => startNetworkSession(storage, 'profile-a', '192.168.1.1', undefined, {
+    routerIdentity: '', sessionId: 'missing-identity'
+  }), /verified router identity/);
+});
