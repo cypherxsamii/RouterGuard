@@ -34,7 +34,7 @@ async function notifySecurity(env: Env, recipients: string[], subject: string, h
   const severity = /failed|disabled|locked|revoked|suspicious|rejected/i.test(subject) ? "warning" : "info";
   const eventWrites = await Promise.allSettled(unique.map((email) =>
     env.DB.prepare(
-      "INSERT INTO security_events (id,account_id,event_type,severity,title,detail,created_at) SELECT ?,id,?,?,?,?,? FROM user WHERE lower(email)=lower(?)"
+      "INSERT INTO account_security_events (id,account_id,event_type,severity,title,detail,created_at) SELECT ?,id,?,?,?,?,? FROM user WHERE lower(email)=lower(?)"
     ).bind(crypto.randomUUID(), eventType, severity, heading, detail.slice(0, 4000), eventTime, email).run()
   ));
   const eventFailures = eventWrites.filter((result) => result.status === "rejected").length;
@@ -259,7 +259,7 @@ export default {
           account_access_controls: ["account_id", "status"],
           activation_keys: ["id", "key_hash", "max_activations", "max_routers", "activation_count"],
           support_requests: ["id", "account_id", "kind", "created_at"],
-          security_events: ["id", "account_id", "event_type", "severity", "title", "detail", "created_at"]
+          account_security_events: ["id", "account_id", "event_type", "severity", "title", "detail", "created_at"]
         };
         databaseReady = true;
         for (const [table, required] of Object.entries(requiredColumns)) {
@@ -303,7 +303,7 @@ export default {
       const requestedLimit = Number(url.searchParams.get("limit") || "50");
       const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(100, Math.floor(requestedLimit))) : 50;
       const rows = await env.DB.prepare(
-        "SELECT id,event_type AS eventType,severity,title,detail,created_at AS createdAt FROM security_events WHERE account_id=? ORDER BY created_at DESC,id DESC LIMIT ?"
+        "SELECT id,event_type AS eventType,severity,title,detail,created_at AS createdAt FROM account_security_events WHERE account_id=? ORDER BY created_at DESC,id DESC LIMIT ?"
       ).bind(session.user.id, limit).all<{id:string;eventType:string;severity:string;title:string;detail:string;createdAt:string}>();
       return json({ events: rows.results ?? [], count: rows.results?.length ?? 0 }, 200, origin ?? undefined);
     }
