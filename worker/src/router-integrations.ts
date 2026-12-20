@@ -22,6 +22,12 @@ export interface RouterIntegrationDefinition {
     testedVersions: string[];
     supportedRanges: string[];
   };
+  managementChannels: {
+    protocol: "cwmp_tr069" | "usp_tr369" | "vendor_api";
+    state: "candidate" | "verified" | "unsupported";
+    mode: "device_initiated" | "local_browser" | "local_gateway";
+    notes: string;
+  }[];
   localAccess: {
     mode: "not_confirmed";
     automaticDetection: "not_implemented";
@@ -47,6 +53,14 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
       testedVersions: [],
       supportedRanges: []
     },
+    managementChannels: [
+      {
+        protocol: "cwmp_tr069",
+        state: "candidate",
+        mode: "device_initiated",
+        notes: "TR-069 support is reported for this ONT family, but exact owner firmware, editable ACS settings, HTTPS Basic authentication and data model are not verified. Do not replace an existing provider-managed ACS without authorization."
+      }
+    ],
     localAccess: {
       mode: "not_confirmed",
       automaticDetection: "not_implemented",
