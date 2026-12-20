@@ -24,7 +24,7 @@ test('automatic check only targets the owner-entered private gateway and sends n
 });
 
 test('failed connection explains browser restrictions without claiming router is offline',()=>{
-  assert.ok(assistant.includes('Router device connection failed'));
+  assert.ok(assistant.includes('Router response not verified'));
   assert.ok(assistant.includes('CORS / Private Network Access / TLS / network restriction'));
   assert.ok(assistant.includes('cannot distinguish a router that is offline'));
 });
