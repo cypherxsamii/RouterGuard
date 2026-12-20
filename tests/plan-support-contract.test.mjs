@@ -17,7 +17,7 @@ test('plan cards use cumulative Basic, Advanced and Pro entitlements',()=>{
  assert.ok(plans.includes("rank(currentPlan)>=rank(t.name.toLowerCase())"));
  assert.ok(app.includes("currentPlan==='pro'?2:currentPlan==='advanced'?1:0"));
  assert.ok(app.includes("planRank>=1"),'Advanced and Pro unlock Advanced feature page');
- assert.ok(app.includes("planRank>=2"),'Only Pro unlocks Pro feature page');
+ assert.ok(app.includes("active==='Security'?<SecurityReviewPage"),'Security review workspace is available on every plan while advanced integrations remain gated');
  assert.ok(worker.includes("CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC"),'highest active tier wins when multiple keys are active');
 });
 
