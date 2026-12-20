@@ -343,6 +343,12 @@ export default {
   if((result.meta?.changes??0)!==1)return new Response("Router identity changed; re-enrollment is required.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(buildInformResponse(identity.cwmpId,identity.cwmpNamespace),{status:200,headers:{"content-type":"text/xml; charset=utf-8","cache-control":"no-store"}});
  }
+ if(/<(?:[A-Za-z0-9_.-]+:)?Fault(?:\\s|>)/i.test(xml)){
+  if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP fault.",{status:409,headers:{"cache-control":"no-store"}});
+  try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");}catch{return new Response("Mismatched CWMP fault response.",{status:400,headers:{"cache-control":"no-store"}});}
+  await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json='{}',device_info_updated_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=?").bind(new Date().toISOString(),new Date().toISOString(),enrollment.id,enrollment.rpc_id).run();
+  return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
+ }
  if(/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(xml)){
   if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP RPC response.",{status:409,headers:{"cache-control":"no-store"}});
   let values:Record<string,string>;try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");values=parseCwmpParameterValuesResponse(xml);}catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
