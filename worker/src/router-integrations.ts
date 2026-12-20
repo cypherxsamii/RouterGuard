@@ -15,8 +15,10 @@ export interface RouterIntegrationDefinition {
   models: string[];
   adapterVersion: string;
   verificationStatus: "not_verified" | "verified" | "disabled";
+  hardwareRevisionsReported: string[];
   firmware: {
     status: "unknown" | "partially_verified" | "verified";
+    ownerReportedVersions: string[];
     testedVersions: string[];
     supportedRanges: string[];
   };
@@ -38,8 +40,10 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
     models: ["HG8546M"],
     adapterVersion: "0.1.0",
     verificationStatus: "not_verified",
+    hardwareRevisionsReported: ["180F.A"],
     firmware: {
       status: "unknown",
+      ownerReportedVersions: ["V5R020C00S255"],
       testedVersions: [],
       supportedRanges: []
     },
@@ -96,7 +100,7 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
     ],
     limitations: [
       "Manual model entry is not proof of a live router connection.",
-      "No firmware version has been verified yet.",
+      "Hardware revision 180F.A and firmware V5R020C00S255 were owner-reported but have not been independently verified or tested.",
       "No router credentials, cookies, device inventory or traffic history are stored by this registry.",
       "No router action is implemented or authorized by this metadata endpoint."
     ]
