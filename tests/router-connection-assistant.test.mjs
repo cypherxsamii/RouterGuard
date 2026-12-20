@@ -9,7 +9,7 @@ const compatibility=readFileSync(new URL('../src/WorkspaceFeaturePages.tsx',impo
 
 test('router connection assistant is mounted in the overview for the selected saved profile',()=>{
   assert.ok(app.includes("import RouterConnectionAssistant from './RouterConnectionAssistant'"));
-  assert.ok(app.includes('<RouterConnectionAssistant profileId={selectedProfileId} gateway={gateway} router={router}/>'));
+  assert.ok(app.includes('<RouterConnectionAssistant profileId={selectedProfileId} gateway={gateway} router={router} networkOperator={networkContext?.asOrganization} networkAsn={networkContext?.asn} publicIp={networkContext?.publicIp}/>'));
 });
 
 test('automatic check only targets the owner-entered private gateway and sends no credentials',()=>{
@@ -46,4 +46,13 @@ test('feature access requires both plan tier and verified capability state',()=>
   assert.ok(policy.includes("capability.state==='requires_setup'"));
   assert.ok(policy.includes("ownerAuthorized"));
   assert.ok(compatibility.includes('assessFeatureAccess(plan,item)'));
+});
+
+test('ISP is auto-populated from public IP network metadata without requiring manual entry',()=>{
+  assert.ok(app.includes("fetch(API_BASE+'/api/network/context'"));
+  assert.ok(app.includes('networkContext?.asOrganization'));
+  assert.ok(assistant.includes('networkOperator?:string|null'));
+  assert.ok(assistant.includes('Automatically detected from public IP'));
+  assert.ok(assistant.includes('readOnly={Boolean(networkOperator)}'));
+  assert.ok(assistant.includes('retail ISP'));
 });
