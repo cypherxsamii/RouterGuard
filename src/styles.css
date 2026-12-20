@@ -567,3 +567,18 @@
 .security-limits .empty-router-data{margin-top:12px}
 .app.light .security-status-grid article,.app.light .security-check{background:#fff}
 @media(max-width:760px){.security-status-grid{grid-template-columns:1fr}}
+
+
+.security-event-feed .paneltitle{align-items:center}
+.security-feed-state{padding:16px;border:1px dashed var(--line,#d8e0e8);border-radius:9px;font-size:11px;opacity:.75}
+.security-event-list{display:grid;gap:8px;margin-top:12px}
+.security-event-row{display:flex;align-items:flex-start;gap:11px;padding:12px;border:1px solid var(--line,#d8e0e8);border-radius:9px;min-width:0}
+.security-event-level{flex:none;padding:4px 7px;border-radius:5px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.security-event-level.info{color:#78b9e8;background:rgba(54,128,180,.13)}
+.security-event-level.warning{color:#e5ad65;background:rgba(180,116,39,.14)}
+.security-event-row>div{display:grid;gap:5px;min-width:0;flex:1}
+.security-event-row b{font-size:11px}
+.security-event-row p{margin:0;font-size:10px;line-height:1.6;opacity:.78;overflow-wrap:anywhere}
+.security-event-row small{font-size:9px;opacity:.62}
+.app.light .security-event-row{background:#fff}
+@media(max-width:560px){.security-event-row{flex-direction:column;gap:7px}.security-event-feed .paneltitle{align-items:flex-start;gap:10px}}
