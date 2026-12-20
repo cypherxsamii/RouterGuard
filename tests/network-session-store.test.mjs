@@ -41,7 +41,7 @@ test('rejects credentials and oversized record payloads', () => {
     kind: 'security_event', capturedAt: new Date().toISOString(), data: { routerPassword: 'do-not-store' }
   }), /sensitive fields/);
   assert.throws(() => appendNetworkSessionRecord(storage, 'profile-a', '192.168.1.1', {
-    kind: 'packet_metadata', capturedAt: new Date().toISOString(), data: { payload: 'x'.repeat(140_000) }
+    kind: 'packet_metadata', capturedAt: new Date().toISOString(), data: { metadata: 'x'.repeat(140_000) }
   }), /too large/);
 });
 test('switching session replaces the active context and clearing removes it', () => {
