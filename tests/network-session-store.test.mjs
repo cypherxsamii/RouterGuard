@@ -7,13 +7,13 @@ import {
   readActiveNetworkSession,
   serializeNetworkSession,
   startNetworkSession
-} from '../src/networkSessionStore.ts';
+} from '../src/networkSessionStore.mjs';
 
 class MemoryStorage {
-  values = new Map<string, string>();
-  getItem(key: string) { return this.values.get(key) ?? null; }
-  setItem(key: string, value: string) { this.values.set(key, value); }
-  removeItem(key: string) { this.values.delete(key); }
+  values = new Map();
+  getItem(key) { return this.values.get(key) ?? null; }
+  setItem(key, value) { this.values.set(key, value); }
+  removeItem(key) { this.values.delete(key); }
 }
 
 test('starts a fresh session for one exact local router profile', () => {
@@ -23,21 +23,17 @@ test('starts a fresh session for one exact local router profile', () => {
   assert.equal(session.gateway, '192.168.1.1');
   assert.deepEqual(readActiveNetworkSession(storage)?.records, []);
 });
-
 test('accepts records only for the active profile and gateway', () => {
   const storage = new MemoryStorage();
   startNetworkSession(storage, 'profile-a', '192.168.1.1');
   const updated = appendNetworkSessionRecord(storage, 'profile-a', '192.168.1.1', {
-    kind: 'traffic_sample',
-    capturedAt: '2026-12-20T12:01:00.000Z',
-    data: { downloadBytes: 1200, uploadBytes: 240 }
+    kind: 'traffic_sample', capturedAt: '2026-12-20T12:01:00.000Z', data: { downloadBytes: 1200, uploadBytes: 240 }
   });
   assert.equal(updated.records.length, 1);
   assert.throws(() => appendNetworkSessionRecord(storage, 'profile-b', '192.168.1.1', {
     kind: 'traffic_sample', capturedAt: '2026-12-20T12:02:00.000Z', data: { downloadBytes: 1 }
   }), /does not match/);
 });
-
 test('rejects credentials and oversized record payloads', () => {
   const storage = new MemoryStorage();
   startNetworkSession(storage, 'profile-a', '192.168.1.1');
@@ -48,23 +44,20 @@ test('rejects credentials and oversized record payloads', () => {
     kind: 'packet_metadata', capturedAt: new Date().toISOString(), data: { payload: 'x'.repeat(140_000) }
   }), /too large/);
 });
-
 test('switching session replaces the active context and clearing removes it', () => {
   const storage = new MemoryStorage();
   startNetworkSession(storage, 'profile-a', '192.168.1.1');
   appendNetworkSessionRecord(storage, 'profile-a', '192.168.1.1', {
     kind: 'dns_event', capturedAt: new Date().toISOString(), data: { domain: 'example.test' }
   });
-  const old = readActiveNetworkSession(storage)!;
-  const exported = serializeNetworkSession(old);
-  assert.match(exported, /routerguard-network-session/);
+  const old = readActiveNetworkSession(storage);
+  assert.match(serializeNetworkSession(old), /routerguard-network-session/);
   startNetworkSession(storage, 'profile-b', '192.168.2.1');
-  assert.equal(readActiveNetworkSession(storage)?.profileId, 'profile-b');
-  assert.deepEqual(readActiveNetworkSession(storage)?.records, []);
+  assert.equal(readActiveNetworkSession(storage).profileId, 'profile-b');
+  assert.deepEqual(readActiveNetworkSession(storage).records, []);
   clearActiveNetworkSession(storage);
   assert.equal(storage.getItem(ACTIVE_NETWORK_SESSION_KEY), null);
 });
-
 test('rejects invalid gateway addresses', () => {
   const storage = new MemoryStorage();
   assert.throws(() => startNetworkSession(storage, 'profile-a', '8.8.8.8'), /private IPv4 gateway/);
