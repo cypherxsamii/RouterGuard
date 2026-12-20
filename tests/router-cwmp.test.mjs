@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildInformResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, verifyCwmpSecret } from '../worker/src/router-cwmp.mjs';
+import { parseCwmpParameterValuesResponse, buildInformResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, verifyCwmpSecret } from '../worker/src/router-cwmp.mjs';
 
 const inform = '<?xml version="1.0" encoding="UTF-8"?>' +
   '<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0">' +
@@ -51,4 +51,26 @@ test('InformResponse echoes the CPE SOAP ID and sends no write RPC', () => {
   assert.ok(response.includes('<cwmp:ID soap-env:mustUnderstand="1">inform-77</cwmp:ID>'));
   assert.ok(response.includes('<MaxEnvelopes>1</MaxEnvelopes>'));
   assert.doesNotMatch(response, /SetParameterValues|Reboot|Download/);
+});
+
+test('CWMP read-only parameter parser keeps only approved TR-098 and TR-181 device information', () => {
+  const response = '<Envelope><Body><GetParameterValuesResponse><ParameterList>' +
+    '<ParameterValueStruct><Name>Device.DeviceInfo.Manufacturer</Name><Value>Huawei</Value></ParameterValueStruct>' +
+    '<ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG8546M</Value></ParameterValueStruct>' +
+    '<ParameterValueStruct><Name>Device.DeviceInfo.SoftwareVersion</Name><Value>V5R020C00S255</Value></ParameterValueStruct>' +
+    '<ParameterValueStruct><Name>Device.DeviceInfo.UpTime</Name><Value>86400</Value></ParameterValueStruct>' +
+    '<ParameterValueStruct><Name>Device.WiFi.AccessPoint.1.Security.KeyPassphrase</Name><Value>must-not-leak</Value></ParameterValueStruct>' +
+    '</ParameterList></GetParameterValuesResponse></Body></Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(response), {
+    manufacturer: 'Huawei', model: 'HG8546M', softwareVersion: 'V5R020C00S255', uptime: '86400'
+  });
+});
+test('CWMP read-only parameter parser rejects unsafe XML and bounds values', () => {
+  assert.throws(() => parseCwmpParameterValuesResponse('<!DOCTYPE x><Envelope><GetParameterValuesResponse/></Envelope>'));
+  assert.throws(() => parseCwmpParameterValuesResponse('x'.repeat(65537)));
+  const response = '<Envelope><GetParameterValuesResponse><ParameterList>' +
+    '<ParameterValueStruct><Name>Device.DeviceInfo.UpTime</Name><Value>not-a-number</Value></ParameterValueStruct>' +
+    '<ParameterValueStruct><Name>Device.DeviceInfo.ModelName</Name><Value>' + 'x'.repeat(513) + '</Value></ParameterValueStruct>' +
+    '</ParameterList></GetParameterValuesResponse></Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(response), {});
 });
