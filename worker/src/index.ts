@@ -367,7 +367,7 @@ export default {
         return new Response("CWMP enrollment storage is unavailable.", { status: 503, headers: { "cache-control": "no-store" } });
       }
       if (!updated) return new Response("Router identity changed; re-enrollment is required.", { status: 409, headers: { "cache-control": "no-store" } });
-      return new Response(buildInformResponse(), {
+      return new Response(buildInformResponse(identity.cwmpId, identity.cwmpNamespace), {
         status: 200,
         headers: { "content-type": "text/xml; charset=utf-8", "cache-control": "no-store" }
       });
