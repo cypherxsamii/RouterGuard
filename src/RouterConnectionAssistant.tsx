@@ -7,7 +7,7 @@ type ManualDetails={isp:string;hardwareRevision:string;firmware:string;managemen
 const emptyDetails:ManualDetails={isp:'',hardwareRevision:'',firmware:'',managementUrl:'',protocol:'auto',port:'',username:'',notes:''};
 const keyFor=(id:string)=>'routerguard-connection-details:'+id;
 function isPrivateGateway(value:string){const parts=value.trim().split('.');return parts.length===4&&parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31));}
-export default function RouterConnectionAssistant({profileId,gateway,router}:{profileId:string;gateway:string;router:RouterIdentity}){
+export default function RouterConnectionAssistant({profileId,gateway,router,networkOperator,networkAsn,publicIp}:{profileId:string;gateway:string;router:RouterIdentity;networkOperator?:string|null;networkAsn?:number|null;publicIp?:string|null}){
  const [details,setDetails]=useState<ManualDetails>(emptyDetails);
  const [state,setState]=useState<ConnectionState>('idle');
  const [message,setMessage]=useState('Select or save a router profile to begin the automatic authorized connection check.');
@@ -45,9 +45,9 @@ export default function RouterConnectionAssistant({profileId,gateway,router}:{pr
    {state==='blocked'?<AlertTriangle color="#dc2626"/>:state==='reachable'?<CheckCircle2 color="#16a34a"/>:<LockKeyhole/>}
    <div><b style={{color:state==='blocked'?'#dc2626':state==='reachable'?'#16a34a':'inherit'}}>{state==='checking'?'Checking router connection…':state==='reachable'?'Management page responded — access not authenticated':state==='blocked'?'Router device connection failed':'Connection check pending'}</b><p style={{margin:'5px 0 0',fontSize:13}}>{message}</p>{lastChecked&&<small>Last attempt: {lastChecked}</small>}</div>
   </div>
-  <p style={{fontSize:13}}>RouterGuard automatically tries the saved gateway's management page without sending a username or password. A browser CORS or Private Network Access block is not proof that the router is offline. No port scan, password guessing or security bypass is performed.</p>
+  <p style={{fontSize:13}}>ISP / network operator is detected automatically from the public IP connection metadata; you do not need to enter it when detection succeeds. This can identify an upstream carrier instead of a retail ISP. RouterGuard separately tries the saved local gateway without sending a username or password. A browser CORS or Private Network Access block is not proof that the router is offline. No port scan, password guessing or security bypass is performed.</p>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:16}}>
-   <label style={labelStyle}>ISP / NETWORK PROVIDER<input style={inputStyle} value={details.isp} onChange={e=>setDetails({...details,isp:e.target.value})} placeholder="e.g. your ISP name"/></label>
+   <label style={labelStyle}>ISP / NETWORK PROVIDER<input style={inputStyle} value={networkOperator||details.isp} onChange={e=>setDetails({...details,isp:e.target.value})} placeholder="Automatically detected from public IP" readOnly={Boolean(networkOperator)}/><small>{networkOperator?(networkAsn?`Automatically detected · AS${networkAsn}`:'Automatically detected from network metadata'):publicIp?'Public IP found; ISP/operator name unavailable. Manual entry is optional.':'Detecting public network operator… If unavailable, manual entry is optional.'}</small></label>
    <label style={labelStyle}>HARDWARE REVISION<input style={inputStyle} value={details.hardwareRevision} onChange={e=>setDetails({...details,hardwareRevision:e.target.value})} placeholder="e.g. 180F.A"/></label>
    <label style={labelStyle}>MANUFACTURER<input style={inputStyle} value={router.manufacturer} readOnly/></label>
    <label style={labelStyle}>MODEL<input style={inputStyle} value={router.model} readOnly/></label>
