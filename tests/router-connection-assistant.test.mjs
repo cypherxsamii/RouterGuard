@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const assistant=readFileSync(new URL('../src/RouterConnectionAssistant.tsx',import.meta.url),'utf8');
+const policy=readFileSync(new URL('../src/routerAccessPolicy.ts',import.meta.url),'utf8');
+const compatibility=readFileSync(new URL('../src/WorkspaceFeaturePages.tsx',import.meta.url),'utf8');
 
 test('router connection assistant is mounted in the overview for the selected saved profile',()=>{
   assert.ok(app.includes("import RouterConnectionAssistant from './RouterConnectionAssistant'"));
@@ -33,4 +35,13 @@ test('manual router details are saved locally and no password field is provided'
 
 test('router control remains disabled until exact adapter and authorized API verification',()=>{
   assert.ok(assistant.includes('Traffic controls remain disabled until an exact firmware adapter and owner-authorized control API are verified.'));
+});
+
+test('feature access requires both plan tier and verified capability state',()=>{
+  assert.ok(policy.includes("if(rank[plan]<rank[minimum])"));
+  assert.ok(policy.includes("capability.state==='unsupported'"));
+  assert.ok(policy.includes("capability.state==='unknown'"));
+  assert.ok(policy.includes("capability.state==='requires_setup'"));
+  assert.ok(policy.includes("ownerAuthorized"));
+  assert.ok(compatibility.includes('assessFeatureAccess(plan,item)'));
 });
