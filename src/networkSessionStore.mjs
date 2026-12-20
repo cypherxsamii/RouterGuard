@@ -39,11 +39,12 @@ export function readActiveNetworkSession(storage) {
     return validSession(value) ? value : null;
   } catch { return null; }
 }
-export function startNetworkSession(storage, profileId, gateway, now = new Date().toISOString()) {
+export function startNetworkSession(storage, profileId, gateway, now = new Date().toISOString(), authorization) {
   if (typeof profileId !== 'string' || !profileId.trim() || typeof gateway !== 'string' || !validGateway(gateway)) {
     throw new Error('A profile ID and private IPv4 gateway are required.');
   }
-  const session = { id: createSessionId(), profileId, gateway, startedAt: now, updatedAt: now, records: [] };
+  if (authorization && (typeof authorization.routerIdentity !== 'string' || !authorization.routerIdentity.trim() || typeof authorization.sessionId !== 'string' || !authorization.sessionId.trim())) throw new Error('A verified router identity and authorization session ID are required.');
+  const session = { id: createSessionId(), profileId, gateway, ...(authorization ? { routerIdentity: authorization.routerIdentity, authorizationSessionId: authorization.sessionId } : {}), startedAt: now, updatedAt: now, records: [] };
   storage.setItem(ACTIVE_NETWORK_SESSION_KEY, JSON.stringify(session));
   return session;
 }
