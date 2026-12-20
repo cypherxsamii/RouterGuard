@@ -13,6 +13,8 @@ test('Huawei HG8546M registry is explicit and remains unverified until tested',(
   assert.match(registry,/verificationStatus: "not_verified"/);
   assert.match(registry,/automaticDetection: "not_implemented"/);
   assert.match(registry,/protocol: "not_confirmed"/);
+  assert.match(registry,/hardwareRevisionsReported: \["180F.A"\]/);
+  assert.match(registry,/ownerReportedVersions: \["V5R020C00S255"\]/);
   assert.match(registry,/testedVersions: \[\]/);
 });
 
