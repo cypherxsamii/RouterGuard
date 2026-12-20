@@ -393,6 +393,7 @@ export default {
     if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST") {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session?.user || !session.user.emailVerified) return json({ error: "Verified account session required." }, 401, origin ?? undefined);
+      if (session.user.twoFactorEnabled !== true) return json({ error: "Enable authenticator-based two-factor authentication before creating a remote router-management credential." }, 403, origin ?? undefined);
       const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{ status: string }>();
       if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
       let body: { routerProfileId?: unknown; integrationId?: unknown; manufacturer?: unknown; model?: unknown; serialNumber?: unknown; ownerConfirmed?: unknown };
