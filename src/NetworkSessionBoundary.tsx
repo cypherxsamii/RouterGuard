@@ -18,7 +18,7 @@ type VerifiedRouterAuthorization={
 };
 
 function isCurrentAuthorization(value:VerifiedRouterAuthorization|undefined,gateway:string):value is VerifiedRouterAuthorization{
-  if(!value||value.status!=='authorized'||!value.routerIdentity.trim()||!value.sessionId.trim()||value.gateway!==gateway)return false;
+  if(!value||value.status!=='authorized'||typeof value.routerIdentity!=='string'||!value.routerIdentity.trim()||typeof value.sessionId!=='string'||!value.sessionId.trim()||typeof value.gateway!=='string'||value.gateway!==gateway||typeof value.verifiedAt!=='string'||typeof value.expiresAt!=='string')return false;
   const verifiedAt=Date.parse(value.verifiedAt);
   const expiresAt=Date.parse(value.expiresAt);
   const now=Date.now();
