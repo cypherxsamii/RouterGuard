@@ -6,7 +6,7 @@ type ConnectionState='idle'|'checking'|'reachable'|'blocked';
 type ManualDetails={isp:string;hardwareRevision:string;firmware:string;managementUrl:string;protocol:'auto'|'http'|'https'|'api'|'snmp';port:string;username:string;notes:string};
 const emptyDetails:ManualDetails={isp:'',hardwareRevision:'',firmware:'',managementUrl:'',protocol:'auto',port:'',username:'',notes:''};
 const keyFor=(id:string)=>'routerguard-connection-details:'+id;
-function isPrivateGateway(value:string){const parts=value.trim().split('.');return parts.length===4&&parts.every(part=>/^\\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31));}
+function isPrivateGateway(value:string){const parts=value.trim().split('.');return parts.length===4&&parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31));}
 export default function RouterConnectionAssistant({profileId,gateway,router}:{profileId:string;gateway:string;router:RouterIdentity}){
  const [details,setDetails]=useState<ManualDetails>(emptyDetails);
  const [state,setState]=useState<ConnectionState>('idle');
