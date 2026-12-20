@@ -21,7 +21,7 @@ export interface RouterIntegrationDefinition {
     supportedRanges: string[];
   };
   localAccess: {
-    mode: "browser_local_api";
+    mode: "not_confirmed";
     automaticDetection: "not_implemented";
     protocol: "not_confirmed";
     requiresOwnerAuthorization: true;
@@ -44,7 +44,7 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
       supportedRanges: []
     },
     localAccess: {
-      mode: "browser_local_api",
+      mode: "not_confirmed",
       automaticDetection: "not_implemented",
       protocol: "not_confirmed",
       requiresOwnerAuthorization: true,
