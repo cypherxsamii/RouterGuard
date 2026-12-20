@@ -9,7 +9,7 @@ contains `0001_routerguard_security.sql`,
 `0003_account_access_controls.sql`, while the repository contains
 `0001_routerguard_security.sql`, `0002_better_auth_schema.sql`,
 `0003_account_access_controls.sql`, and
-`0004_activation_key_router_limits.sql`, `0005_campaign_and_expiry_notifications.sql`, and `0006_support_requests.sql`.
+`0004_activation_key_router_limits.sql`, `0005_campaign_and_expiry_notifications.sql`, `0006_support_requests.sql`, and `0007_account_security_events.sql`.
 
 A row in `d1_migrations` records a migration name; it does not prove that a
 different file with a similar numeric prefix ran. Inspect the actual schema and
@@ -21,7 +21,9 @@ the pending migration list before applying anything remotely.
 - `activation_keys.max_routers` is required by the activation-key API. Migration
   `0004_activation_key_router_limits.sql` adds it with a default of `1` for
   existing keys.
-- `0006_support_requests.sql` adds minimal request timestamps for per-account support-form cooldowns; the submitted message body is delivered by email and is not stored in D1.\n- `0002_better_auth_schema.sql` uses `CREATE TABLE IF NOT EXISTS`. It fills in
+- `0006_support_requests.sql` adds minimal request timestamps for per-account support-form cooldowns; the submitted message body is delivered by email and is not stored in D1.
+- `0007_account_security_events.sql` creates an account-owned event table for supported security actions. It is deliberately separate from any legacy `security_events` table because the deployed legacy schema may differ.
+- `0002_better_auth_schema.sql` uses `CREATE TABLE IF NOT EXISTS`. It fills in
   missing tables/indexes, but it does **not** rebuild existing tables or repair
   their nullability/default constraints.
 - Existing deployed Better Auth tables may therefore have nullable
@@ -35,13 +37,11 @@ the pending migration list before applying anything remotely.
 1. Back up the remote D1 database before any schema write.
 2. Run `wrangler d1 migrations list routerguard-auth --remote` and inspect the
    pending list. Do not infer it from migration IDs alone.
-3. Confirm the pending files are exactly the intended Better Auth schema
-   migration and router-limit migration, and inspect their SQL.
+3. Confirm every pending migration against the actual deployed schema and migration ledger, including `0007_account_security_events.sql`. The repository and deployed migration histories have previously differed; do not run the workflow if unrelated or unexpected migrations are pending.
 4. Apply only after explicit production approval:
    `wrangler d1 migrations apply routerguard-auth --remote`.
 5. Re-run the local/remote schema checks and call the Worker `/ready` endpoint.
-   The readiness endpoint checks required column presence; it does not verify
-   Gmail delivery, OAuth validity, or end-to-end signup.
+   The readiness endpoint checks required column presence, including the account security event table; it does not verify Gmail delivery, OAuth validity, or end-to-end signup.
 
 Never mark a migration as applied manually merely to silence a mismatch. Never
 run a remote migration as part of CI.
