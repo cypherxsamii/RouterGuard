@@ -1,24 +1,33 @@
-# Network session isolation and local export
+# Network session isolation and authorization gate
 
-RouterGuard keeps the currently active monitoring session scoped to one selected local router profile and its private gateway. A profile switch replaces the active session with a new empty session; records from the previous profile are not automatically loaded into the new profile.
+RouterGuard must not treat a saved profile, signed-in RouterGuard account, or reachable private gateway as permission to view a physical Wi-Fi network. Live session data is exposed only while the UI receives a current authorization signal from a future verified router adapter.
+
+## Authorization signal contract
+
+The session boundary accepts an adapter signal containing:
+- `status: "authorized"`
+- stable physical `routerIdentity` supplied by the verified router interface (not a user-entered model name)
+- unique `sessionId` that changes when router-side authorization changes
+- exact private `gateway`
+- `verifiedAt` and `expiresAt` timestamps
+
+The boundary rejects missing, expired, future-dated, or gateway-mismatched signals. A changed physical router identity or authorization session starts a new empty session. If authorization is absent or ends, the active session is locked and its records are offered for local export or discard before clearing.
+
+**This is an application contract, not a security proof by itself.** A real adapter must derive the signal from successful authentication to the router's supported management API and revalidate it after reconnect/focus. It must not construct the signal from profile selection, a public IP, gateway reachability, or a RouterGuard login. The current registry has no verified runtime adapter; therefore App does not pass an authorization signal and the UI remains fail-closed with no active network data. No live monitoring is claimed.
 
 ## Local data contract
 
-- The active session is stored in browser local storage under a single active-session key.
-- Every record append must match the active profile ID and gateway exactly.
+- The active session is stored in browser local storage under one active-session key.
+- Records are scoped to profile ID, gateway, physical router identity and authorization-session ID.
 - Supported record categories are device snapshots, traffic samples, DNS events, security events and packet metadata.
 - Records are bounded in size and count. Sensitive fields such as passwords, tokens, cookies, credentials, API keys and raw packet payloads are rejected.
-- The user can explicitly export a non-empty session as a JSON file. Export is local and is not uploaded to RouterGuard servers.
-- An exported archive is not automatically imported or displayed when another profile is selected.
+- Export is a user-initiated local JSON download; it is not uploaded.
+- An exported archive is never automatically loaded into another router session.
 
-## Important limits
+## Wi-Fi and shared settings limits
 
-This feature is a profile/session isolation foundation, not proof of current Wi-Fi association. Standard browser pages do not expose the connected SSID/BSSID or a trusted Wi-Fi identity. Selecting a saved profile, reaching a private gateway, or seeing a router management page does not prove that the browser is currently associated with that router's Wi-Fi or authenticated to its management API.
+Standard browser pages do not expose trusted SSID/BSSID or prove physical Wi-Fi association. A future adapter must validate actual router authentication and session loss. A password change that revokes router authorization must make the adapter signal unauthorized; RouterGuard login must not preserve access.
 
-Automatic Wi-Fi disconnect detection and save-before-disconnect must be driven by a future verified browser-to-router adapter/session signal. No such adapter currently supplies live telemetry to this store. The UI therefore reports zero records until verified telemetry is actually provided; it does not create sample traffic, device inventory or packet captures.
+The local archive is per browser/user, not shared router truth. Shared live settings across independently authorized users must come from the same physical router's supported authenticated management interface. No owner/admin hierarchy inside RouterGuard is introduced by this session gate.
 
-Packet metadata is metadata only. Raw packet capture is not implemented by this change and must not be represented as available.
-
-## Shared router settings
-
-The local session archive is per browser and per RouterGuard user. It is not the shared source of truth for a physical router. Shared live settings across multiple authorized users must be read from the same physical router through its supported authenticated management interface. A browser-local profile attestation is not router authentication or proof of router ownership.
+Packet metadata is metadata only. Raw packet capture is not implemented. Huawei HG8546M firmware remains unverified.
