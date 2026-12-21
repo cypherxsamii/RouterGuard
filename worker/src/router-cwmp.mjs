@@ -197,7 +197,7 @@ export function readCwmpHeaderId(xml) {
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_xml"); }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_xml");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
-  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\b([^>]*)>", "i"));
+  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
   const rootAttributes = rootTagMatch?.[1] || "";
   const namespaceMap = new Map();
   const collectNamespaces = (attributes) => {
