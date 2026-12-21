@@ -54,13 +54,13 @@ test('InformResponse echoes the CPE SOAP ID and sends no write RPC', () => {
 });
 
 test('CWMP read-only parameter parser keeps only approved TR-098 and TR-181 device information', () => {
-  const response = '<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><Body><GetParameterValuesResponse><ParameterList>' +
+  const response = '<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse><ParameterList>' +
     '<ParameterValueStruct><Name>Device.DeviceInfo.Manufacturer</Name><Value>Huawei</Value></ParameterValueStruct>' +
     '<ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG8546M</Value></ParameterValueStruct>' +
     '<ParameterValueStruct><Name>Device.DeviceInfo.SoftwareVersion</Name><Value>V5R020C00S255</Value></ParameterValueStruct>' +
     '<ParameterValueStruct><Name>Device.DeviceInfo.UpTime</Name><Value>86400</Value></ParameterValueStruct>' +
     '<ParameterValueStruct><Name>Device.WiFi.AccessPoint.1.Security.KeyPassphrase</Name><Value>must-not-leak</Value></ParameterValueStruct>' +
-    '</ParameterList></GetParameterValuesResponse></Body></soap:Envelope>';
+    '</ParameterList></GetParameterValuesResponse></soap:Body></soap:Envelope>';
   assert.deepEqual(parseCwmpParameterValuesResponse(response), {
     manufacturer: 'Huawei', model: 'HG8546M', softwareVersion: 'V5R020C00S255', uptime: '86400'
   });
@@ -74,10 +74,10 @@ test('CWMP parameter response requires one namespaced SOAP Envelope root', () =>
 test('CWMP read-only parameter parser rejects unsafe XML and bounds values', () => {
   assert.throws(() => parseCwmpParameterValuesResponse('<!DOCTYPE x><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><GetParameterValuesResponse/></soap:Envelope>'));
   assert.throws(() => parseCwmpParameterValuesResponse('x'.repeat(65537)));
-  const response = '<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><GetParameterValuesResponse><ParameterList>' +
+  const response = '<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse><ParameterList>' +
     '<ParameterValueStruct><Name>Device.DeviceInfo.UpTime</Name><Value>not-a-number</Value></ParameterValueStruct>' +
     '<ParameterValueStruct><Name>Device.DeviceInfo.ModelName</Name><Value>' + 'x'.repeat(513) + '</Value></ParameterValueStruct>' +
-    '</ParameterList></GetParameterValuesResponse></soap:Envelope>';
+    '</ParameterList></GetParameterValuesResponse></soap:Body></soap:Envelope>';
   assert.deepEqual(parseCwmpParameterValuesResponse(response), {});
 });
 
