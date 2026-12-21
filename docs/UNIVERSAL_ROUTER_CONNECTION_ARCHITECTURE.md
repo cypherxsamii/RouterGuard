@@ -15,6 +15,10 @@ The backend can coordinate authentication, router enrollment, capability checks,
 5. **Minimal guided setup:** ask only for the missing information or permission required by the selected adapter. Never request generic router passwords or unrelated details.
 6. **Limited mode:** if no supported path exists, show detected network context and compatibility status, but clearly mark live router control unavailable. Never silently fall back to an unapproved PC agent or hardware gateway.
 
+## Mobile browser access
+
+Mobile browser access is supported when the mobile OS, browser, router and network permit a documented local interface. If the mobile browser cannot access the router directly and no approved local bridge or router-initiated management channel is available, the portal remains usable in limited mode; live router control is not promised.
+
 ## Ownership and authorization
 
 - Gateway IP, ISP, SSID/BSSID, profile label, QR code and a reachable login page are discovery hints, not ownership proof.
