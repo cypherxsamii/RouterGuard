@@ -84,6 +84,11 @@ export function parseCwmpInform(xml) {
   const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
   const rootName = validateXmlStructure(safeXml);
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_envelope");
+  const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
+  const soapNamespace = rootPrefix
+    ? new RegExp('xmlns:' + rootPrefix.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_envelope");") + '=["\\']http://schemas\\.xmlsoap\\.org/soap/envelope/["\\']', "i")
+    : /xmlns=["']http:\/\/schemas\.xmlsoap\.org\/soap\/envelope\/["']/i;
+  if (!soapNamespace.test(safeXml)) throw new Error("invalid_cwmp_envelope");
   if (!/<(?:[A-Za-z0-9_.-]+:)?Inform(?:\s|>)/i.test(safeXml)) return null;
   const deviceId = safeXml.match(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/i);
   if (!deviceId) throw new Error("cwmp_device_identity_missing");
