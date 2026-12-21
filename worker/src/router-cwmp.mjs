@@ -192,29 +192,29 @@ export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace) {
 }
 export function readCwmpHeaderId(xml) {
   if (typeof xml !== "string" || xml.length > 65536 || /<!/i.test(xml)) throw new Error("invalid_cwmp_xml");
-  const safeXml = xml.replace(/<!--[\\s\\S]*?-->/g, "");
+  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_xml"); }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_xml");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
-  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
+  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\b([^>]*)>", "i"));
   const rootAttributes = rootTagMatch?.[1] || "";
   const namespaceMap = new Map();
   const collectNamespaces = (attributes) => {
-    for (const match of attributes.matchAll(/(?:^|\\s)(xmlns(?::([A-Za-z0-9_.-]+))?)\\s*=\\s*(["'])(.*?)\\3/gi)) {
+    for (const match of attributes.matchAll(/(?:^|\s)(xmlns(?::([A-Za-z0-9_.-]+))?)\s*=\s*(["'])(.*?)\3/gi)) {
       namespaceMap.set(match[2] || "", match[4]);
     }
   };
   collectNamespaces(rootAttributes);
   if (namespaceMap.get(rootPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
-  const headers = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>/gi)];
+  const headers = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   if (headers.length !== 1) throw new Error("invalid_cwmp_xml");
   const headerName = headers[0][1];
   const headerPrefix = headerName.includes(":") ? headerName.slice(0, headerName.indexOf(":")) : "";
   collectNamespaces(headers[0][2] || "");
   if (headerPrefix !== rootPrefix || namespaceMap.get(headerPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
-  const idTags = [...headers[0][3].matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\\s[^>]*)?(?:\\/>|>)/gi)];
-  const ids = [...headers[0][3].matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>/gi)];
+  const idTags = [...headers[0][3].matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?(?:\/>|>)/gi)];
+  const ids = [...headers[0][3].matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   if (idTags.length !== 1 || ids.length !== 1) throw new Error("invalid_cwmp_xml");
   const idName = ids[0][1];
   const idPrefix = idName.includes(":") ? idName.slice(0, idName.indexOf(":")) : "";
