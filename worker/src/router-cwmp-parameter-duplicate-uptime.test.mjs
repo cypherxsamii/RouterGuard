@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseCwmpParameterValuesResponse } from "./router-cwmp.mjs";
 
 const envelope = (body) =>
-  "<soap:Envelope><soap:Body>" + body + "</soap:Body></soap:Envelope>";
+  "<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>" + body + "</soap:Body></soap:Envelope>";
 
 const entry = (name, value) =>
   "<ParameterValueStruct><Name>" + name + "</Name><Value>" + value + "</Value></ParameterValueStruct>";
