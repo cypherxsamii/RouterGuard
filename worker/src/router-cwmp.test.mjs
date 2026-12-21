@@ -56,14 +56,14 @@ test("parameter parser rejects invalid envelopes, declarations and excessive par
   assert.throws(() => parseCwmpParameterValuesResponse("<Envelope/>"), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse("<!DOCTYPE x><Envelope/>"), /unsupported_cwmp_xml_declaration/);
   const entries = Array.from({ length: 101 }, () => "<ParameterValueStruct><Name>Unknown</Name><Value>x</Value></ParameterValueStruct>").join("");
-  assert.throws(() => parseCwmpParameterValuesResponse("<Envelope><GetParameterValuesResponse>" + entries + "</GetParameterValuesResponse></Envelope>"), /cwmp_parameter_count_exceeded/);
+  assert.throws(() => parseCwmpParameterValuesResponse("<Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/"><GetParameterValuesResponse>" + entries + "</GetParameterValuesResponse></Envelope>"), /cwmp_parameter_count_exceeded/);
 });
 
 test("response builders validate headers and escape response IDs", () => {
   assert.throws(() => buildGetParameterValuesRequest("bad id", "urn:dslforum-org:cwmp-1-0"), /invalid_cwmp_request_header/);
   assert.throws(() => buildGetParameterValuesRequest("valid-id-123", "urn:invalid"), /invalid_cwmp_request_header/);
   assert.match(buildInformResponse("id<&>", "urn:dslforum-org:cwmp-1-0"), /id&lt;&amp;&gt;/);
-  assert.equal(readCwmpHeaderId("<Envelope><ID>rpc-12345678</ID></Envelope>"), "rpc-12345678");
+  assert.equal(readCwmpHeaderId("<Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/"><ID>rpc-12345678</ID></Envelope>"), "rpc-12345678");
 });
 
 test("Basic auth parser rejects malformed and weak credentials", () => {
