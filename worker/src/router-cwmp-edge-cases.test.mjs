@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { matchesCwmpIdentity, parseCwmpParameterValuesResponse, readCwmpHeaderId } from "./router-cwmp.mjs";
 
 function response(entries) {
-  return `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetParameterValuesResponse><ParameterList>${entries.map(([name, value]) => `<ParameterValueStruct><Name>${name}</Name><Value>${value}</Value></ParameterValueStruct>`).join("")}</ParameterList></GetParameterValuesResponse></soap:Body></soap:Envelope>`;
+  return `<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse><ParameterList>${entries.map(([name, value]) => `<ParameterValueStruct><Name>${name}</Name><Value>${value}</Value></ParameterValueStruct>`).join("")}</ParameterList></GetParameterValuesResponse></soap:Body></soap:Envelope>`;
 }
 
 test("ignores unknown fields, invalid uptime and duplicate allowlisted fields", () => {
@@ -33,5 +33,5 @@ test("allows an unpinned serial but still requires manufacturer and product clas
 
 test("header ID reader rejects oversized or declaration-bearing XML", () => {
   assert.throws(() => readCwmpHeaderId("x".repeat(65537)), /invalid_cwmp_xml/);
-  assert.throws(() => readCwmpHeaderId("<!DOCTYPE x><Envelope><ID>id</ID></Envelope>"), /invalid_cwmp_xml/);
+  assert.throws(() => readCwmpHeaderId("<!DOCTYPE x><Envelope xmlns=\"http://schemas.xmlsoap.org/soap/envelope/\"><ID>id</ID></Envelope>"), /invalid_cwmp_xml/);
 });

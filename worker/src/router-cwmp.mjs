@@ -135,8 +135,16 @@ export function parseCwmpParameterValuesResponse(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
   const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
-  if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\s|>)/i.test(safeXml) ||
-      !/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(safeXml)) {
+  let rootName;
+  try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_parameter_values_response"); }
+  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_parameter_values_response");
+  const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
+  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
+  const rootAttributes = rootTagMatch?.[1] || "";
+  const expectedNamespaceName = rootPrefix ? "xmlns:" + rootPrefix : "xmlns";
+  const hasSoapNamespace = [...rootAttributes.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=\s*(["'])(.*?)\2/gi)]
+    .some((match) => match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/");
+  if (!hasSoapNamespace || !/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(safeXml)) {
     throw new Error("invalid_cwmp_parameter_values_response");
   }
   const values = {};

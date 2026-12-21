@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseCwmpParameterValuesResponse } from "./router-cwmp.mjs";
 
 function response(value) {
-  return "<soap:Envelope><soap:Body><GetParameterValuesResponse>" +
+  return "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse>" +
     "<ParameterList><ParameterValueStruct><Name>Device.DeviceInfo.ModelName</Name>" +
     "<Value>" + value + "</Value></ParameterValueStruct></ParameterList>" +
     "</GetParameterValuesResponse></soap:Body></soap:Envelope>";
@@ -28,7 +28,7 @@ test("decodes hexadecimal and decimal numeric character references", () => {
 
 test("rejects XML declarations before parsing parameter values", () => {
   assert.throws(
-    () => parseCwmpParameterValuesResponse("<!DOCTYPE x><Envelope><GetParameterValuesResponse /></Envelope>"),
+    () => parseCwmpParameterValuesResponse("<!DOCTYPE x><Envelope xmlns=\"http://schemas.xmlsoap.org/soap/envelope/\"><GetParameterValuesResponse /></Envelope>"),
     /unsupported_cwmp_xml_declaration/
   );
 });
