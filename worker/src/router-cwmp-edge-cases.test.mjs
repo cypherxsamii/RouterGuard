@@ -33,5 +33,5 @@ test("allows an unpinned serial but still requires manufacturer and product clas
 
 test("header ID reader rejects oversized or declaration-bearing XML", () => {
   assert.throws(() => readCwmpHeaderId("x".repeat(65537)), /invalid_cwmp_xml/);
-  assert.throws(() => readCwmpHeaderId("<!DOCTYPE x><Envelope><ID>id</ID></Envelope>"), /invalid_cwmp_xml/);
+  assert.throws(() => readCwmpHeaderId("<!DOCTYPE x><Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/"><ID>id</ID></Envelope>"), /invalid_cwmp_xml/);
 });
