@@ -93,9 +93,17 @@ export function parseCwmpInform(xml) {
     match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/"
   );
   if (!hasSoapNamespace) throw new Error("invalid_cwmp_envelope");
-  if (!/<(?:[A-Za-z0-9_.-]+:)?Inform(?:\s|>)/i.test(safeXml)) return null;
-  const deviceId = safeXml.match(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/i);
-  if (!deviceId) throw new Error("cwmp_device_identity_missing");
+  const bodyName = rootPrefix ? rootPrefix + ":Body" : "Body";
+  const bodyPattern = new RegExp("<" + bodyName + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + bodyName + "\\s*>", "gi");
+  const bodies = [...safeXml.matchAll(bodyPattern)];
+  if (bodies.length !== 1) throw new Error("invalid_cwmp_envelope");
+  const informOperations = [...bodies[0][1].matchAll(/<((?:[A-Za-z0-9_.-]+:)?Inform)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
+  if (informOperations.length === 0) return null;
+  if (informOperations.length !== 1) throw new Error("invalid_cwmp_inform_operation");
+  const informXml = informOperations[0][2];
+  const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
+  if (deviceIds.length !== 1) throw new Error("cwmp_device_identity_missing");
+  const deviceId = deviceIds[0];
   const namespaceMatch = safeXml.match(/xmlns:[A-Za-z0-9_.-]+=["'](urn:dslforum-org:cwmp-1-[0-3])["']/i);
   const identity = {
     manufacturer: readElement(deviceId[2], "Manufacturer"),
