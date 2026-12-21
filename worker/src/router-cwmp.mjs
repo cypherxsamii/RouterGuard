@@ -53,6 +53,7 @@ function readElement(xml, localName) {
 function validateXmlStructure(xml) {
   const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
+  let rootName = "";
   let offset = 0;
   for (const match of xml.matchAll(tokens)) {
     if (match.index !== offset) throw new Error("invalid_cwmp_xml_structure");
@@ -66,16 +67,32 @@ function validateXmlStructure(xml) {
     if (!name) throw new Error("invalid_cwmp_xml_structure");
     if (closing) {
       if (selfClosing || stack.pop() !== name) throw new Error("invalid_cwmp_xml_structure");
-    } else if (!selfClosing) stack.push(name);
+    } else {
+      if (stack.length === 0) {
+        if (rootName) throw new Error("invalid_cwmp_xml_structure");
+        rootName = name;
+      }
+      if (!selfClosing) stack.push(name);
+    }
   }
-  if (offset !== xml.length || stack.length !== 0) throw new Error("invalid_cwmp_xml_structure");
+  if (offset !== xml.length || stack.length !== 0 || !rootName) throw new Error("invalid_cwmp_xml_structure");
+  return rootName;
 }
 export function parseCwmpInform(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
   const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
-  validateXmlStructure(safeXml);
-  if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\s|>)/i.test(safeXml)) throw new Error("invalid_cwmp_envelope");
+  const rootName = validateXmlStructure(safeXml);
+  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_envelope");
+  const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
+  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
+  const rootAttributes = rootTagMatch?.[1] || "";
+  const namespaceAttributes = [...rootAttributes.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=\s*(["'])(.*?)\2/gi)];
+  const expectedNamespaceName = rootPrefix ? "xmlns:" + rootPrefix : "xmlns";
+  const hasSoapNamespace = namespaceAttributes.some((match) =>
+    match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/"
+  );
+  if (!hasSoapNamespace) throw new Error("invalid_cwmp_envelope");
   if (!/<(?:[A-Za-z0-9_.-]+:)?Inform(?:\s|>)/i.test(safeXml)) return null;
   const deviceId = safeXml.match(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/i);
   if (!deviceId) throw new Error("cwmp_device_identity_missing");

@@ -23,7 +23,7 @@ test('CWMP parser rejects DTD/entity declarations and oversized bodies', () => {
   assert.throws(() => parseCwmpInform('x'.repeat(65537)));
 });
 test('non-Inform SOAP methods are not ownership proof', () => {
-  assert.equal(parseCwmpInform('<Envelope><Body><GetRPCMethods/></Body></Envelope>'), null);
+  assert.equal(parseCwmpInform('<Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/"><Body><GetRPCMethods/></Body></Envelope>'), null);
 });
 test('CWMP secret is high entropy and only its hash is stored', async () => {
   const secret = generateCwmpSecret();

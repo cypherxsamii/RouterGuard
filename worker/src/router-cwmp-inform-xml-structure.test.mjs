@@ -27,3 +27,17 @@ test("rejects mismatched nested SOAP tags", () => {
 test("rejects stray opening angle brackets in XML text", () => {
   assert.throws(() => parseCwmpInform(validInform.replace("<Manufacturer>", "broken < Manufacturer")), /invalid_cwmp_xml_structure/);
 });
+
+test("rejects a SOAP Envelope nested inside a different document root", () => {
+  const wrapped = `<wrapper>${validInform}</wrapper>`;
+  assert.throws(() => parseCwmpInform(wrapped), /invalid_cwmp_envelope/);
+});
+
+test("rejects multiple top-level XML elements", () => {
+  assert.throws(() => parseCwmpInform(validInform + "<extra/>"), /invalid_cwmp_xml_structure/);
+});
+
+test("rejects a non-Envelope document root", () => {
+  const renamed = validInform.replace("soap:Envelope", "soap:Body").replace("</soap:Envelope>", "</soap:Body>");
+  assert.throws(() => parseCwmpInform(renamed), /invalid_cwmp_envelope/);
+});
