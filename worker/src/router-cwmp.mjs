@@ -149,10 +149,10 @@ export function parseCwmpParameterValuesResponse(xml) {
   const bodyPattern = new RegExp("<" + bodyName + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + bodyName + "\\s*>", "gi");
   const bodies = [...safeXml.matchAll(bodyPattern)];
   if (bodies.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
-  const responseOperations = [...bodies[0][1].matchAll(/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s[^>]*)?>/gi)];
+  const responseOperations = [...bodies[0][1].matchAll(/<((?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   if (responseOperations.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
   const values = {};
-  const structs = safeXml.match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\s[^>]*)?>[\s\S]*?<\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\s*>/gi) || [];
+  const structs = responseOperations[0][2].match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\s[^>]*)?>[\s\S]*?<\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\s*>/gi) || [];
   if (structs.length > 100) throw new Error("cwmp_parameter_count_exceeded");
   for (const struct of structs) {
     const nameMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Name(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?Name\s*>/i);
