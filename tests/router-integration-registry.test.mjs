@@ -55,3 +55,11 @@ test('frontend requests network context automatically without sending account cr
   assert.ok(read('../src/App.tsx').includes("fetch(API_BASE+'/api/network/context',{method:'GET',credentials:'omit',cache:'no-store'})"));
   assert.ok(read('../src/App.tsx').includes('no password guessing or fabricated router details'));
 });
+
+
+test('unverified router identity cannot unlock adapter-specific capability states',()=>{
+  const source=read('../src/adapters/registry.ts');
+  assert.ok(source.includes("if(r.confidence==='verified')return capabilities;"));
+  assert.ok(source.includes("state:'unknown'"));
+  assert.ok(source.includes('Router identity is not verified.'));
+});
