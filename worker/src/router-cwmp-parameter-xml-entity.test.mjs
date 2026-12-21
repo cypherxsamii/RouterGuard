@@ -28,7 +28,7 @@ test("decodes hexadecimal and decimal numeric character references", () => {
 
 test("rejects XML declarations before parsing parameter values", () => {
   assert.throws(
-    () => parseCwmpParameterValuesResponse("<!DOCTYPE x><Envelope><GetParameterValuesResponse /></Envelope>"),
+    () => parseCwmpParameterValuesResponse("<!DOCTYPE x><Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/"><GetParameterValuesResponse /></Envelope>"),
     /unsupported_cwmp_xml_declaration/
   );
 });
