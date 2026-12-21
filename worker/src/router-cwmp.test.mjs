@@ -40,6 +40,16 @@ test("Inform parser reads DeviceId only from the single Inform operation in SOAP
   assert.throws(() => parseCwmpInform(duplicate), /invalid_cwmp_inform_operation/);
 });
 
+test("CWMP Inform transaction ID must be unique and scoped to SOAP Header", () => {
+  const valid = inform();
+  const bodyDecoy = valid.replace("</cwmp:Inform>", "<ID>decoy-12345678</ID></cwmp:Inform>");
+  assert.equal(parseCwmpInform(bodyDecoy).cwmpId, "inform-12345678");
+  const duplicateHeaderId = valid.replace("</soap:Header>", "<cwmp:ID>second-12345678</cwmp:ID></soap:Header>");
+  assert.throws(() => parseCwmpInform(duplicateHeaderId), /cwmp_header_id_or_namespace_invalid/);
+  const missingHeaderId = valid.replace("<cwmp:ID>inform-12345678</cwmp:ID>", "");
+  assert.throws(() => parseCwmpInform(missingHeaderId), /cwmp_header_id_or_namespace_invalid/);
+});
+
 test("rejects DeviceId values outside Inform and duplicate DeviceId entries", () => {
   const outside = inform().replace("<cwmp:Inform><DeviceId>", "<cwmp:Inform>")
     .replace("</DeviceId></cwmp:Inform>", "</cwmp:Inform><DeviceId><Manufacturer>Outside</Manufacturer></DeviceId>");
