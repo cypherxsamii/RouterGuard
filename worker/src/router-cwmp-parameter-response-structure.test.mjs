@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseCwmpParameterValuesResponse } from "./router-cwmp.mjs";
+
+const envelope = (body) =>
+  "<soap:Envelope><soap:Body>" + body + "</soap:Body></soap:Envelope>";
+
+const entry = (name, value) =>
+  "<ParameterValueStruct><Name>" + name + "</Name><Value>" + value + "</Value></ParameterValueStruct>";
+
+const response = (entries) =>
+  envelope("<GetParameterValuesResponse><ParameterList>" + entries +
+    "</ParameterList></GetParameterValuesResponse>");
+
+test("rejects XML without a SOAP Envelope", () => {
+  assert.throws(
+    () => parseCwmpParameterValuesResponse("<GetParameterValuesResponse/>"),
+    /invalid_cwmp_parameter_values_response/
+  );
+});
+
+test("rejects a SOAP Envelope with the wrong response operation", () => {
+  assert.throws(
+    () => parseCwmpParameterValuesResponse(envelope("<InformResponse/>")),
+    /invalid_cwmp_parameter_values_response/
+  );
+});
+
+test("rejects nested markup inside an allowlisted parameter value", () => {
+  const xml = response(entry("Device.DeviceInfo.ModelName", "Model<Injected>Text</Injected>"));
+  assert.throws(
+    () => parseCwmpParameterValuesResponse(xml),
+    /invalid_cwmp_xml_value/
+  );
+});
+
+test("skips incomplete parameter structs and keeps valid following entries", () => {
+  const xml = response(
+    "<ParameterValueStruct><Name>Device.DeviceInfo.ModelName</Name></ParameterValueStruct>" +
+    entry("Device.DeviceInfo.SoftwareVersion", "2.0")
+  );
+  assert.deepEqual(
+    parseCwmpParameterValuesResponse(xml),
+    { softwareVersion: "2.0" }
+  );
+});
+
+test("rejects a parameter response that exceeds the XML body size limit", () => {
+  const oversized = response(entry("Device.DeviceInfo.ModelName", "x".repeat(65536)));
+  assert.throws(
+    () => parseCwmpParameterValuesResponse(oversized),
+    /cwmp_body_too_large/
+  );
+});
