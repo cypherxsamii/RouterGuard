@@ -93,8 +93,7 @@ export function parseCwmpInform(xml) {
     match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/"
   );
   if (!hasSoapNamespace) throw new Error("invalid_cwmp_envelope");
-  const bodyName = rootPrefix ? rootPrefix + ":Body" : "Body";
-  const bodyPattern = new RegExp("<" + bodyName + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + bodyName + "\\s*>", "gi");
+  const bodyPattern = /<((?:[A-Za-z0-9_.-]+:)?Body)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>/gi;
   const bodies = [...safeXml.matchAll(bodyPattern)];
   if (bodies.length !== 1) throw new Error("invalid_cwmp_envelope");
   const informOperations = [...bodies[0][1].matchAll(/<((?:[A-Za-z0-9_.-]+:)?Inform)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
