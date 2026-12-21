@@ -192,7 +192,7 @@ export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace) {
 }
 export function readCwmpHeaderId(xml) {
   if (typeof xml !== "string" || xml.length > 65536 || /<!/i.test(xml)) throw new Error("invalid_cwmp_xml");
-  const safeXml = xml.replace(/<!--[\\s\\S]*?-->/g, "");
+  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_xml"); }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_xml");
@@ -200,13 +200,13 @@ export function readCwmpHeaderId(xml) {
   const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
   const rootAttributes = rootTagMatch?.[1] || "";
   const expectedNamespaceName = rootPrefix ? "xmlns:" + rootPrefix : "xmlns";
-  const hasSoapNamespace = [...rootAttributes.matchAll(/(?:^|\\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\\s*=\\s*(["'])(.*?)\\2/gi)]
+  const hasSoapNamespace = [...rootAttributes.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=\s*(["'])(.*?)\2/gi)]
     .some((match) => match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/");
   if (!hasSoapNamespace) throw new Error("invalid_cwmp_xml");
-  const headers = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>/gi)];
+  const headers = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   if (headers.length !== 1) throw new Error("invalid_cwmp_xml");
-  const idTags = [...headers[0][2].matchAll(/<(?:[A-Za-z0-9_.-]+:)?ID(?:\\s[^>]*)?(?:\\/?>)/gi)];
-  const ids = [...headers[0][2].matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>/gi)];
+  const idTags = [...headers[0][2].matchAll(/<(?:[A-Za-z0-9_.-]+:)?ID(?:\s[^>]*)?(?:\/?>)/gi)];
+  const ids = [...headers[0][2].matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   if (idTags.length !== 1 || ids.length !== 1) throw new Error("invalid_cwmp_xml");
   const id = decodeXmlText(ids[0][2]);
   if (!id || id.length > 128) throw new Error("invalid_cwmp_xml");
