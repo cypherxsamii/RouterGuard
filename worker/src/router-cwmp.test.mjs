@@ -29,6 +29,25 @@ test("rejects malformed, incomplete, unsupported and oversized Inform messages",
   assert.throws(() => parseCwmpInform("x".repeat(65537)), /cwmp_body_too_large/);
 });
 
+test("Inform parser reads DeviceId only from the single Inform operation in SOAP Body", () => {
+  const valid = inform();
+  const withDecoys = valid.replace("<soap:Body>", "<soap:Body><DeviceId><Manufacturer>Outside</Manufacturer></DeviceId>")
+    .replace("</soap:Body>", "<DeviceId><Manufacturer>Also Outside</Manufacturer></DeviceId></soap:Body>");
+  assert.equal(parseCwmpInform(withDecoys).manufacturer, "Example Networks");
+  const headerOnly = valid.replace("<soap:Body><cwmp:Inform>", "<soap:Body>").replace("</cwmp:Inform>", "");
+  assert.equal(parseCwmpInform(headerOnly), null);
+  const duplicate = valid.replace("</cwmp:Inform>", "</cwmp:Inform><cwmp:Inform><DeviceId/></cwmp:Inform>");
+  assert.throws(() => parseCwmpInform(duplicate), /invalid_cwmp_inform_operation/);
+});
+
+test("rejects DeviceId values outside Inform and duplicate DeviceId entries", () => {
+  const outside = inform().replace("<cwmp:Inform><DeviceId>", "<cwmp:Inform>")
+    .replace("</DeviceId></cwmp:Inform>", "</cwmp:Inform><DeviceId><Manufacturer>Outside</Manufacturer></DeviceId>");
+  assert.throws(() => parseCwmpInform(outside), /cwmp_device_identity_missing/);
+  const duplicate = inform().replace("</DeviceId>", "</DeviceId><DeviceId/>");
+  assert.throws(() => parseCwmpInform(duplicate), /cwmp_device_identity_missing/);
+});
+
 test("rejects unsupported and invalid XML entities", () => {
   assert.throws(() => parseCwmpInform(inform({ Manufacturer: "&xxe;" })), /unsupported_cwmp_xml_entity/);
   assert.throws(() => parseCwmpInform(inform({ Manufacturer: "&#x1;" })), /invalid_cwmp_xml_character/);
