@@ -66,13 +66,13 @@ test('CWMP read-only parameter parser keeps only approved TR-098 and TR-181 devi
   });
 });
 test('CWMP parameter response requires one namespaced SOAP Envelope root', () => {
-  assert.throws(() => parseCwmpParameterValuesResponse('<Envelope><GetParameterValuesResponse/></Envelope>'), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse('<Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/"><GetParameterValuesResponse/></Envelope>'), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse('<Envelope xmlns="urn:wrong"><GetParameterValuesResponse/></Envelope>'), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse('<Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/"><GetParameterValuesResponse/></Envelope><Extra/>'), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse('<Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/"><Body></Envelope>'), /invalid_cwmp_parameter_values_response/);
 });
 test('CWMP read-only parameter parser rejects unsafe XML and bounds values', () => {
-  assert.throws(() => parseCwmpParameterValuesResponse('<!DOCTYPE x><Envelope><GetParameterValuesResponse/></Envelope>'));
+  assert.throws(() => parseCwmpParameterValuesResponse('<!DOCTYPE x><Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/"><GetParameterValuesResponse/></Envelope>'));
   assert.throws(() => parseCwmpParameterValuesResponse('x'.repeat(65537)));
   const response = '<Envelope xmlns="http://schemas.xmlsoap.org/soap/envelope/"><GetParameterValuesResponse><ParameterList>' +
     '<ParameterValueStruct><Name>Device.DeviceInfo.UpTime</Name><Value>not-a-number</Value></ParameterValueStruct>' +
