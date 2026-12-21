@@ -24,10 +24,10 @@ test("parses device identity fields when each element uses a namespace prefix", 
   });
 });
 
-test("ignores XML comments around device identity values", () => {
+test("rejects XML comments instead of accepting declaration-like markup", () => {
   const withComments = xml.replace(
     "<dev:Manufacturer>Example Networks</dev:Manufacturer>",
     "<!-- vendor field --><dev:Manufacturer>Example Networks</dev:Manufacturer>"
   );
-  assert.equal(parseCwmpInform(withComments).manufacturer, "Example Networks");
+  assert.throws(() => parseCwmpInform(withComments), /unsupported_cwmp_xml_declaration/);
 });
