@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildGetParameterValuesRequest, buildInformResponse, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, parseCwmpParameterValuesResponse, readCwmpHeaderId } from "./router-cwmp.mjs";
+
+const inform = (overrides = {}) => {
+  const fields = { Manufacturer: "Example Networks", OUI: "A1B2C3", ProductClass: "HG-Example", SerialNumber: "SN-12345", ...overrides };
+  return `<?xml version="1.0"?>
+  <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-2">
+    <soap:Header><cwmp:ID>inform-12345678</cwmp:ID></soap:Header><soap:Body><cwmp:Inform><DeviceId>
+      <Manufacturer>${fields.Manufacturer}</Manufacturer><OUI>${fields.OUI}</OUI><ProductClass>${fields.ProductClass}</ProductClass><SerialNumber>${fields.SerialNumber}</SerialNumber>
+    </DeviceId></cwmp:Inform></soap:Body></soap:Envelope>`;
+};
+
+test("parses a valid namespaced Inform identity and decodes XML text", () => {
+  const parsed = parseCwmpInform(inform({ Manufacturer: "Example &amp; Networks" }));
+  assert.equal(parsed.manufacturer, "Example & Networks");
+  assert.equal(parsed.oui, "A1B2C3");
+  assert.equal(parsed.productClass, "HG-Example");
+  assert.equal(parsed.serialNumber, "SN-12345");
+  assert.equal(parsed.cwmpId, "inform-12345678");
+  assert.equal(parsed.cwmpNamespace, "urn:dslforum-org:cwmp-1-2");
+});
+
+test("rejects malformed, incomplete, unsupported and oversized Inform messages", () => {
+  assert.throws(() => parseCwmpInform("<Envelope/>"), /invalid_cwmp_envelope/);
+  assert.throws(() => parseCwmpInform(inform().replace("<SerialNumber>", "<SerialNo>").replace("</SerialNumber>", "</SerialNo>")), /device_identity_invalid/);
+  assert.throws(() => parseCwmpInform(inform().replace("cwmp-1-2", "cwmp-2-0")), /namespace_invalid/);
+  assert.throws(() => parseCwmpInform("<!DOCTYPE x [<!ENTITY e SYSTEM 'file:///etc/passwd'>]>" + inform()), /unsupported_cwmp_xml_declaration/);
+  assert.throws(() => parseCwmpInform("x".repeat(65537)), /cwmp_body_too_large/);
+});
+
+test("rejects unsupported and invalid XML entities", () => {
+  assert.throws(() => parseCwmpInform(inform({ Manufacturer: "&xxe;" })), /unsupported_cwmp_xml_entity/);
+  assert.throws(() => parseCwmpInform(inform({ Manufacturer: "&#x1;" })), /invalid_cwmp_xml_character/);
+});
+
+test("identity matching requires manufacturer and product class and checks enrolled serial", () => {
+  const expected = { manufacturer: "Example Networks", productClass: "HG-Example", serialNumber: "SN-12345" };
+  const actual = { manufacturer: "Example Networks Inc.", productClass: "HG-Example", serialNumber: "SN-12345" };
+  assert.equal(matchesCwmpIdentity(expected, actual), true);
+  assert.equal(matchesCwmpIdentity(expected, { ...actual, serialNumber: "SN-99999" }), false);
+  assert.equal(matchesCwmpIdentity(expected, { ...actual, productClass: "Other" }), false);
+  assert.equal(matchesCwmpIdentity(expected, { ...actual, manufacturer: "Unknown" }), false);
+});
+
+test("parameter parser returns only allowlisted read-only fields", () => {
+  const xml = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetParameterValuesResponse><ParameterList>
+    <ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG-Example</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.UpTime</Name><Value>12345</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>InternetGatewayDevice.Users.User.1.Password</Name><Value>secret</Value></ParameterValueStruct>
+  </ParameterList></GetParameterValuesResponse></soap:Body></soap:Envelope>`;
+  assert.deepEqual(parseCwmpParameterValuesResponse(xml), { model: "HG-Example", uptime: "12345" });
+});
+
+test("parameter parser rejects invalid envelopes, declarations and excessive parameter counts", () => {
+  assert.throws(() => parseCwmpParameterValuesResponse("<Envelope/>"), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse("<!DOCTYPE x><Envelope/>"), /unsupported_cwmp_xml_declaration/);
+  const entries = Array.from({ length: 101 }, () => "<ParameterValueStruct><Name>Unknown</Name><Value>x</Value></ParameterValueStruct>").join("");
+  assert.throws(() => parseCwmpParameterValuesResponse("<Envelope><GetParameterValuesResponse>" + entries + "</GetParameterValuesResponse></Envelope>"), /cwmp_parameter_count_exceeded/);
+});
+
+test("response builders validate headers and escape response IDs", () => {
+  assert.throws(() => buildGetParameterValuesRequest("bad id", "urn:dslforum-org:cwmp-1-0"), /invalid_cwmp_request_header/);
+  assert.throws(() => buildGetParameterValuesRequest("valid-id-123", "urn:invalid"), /invalid_cwmp_request_header/);
+  assert.match(buildInformResponse("id<&>", "urn:dslforum-org:cwmp-1-0"), /id&lt;&amp;&gt;/);
+  assert.equal(readCwmpHeaderId("<Envelope><ID>rpc-12345678</ID></Envelope>"), "rpc-12345678");
+});
+
+test("Basic auth parser rejects malformed and weak credentials", () => {
+  assert.equal(parseBasicAuthorization("Bearer token"), null);
+  assert.equal(parseBasicAuthorization("Basic !!!"), null);
+  assert.equal(parseBasicAuthorization("Basic " + btoa("rgcwmp_short:weak")), null);
+  const username = "rgcwmp_" + "a".repeat(24), password = "p".repeat(40);
+  assert.deepEqual(parseBasicAuthorization("Basic " + btoa(username + ":" + password)), { username, password });
+});
