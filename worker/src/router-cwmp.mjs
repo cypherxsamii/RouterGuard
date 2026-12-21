@@ -53,6 +53,7 @@ function readElement(xml, localName) {
 function validateXmlStructure(xml) {
   const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
+  let rootName = "";
   let offset = 0;
   for (const match of xml.matchAll(tokens)) {
     if (match.index !== offset) throw new Error("invalid_cwmp_xml_structure");
@@ -66,9 +67,16 @@ function validateXmlStructure(xml) {
     if (!name) throw new Error("invalid_cwmp_xml_structure");
     if (closing) {
       if (selfClosing || stack.pop() !== name) throw new Error("invalid_cwmp_xml_structure");
-    } else if (!selfClosing) stack.push(name);
+    } else {
+      if (stack.length === 0) {
+        if (rootName) throw new Error("invalid_cwmp_xml_structure");
+        rootName = name;
+      }
+      if (!selfClosing) stack.push(name);
+    }
   }
-  if (offset !== xml.length || stack.length !== 0) throw new Error("invalid_cwmp_xml_structure");
+  if (offset !== xml.length || stack.length !== 0 || !rootName) throw new Error("invalid_cwmp_xml_structure");
+  return rootName;
 }
 export function parseCwmpInform(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
