@@ -51,7 +51,7 @@ function readElement(xml, localName) {
   return match ? decodeXmlText(match[2]) : "";
 }
 function validateXmlStructure(xml) {
-  const tokens = /<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s+[^<>]*?)?\\s*\\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   let offset = 0;
   for (const match of xml.matchAll(tokens)) {
@@ -60,9 +60,9 @@ function validateXmlStructure(xml) {
     offset += token.length;
     if (token.startsWith("<!--") || token.startsWith("<?") || !token.startsWith("<")) continue;
     if (token === "<") throw new Error("invalid_cwmp_xml_structure");
-    const closing = /^<\\//.test(token);
-    const selfClosing = /\\/>$/.test(token);
-    const name = token.match(/^<\\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
+    const closing = /^<\//.test(token);
+    const selfClosing = /\/>$/.test(token);
+    const name = token.match(/^<\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) throw new Error("invalid_cwmp_xml_structure");
     if (closing) {
       if (selfClosing || stack.pop() !== name) throw new Error("invalid_cwmp_xml_structure");
