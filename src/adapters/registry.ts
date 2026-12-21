@@ -30,5 +30,12 @@ const generic:Adapter={
 
 const registry=[huaweiHg8546m,generic];
 export function assessCapabilities(r:RouterIdentity):Capability[]{
-  return(registry.find(a=>a.matches(r))??generic).assess(r);
+  const adapter=registry.find(a=>a.matches(r))??generic;
+  const capabilities=adapter.assess(r);
+  if(r.confidence==='verified')return capabilities;
+  return capabilities.map(capability=>({
+    ...capability,
+    state:'unknown',
+    reason:'Router identity is not verified. '+capability.reason
+  }));
 }
