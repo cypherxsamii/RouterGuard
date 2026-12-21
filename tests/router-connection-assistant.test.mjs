@@ -77,3 +77,10 @@ test('Huawei ONT discovery checks its documented index page without credentials'
   assert.ok(assistant.includes('index page'));
   assert.ok(!assistant.includes('Authorization:'));
 });
+
+
+test('saved router profile details never promote identity confidence to verified',()=>{
+  assert.ok(app.includes("confidence:'unknown'"));
+  assert.ok(!app.includes("confidence:'verified'"));
+  assert.ok(assistant.includes('Router ownership: not verified.'));
+});
