@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {authorizeRouterCommand,routerCommandActionNames} from './router-command-policy.mjs';
+
+const base={routerProfileId:'profile_123',gateway:'192.168.100.1',integrationId:'huawei-hg8546m',action:'read_status',ownerConfirmed:false};
+const trusted={plan:'basic',adapterVerified:true,capabilityVerified:true};
+
+test('only explicitly allowlisted router actions are recognized',()=>{
+  const names=routerCommandActionNames();
+  assert.ok(names.includes('read_status'));
+  assert.ok(names.includes('read_clients'));
+  assert.ok(names.includes('block_device'));
+  assert.equal(authorizeRouterCommand({...base,action:'shell_exec'},trusted).code,'unsupported_action');
+  assert.equal(authorizeRouterCommand({...base,action:'factory_reset'},trusted).code,'unsupported_action');
+});
+
+test('rejects malformed profile IDs, public gateways and non-private addresses',()=>{
+  assert.equal(authorizeRouterCommand({...base,routerProfileId:'short'},trusted).code,'invalid_profile');
+  for(const gateway of ['8.8.8.8','127.0.0.1','169.254.1.1','192.168.100.999','192.168.100.01','localhost']){
+    assert.equal(authorizeRouterCommand({...base,gateway},trusted).code,'invalid_gateway',gateway);
+  }
+});
+
+test('rejects unknown input fields so credentials cannot be smuggled into commands',()=>{
+  assert.equal(authorizeRouterCommand({...base,password:'secret'},trusted).code,'unexpected_field');
+  assert.equal(authorizeRouterCommand({...base,cookie:'session'},trusted).code,'unexpected_field');
+  assert.equal(authorizeRouterCommand({...base,authorizationToken:'token'},trusted).code,'unexpected_field');
+});
+
+test('requires server-trusted plan, adapter and capability evidence',()=>{
+  assert.equal(authorizeRouterCommand(base,{...trusted,plan:'basic',adapterVerified:false}).code,'capability_unverified');
+  assert.equal(authorizeRouterCommand(base,{...trusted,capabilityVerified:false}).code,'capability_unverified');
+  assert.equal(authorizeRouterCommand({...base,action:'read_counters'},{...trusted,plan:'basic'}).code,'plan_required');
+  assert.equal(authorizeRouterCommand({...base,action:'read_counters'},{...trusted,plan:'advanced'}).allowed,true);
+});
+
+test('write actions require explicit owner confirmation and a recovery path',()=>{
+  const write={...base,action:'block_device'};
+  assert.equal(authorizeRouterCommand(write,{...trusted,plan:'advanced'}).code,'owner_confirmation_required');
+  assert.equal(authorizeRouterCommand({...write,ownerConfirmed:true},{...trusted,plan:'advanced'}).code,'recovery_required');
+  const allowed=authorizeRouterCommand({...write,ownerConfirmed:true},{...trusted,plan:'advanced',recoveryPrepared:true});
+  assert.equal(allowed.allowed,true);
+  assert.equal(allowed.write,true);
+});
+
+test('read-only operations do not require write confirmation or recovery evidence',()=>{
+  const result=authorizeRouterCommand(base,trusted);
+  assert.equal(result.allowed,true);
+  assert.equal(result.write,false);
+});
+
+test('invalid or missing trusted plan evidence fails closed',()=>{
+  assert.equal(authorizeRouterCommand(base,{}).code,'plan_required');
+  assert.equal(authorizeRouterCommand(base,{...trusted,plan:'enterprise'}).code,'plan_required');
+});
