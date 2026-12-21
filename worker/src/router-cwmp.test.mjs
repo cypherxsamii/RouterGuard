@@ -99,6 +99,19 @@ test("response builders validate headers and escape response IDs", () => {
   assert.throws(() => readCwmpHeaderId("<Envelope xmlns=\"http://schemas.xmlsoap.org/soap/envelope/\"><ID>rpc-12345678</ID></Envelope>"), /invalid_cwmp_xml/);
 });
 
+test("CWMP RPC Header and ID must use their SOAP and CWMP namespaces", () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-2"><soap:Header><cwmp:ID>rpc-12345678</cwmp:ID></soap:Header><soap:Body/></soap:Envelope>';
+  assert.equal(readCwmpHeaderId(valid), "rpc-12345678");
+  const wrongHeaderNamespace = valid.replace('xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"', 'xmlns:soap="urn:attacker:namespace"');
+  assert.throws(() => readCwmpHeaderId(wrongHeaderNamespace), /invalid_cwmp_xml/);
+  const wrongHeaderPrefix = valid.replace("<soap:Header>", '<fake:Header xmlns:fake="urn:attacker:namespace">').replace("</soap:Header>", "</fake:Header>");
+  assert.throws(() => readCwmpHeaderId(wrongHeaderPrefix), /invalid_cwmp_xml/);
+  const wrongIdNamespace = valid.replace('xmlns:cwmp="urn:dslforum-org:cwmp-1-2"', 'xmlns:cwmp="urn:attacker:namespace"');
+  assert.throws(() => readCwmpHeaderId(wrongIdNamespace), /invalid_cwmp_xml/);
+  const unqualifiedId = valid.replace("<cwmp:ID>", "<ID>").replace("</cwmp:ID>", "</ID>");
+  assert.throws(() => readCwmpHeaderId(unqualifiedId), /invalid_cwmp_xml/);
+});
+
 test("Basic auth parser rejects malformed and weak credentials", () => {
   assert.equal(parseBasicAuthorization("Bearer token"), null);
   assert.equal(parseBasicAuthorization("Basic !!!"), null);
