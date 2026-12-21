@@ -2,13 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readCwmpHeaderId } from "./router-cwmp.mjs";
 
-test("reads a namespaced CWMP header ID", () => {
-  const xml = '<soap:Envelope><soap:Header><cwmp:ID soap:mustUnderstand="1">request-12345678</cwmp:ID></soap:Header></soap:Envelope>';
+test("reads a namespaced CWMP header ID from a SOAP Envelope", () => {
+  const xml = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><cwmp:ID xmlns:cwmp="urn:dslforum-org:cwmp-1-2" soap:mustUnderstand="1">request-12345678</cwmp:ID></soap:Header><soap:Body /></soap:Envelope>';
   assert.equal(readCwmpHeaderId(xml), "request-12345678");
 });
 
-test("returns an empty value when the header ID is absent", () => {
-  assert.equal(readCwmpHeaderId("<Envelope><Header /></Envelope>"), "");
+test("rejects a SOAP Envelope when the header ID is absent", () => {
+  const xml = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header /><soap:Body /></soap:Envelope>';
+  assert.throws(() => readCwmpHeaderId(xml), /invalid_cwmp_xml/);
 });
 
 test("rejects non-string, oversized, and declaration-bearing XML", () => {
@@ -18,6 +19,6 @@ test("rejects non-string, oversized, and declaration-bearing XML", () => {
 });
 
 test("decodes supported XML entities in the header ID", () => {
-  const xml = "<Envelope><Header><ID>request&amp;one</ID></Header></Envelope>";
+  const xml = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><cwmp:ID xmlns:cwmp="urn:dslforum-org:cwmp-1-2">request&amp;one</cwmp:ID></soap:Header><soap:Body /></soap:Envelope>';
   assert.equal(readCwmpHeaderId(xml), "request&one");
 });
