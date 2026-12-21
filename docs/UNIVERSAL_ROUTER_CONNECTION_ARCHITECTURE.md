@@ -17,7 +17,7 @@ The backend can coordinate authentication, router enrollment, capability checks,
 
 ## Mobile browser access
 
-Mobile browser access is supported when the mobile OS, browser, router and network permit a documented local interface. If the mobile browser cannot access the router directly and no approved local bridge or router-initiated management channel is available, the portal remains usable in limited mode; live router control is not promised.
+Mobile browser access is supported when the mobile OS, browser, router and network permit a documented local interface. If the mobile browser cannot access the router directly and no approved local bridge or router-initiated management channel is available, the portal remains usable in limited mode; live router control is unavailable.
 
 ## Ownership and authorization
 
