@@ -65,3 +65,25 @@ test("rejects duplicate GetParameterValuesResponse operations in the SOAP Body",
     "<GetParameterValuesResponse><ParameterList/></GetParameterValuesResponse>");
   assert.throws(() => parseCwmpParameterValuesResponse(xml), /invalid_cwmp_parameter_values_response/);
 });
+
+test("ignores parameter structs outside GetParameterValuesResponse", () => {
+  const xml = envelope(
+    entry("Device.DeviceInfo.ModelName", "outside") +
+    "<GetParameterValuesResponse><ParameterList>" +
+    entry("Device.DeviceInfo.ModelName", "inside") +
+    "</ParameterList></GetParameterValuesResponse>"
+  );
+  assert.deepEqual(parseCwmpParameterValuesResponse(xml), { model: "inside" });
+});
+
+test("parameter count limit applies only inside GetParameterValuesResponse", () => {
+  const outside = Array.from({ length: 101 }, () =>
+    entry("Device.DeviceInfo.ModelName", "outside")
+  ).join("");
+  const xml = envelope(
+    outside + "<GetParameterValuesResponse><ParameterList>" +
+    entry("Device.DeviceInfo.ModelName", "inside") +
+    "</ParameterList></GetParameterValuesResponse>"
+  );
+  assert.deepEqual(parseCwmpParameterValuesResponse(xml), { model: "inside" });
+});
