@@ -144,9 +144,13 @@ export function parseCwmpParameterValuesResponse(xml) {
   const expectedNamespaceName = rootPrefix ? "xmlns:" + rootPrefix : "xmlns";
   const hasSoapNamespace = [...rootAttributes.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=\s*(["'])(.*?)\2/gi)]
     .some((match) => match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/");
-  if (!hasSoapNamespace || !/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(safeXml)) {
-    throw new Error("invalid_cwmp_parameter_values_response");
-  }
+  if (!hasSoapNamespace) throw new Error("invalid_cwmp_parameter_values_response");
+  const bodyName = rootPrefix ? rootPrefix + ":Body" : "Body";
+  const bodyPattern = new RegExp("<" + bodyName + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + bodyName + "\\s*>", "gi");
+  const bodies = [...safeXml.matchAll(bodyPattern)];
+  if (bodies.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
+  const responseOperations = [...bodies[0][1].matchAll(/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s[^>]*)?>/gi)];
+  if (responseOperations.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
   const values = {};
   const structs = safeXml.match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\s[^>]*)?>[\s\S]*?<\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\s*>/gi) || [];
   if (structs.length > 100) throw new Error("cwmp_parameter_count_exceeded");

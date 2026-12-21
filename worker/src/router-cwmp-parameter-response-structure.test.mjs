@@ -52,3 +52,16 @@ test("rejects a parameter response that exceeds the XML body size limit", () => 
     /cwmp_body_too_large/
   );
 });
+
+test("rejects a response operation outside the SOAP Body", () => {
+  const xml = "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">" +
+    "<GetParameterValuesResponse><ParameterList/></GetParameterValuesResponse>" +
+    "<soap:Body/></soap:Envelope>";
+  assert.throws(() => parseCwmpParameterValuesResponse(xml), /invalid_cwmp_parameter_values_response/);
+});
+
+test("rejects duplicate GetParameterValuesResponse operations in the SOAP Body", () => {
+  const xml = envelope("<GetParameterValuesResponse><ParameterList/></GetParameterValuesResponse>" +
+    "<GetParameterValuesResponse><ParameterList/></GetParameterValuesResponse>");
+  assert.throws(() => parseCwmpParameterValuesResponse(xml), /invalid_cwmp_parameter_values_response/);
+});
