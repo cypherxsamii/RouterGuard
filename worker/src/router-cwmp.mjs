@@ -50,10 +50,31 @@ function readElement(xml, localName) {
   const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
   return match ? decodeXmlText(match[2]) : "";
 }
+function validateXmlStructure(xml) {
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
+  const stack = [];
+  let offset = 0;
+  for (const match of xml.matchAll(tokens)) {
+    if (match.index !== offset) throw new Error("invalid_cwmp_xml_structure");
+    const token = match[0];
+    offset += token.length;
+    if (token.startsWith("<!--") || token.startsWith("<?") || !token.startsWith("<")) continue;
+    if (token === "<") throw new Error("invalid_cwmp_xml_structure");
+    const closing = /^<\//.test(token);
+    const selfClosing = /\/>$/.test(token);
+    const name = token.match(/^<\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
+    if (!name) throw new Error("invalid_cwmp_xml_structure");
+    if (closing) {
+      if (selfClosing || stack.pop() !== name) throw new Error("invalid_cwmp_xml_structure");
+    } else if (!selfClosing) stack.push(name);
+  }
+  if (offset !== xml.length || stack.length !== 0) throw new Error("invalid_cwmp_xml_structure");
+}
 export function parseCwmpInform(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
   const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
+  validateXmlStructure(safeXml);
   if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\s|>)/i.test(safeXml)) throw new Error("invalid_cwmp_envelope");
   if (!/<(?:[A-Za-z0-9_.-]+:)?Inform(?:\s|>)/i.test(safeXml)) return null;
   const deviceId = safeXml.match(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/i);
