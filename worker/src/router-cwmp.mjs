@@ -21,9 +21,9 @@ export async function verifyCwmpSecret(secret, expectedHash) {
   try { return constantTimeEqual(await hashCwmpSecret(secret), expectedHash); } catch { return false; }
 }
 export function parseBasicAuthorization(header) {
-  if (typeof header !== "string" || !/^Basic\s+/i.test(header)) return null;
+  if (typeof header !== "string" || !/^Basic\\s+/i.test(header)) return null;
   try {
-    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(header.replace(/^Basic\s+/i, "").trim()), c => c.charCodeAt(0)));
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(header.replace(/^Basic\\s+/i, "").trim()), c => c.charCodeAt(0)));
     const separator = decoded.indexOf(":");
     if (separator < 1) return null;
     const username = decoded.slice(0, separator);
@@ -34,7 +34,7 @@ export function parseBasicAuthorization(header) {
 }
 function decodeXmlText(value) {
   if (/<[^>]*>/.test(value)) throw new Error("invalid_cwmp_xml_value");
-  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, code) => {
+  return value.replace(/&(#x[0-9a-f]+|#\\d+|amp|lt|gt|quot|apos);/gi, (entity, code) => {
     if (code === "amp") return "&";
     if (code === "lt") return "<";
     if (code === "gt") return ">";
@@ -44,19 +44,42 @@ function decodeXmlText(value) {
     const number = isHex ? Number.parseInt(code.slice(2), 16) : Number.parseInt(code.slice(1), 10);
     if (!Number.isInteger(number) || number < 0x20 || number > 0x10ffff || (number >= 0xd800 && number <= 0xdfff)) throw new Error("invalid_cwmp_xml_character");
     return String.fromCodePoint(number);
-  }).replace(/&[^;\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); }).trim();
+  }).replace(/&[^;\\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); }).trim();
 }
 function readElement(xml, localName) {
-  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
+  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?"+localName+")(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)<\\\\/\\\\1\\\\s*>", "i"));
   return match ? decodeXmlText(match[2]) : "";
+}
+function validateXmlStructure(xml) {
+  const tokens = /<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s+[^<>]*?)?\\s*\\/?>(?:)|[^<]+|</g;
+  const stack = [];
+  let offset = 0;
+  for (const match of xml.matchAll(tokens)) {
+    if (match.index !== offset) throw new Error("invalid_cwmp_xml_structure");
+    const token = match[0];
+    offset += token.length;
+    if (token.startsWith("<!--") || token.startsWith("<?") || !token.startsWith("<")) continue;
+    if (token === "<") throw new Error("invalid_cwmp_xml_structure");
+    const closing = /^<\\//.test(token);
+    const selfClosing = /\\/>$/.test(token);
+    const name = token.match(/^<\\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
+    if (!name) throw new Error("invalid_cwmp_xml_structure");
+    if (closing) {
+      if (selfClosing || stack.pop() !== name) throw new Error("invalid_cwmp_xml_structure");
+    } else if (!selfClosing) {
+      stack.push(name);
+    }
+  }
+  if (offset !== xml.length || stack.length !== 0) throw new Error("invalid_cwmp_xml_structure");
 }
 export function parseCwmpInform(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
-  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
-  if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\s|>)/i.test(safeXml)) throw new Error("invalid_cwmp_envelope");
-  if (!/<(?:[A-Za-z0-9_.-]+:)?Inform(?:\s|>)/i.test(safeXml)) return null;
-  const deviceId = safeXml.match(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/i);
+  const safeXml = xml.replace(/<!--[\\s\\S]*?-->/g, "");
+  validateXmlStructure(safeXml);
+  if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\\s|>)/i.test(safeXml)) throw new Error("invalid_cwmp_envelope");
+  if (!/<(?:[A-Za-z0-9_.-]+:)?Inform(?:\\s|>)/i.test(safeXml)) return null;
+  const deviceId = safeXml.match(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>/i);
   if (!deviceId) throw new Error("cwmp_device_identity_missing");
   const namespaceMatch = safeXml.match(/xmlns:[A-Za-z0-9_.-]+=["'](urn:dslforum-org:cwmp-1-[0-3])["']/i);
   const identity = {
@@ -96,24 +119,24 @@ const CWMP_READONLY_PARAMETERS = Object.freeze({
 export function parseCwmpParameterValuesResponse(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
-  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
-  if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\s|>)/i.test(safeXml) ||
-      !/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(safeXml)) {
+  const safeXml = xml.replace(/<!--[\\s\\S]*?-->/g, "");
+  if (!/<(?:[A-Za-z0-9_.-]+:)?Envelope(?:\\s|>)/i.test(safeXml) ||
+      !/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\\s|>)/i.test(safeXml)) {
     throw new Error("invalid_cwmp_parameter_values_response");
   }
   const values = {};
-  const structs = safeXml.match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\s[^>]*)?>[\s\S]*?<\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\s*>/gi) || [];
+  const structs = safeXml.match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\\s[^>]*)?>[\\s\\S]*?<\\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\\s*>/gi) || [];
   if (structs.length > 100) throw new Error("cwmp_parameter_count_exceeded");
   for (const struct of structs) {
-    const nameMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Name(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?Name\s*>/i);
-    const valueMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Value(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?Value\s*>/i);
+    const nameMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Name(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_.-]+:)?Name\\s*>/i);
+    const valueMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Value(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[A-Za-z0-9_.-]+:)?Value\\s*>/i);
     if (!nameMatch || !valueMatch) continue;
     const name = decodeXmlText(nameMatch[1]);
     const field = CWMP_READONLY_PARAMETERS[name];
     if (!field) continue;
     const value = decodeXmlText(valueMatch[1]);
     if (value.length > 512 || Object.hasOwn(values, field)) continue;
-    if (field === "uptime" && !/^\d{1,12}$/.test(value)) continue;
+    if (field === "uptime" && !/^\\d{1,12}$/.test(value)) continue;
     values[field] = value;
   }
   return values;
