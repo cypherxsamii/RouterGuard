@@ -287,7 +287,7 @@ test('CWMP XML parsers reject malformed comments and forbidden characters hidden
   const unclosedInformComment = inform.replace('<soap-env:Header>', '<!-- never closed<soap-env:Header>');
   assert.throws(() => parseCwmpInform(unclosedInformComment), /invalid_cwmp_xml_structure/);
 
-  const invalidInformCommentCharacter = inform.replace('<soap-env:Header>', '<!-- hidden\\u0001 character --><soap-env:Header>');
+  const invalidInformCommentCharacter = inform.replace('<soap-env:Header>', '<!-- hidden\u0001 character --><soap-env:Header>');
   assert.throws(() => parseCwmpInform(invalidInformCommentCharacter), /invalid_cwmp_xml_character/);
 
   const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList/></GetParameterValuesResponse></soap:Body></soap:Envelope>';
