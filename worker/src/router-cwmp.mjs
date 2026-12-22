@@ -230,7 +230,10 @@ export function parseCwmpParameterValuesResponse(xml) {
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
   const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
   let rootName;
-  try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_parameter_values_response"); }
+  try { rootName = validateXmlStructure(safeXml); } catch (error) {
+    if (error?.message === "unsupported_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_character") throw error;
+    throw new Error("invalid_cwmp_parameter_values_response");
+  }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_parameter_values_response");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
   const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
