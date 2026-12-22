@@ -57,3 +57,28 @@ test('verified identity retains conservative capability states', () => {
   assert.equal(capabilities.find(capability => capability.id === 'status')?.state, 'requires_setup');
   assert.ok(capabilities.every(capability => capability.state !== 'available'));
 });
+
+test('matches vendor names across punctuation, case and Unicode compatibility forms', () => {
+  const cases = [
+    [{manufacturer:'TP Link Technologies',model:'Archer AX',confidence:'verified'}, 'tp-link'],
+    [{manufacturer:'MİKRO TİK',model:'RouterOS 7',confidence:'verified'}, 'mikrotik-routeros'],
+    [{manufacturer:'Ｄ－Ｌｉｎｋ',model:'DIR-825',confidence:'verified'}, 'd-link'],
+    [{manufacturer:'ASUS®',model:'RT-AX',confidence:'verified'}, 'asus'],
+    [{manufacturer:'Huawei Technologies Co., Ltd.',model:'HG8546M V2',confidence:'verified'}, 'huawei-hg8546m']
+  ];
+  for (const [identity, expected] of cases) {
+    assert.equal(registry.identifyAdapter(identity).id, expected);
+  }
+});
+
+test('does not identify vendors from unrelated words that merely contain a brand name', () => {
+  const cases = [
+    {manufacturer:'NotOpenWrtBox',model:'Mystery',confidence:'verified'},
+    {manufacturer:'RouterOSLike Systems',model:'Mystery',confidence:'verified'},
+    {manufacturer:'NotHuawei',model:'HG8546Mish',confidence:'verified'},
+    {manufacturer:'Example ASUSish Devices',model:'Mystery',confidence:'verified'}
+  ];
+  for (const identity of cases) {
+    assert.equal(registry.identifyAdapter(identity).id, 'generic');
+  }
+});
