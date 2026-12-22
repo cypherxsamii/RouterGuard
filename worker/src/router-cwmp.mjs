@@ -139,12 +139,8 @@ export function parseCwmpInform(xml) {
     productClass: readElement(deviceId[2], "ProductClass"),
     serialNumber: readElement(deviceId[2], "SerialNumber"),
     cwmpId: (() => {
-      const headers = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
-      if (headers.length !== 1) throw new Error("cwmp_header_id_or_namespace_invalid");
-      const idTags = [...headers[0][2].matchAll(/<(?:[A-Za-z0-9_.-]+:)?ID(?:\s[^>]*)?(?:\/?>)/gi)];
-      const ids = [...headers[0][2].matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
-      if (idTags.length !== 1 || ids.length !== 1) throw new Error("cwmp_header_id_or_namespace_invalid");
-      return decodeXmlText(ids[0][2]);
+      try { return readCwmpHeaderId(safeXml); }
+      catch { throw new Error("cwmp_header_id_or_namespace_invalid"); }
     })(),
     cwmpNamespace: namespaceMatch?.[1] || ""
   };
