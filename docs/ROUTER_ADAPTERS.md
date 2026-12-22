@@ -13,7 +13,7 @@ The identity registry recognizes these manufacturer/platform families as startin
 - Additional security and enterprise gateways: Fortinet FortiGate, Sophos Firewall, SonicWall, Palo Alto Networks, Netgate/pfSense, WatchGuard, Ruckus, Cambium Networks, Extreme Networks, EnGenius and Peplink.
 - Additional ISP/OEM gateway families: Comtrend, MitraStar and Vantiva.
 
-This is a manufacturer-family recognition list, not a claim that every model or firmware is already supported. New brands and OEM/rebranded devices must be added as evidence is collected. Unknown devices must remain visible as Generic/Unknown rather than being silently misidentified.
+The registry can also recognize a small set of distinctive product-family names when the manufacturer field is blank (for example TP-Link Deco/Archer/Omada, NETGEAR Orbi/Nighthawk, Linksys Velop, ASUS ZenWiFi, Nokia Beacon and Xiaomi Mi/Redmi Router). These are candidate family matches only; ambiguous chipset names, generic model codes and broad terms are intentionally not treated as proof.\n\nThis is a manufacturer-family recognition list, not a claim that every model or firmware is already supported. New brands and OEM/rebranded devices must be added as evidence is collected. Unknown devices must remain visible as Generic/Unknown rather than being silently misidentified.
 
 ## Capability states
 
