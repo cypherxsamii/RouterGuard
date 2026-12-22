@@ -273,7 +273,9 @@ export function parseCwmpInform(xml) {
     match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/"
   );
   if (!hasSoapNamespace || elementNamespaceUris(safeXml, "Envelope").length !== 1 || elementNamespaceUris(safeXml, "Envelope")[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
-  const envelopeChildren = readDirectXmlChildren(safeXml);
+  const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
+  if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_envelope");
+  const envelopeChildren = readDirectXmlChildren(envelopeRoots[0].content);
   const bodies = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Body");
   const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
@@ -376,7 +378,9 @@ export function parseCwmpParameterValuesResponse(xml) {
   const hasSoapNamespace = [...rootAttributes.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=\s*(["'])(.*?)\2/gi)]
     .some((match) => match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/");
   if (!hasSoapNamespace || elementNamespaceUris(safeXml, "Envelope").length !== 1 || elementNamespaceUris(safeXml, "Envelope")[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");
-  const envelopeChildren = readDirectXmlChildren(safeXml);
+  const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
+  if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
+  const envelopeChildren = readDirectXmlChildren(envelopeRoots[0].content);
   const bodies = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Body");
   const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");
