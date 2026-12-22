@@ -94,3 +94,15 @@ test('backend integration selection reuses normalized adapter identity matching'
   assert.ok(!assistant.includes("router.manufacturer.trim().toLowerCase()==='huawei'"));
   assert.ok(!assistant.includes("router.model.trim().toLowerCase()==='hg8546m'"));
 });
+
+
+test('router identity evidence separates vendor family text match from unverified model and firmware values',()=>{
+  assert.ok(assistant.includes('aria-label="Router identity evidence"'));
+  assert.ok(assistant.includes('MANUFACTURER FAMILY'));
+  assert.ok(assistant.includes('Registry text match only · not hardware verified'));
+  assert.ok(assistant.includes('EXACT MODEL'));
+  assert.ok(assistant.includes('HARDWARE REVISION'));
+  assert.ok(assistant.includes('FIRMWARE'));
+  assert.ok(assistant.includes('Profile value · not independently verified'));
+  assert.ok(assistant.includes('Manual profile value · unverified'));
+});

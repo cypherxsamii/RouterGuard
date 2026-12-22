@@ -6,6 +6,7 @@ import {identifyAdapter} from './adapters/registry';
 import RouterCwmpEnrollment from './RouterCwmpEnrollment';
 
 const API_BASE=getApiBase();
+const identityEvidence=(router:RouterIdentity,hardwareRevision:string,firmware:string)=>({adapter:identifyAdapter(router),manufacturer:router.manufacturer.trim(),model:router.model.trim(),hardwareRevision:hardwareRevision.trim(),firmware:(firmware||router.firmware||'').trim()});
 
 type ConnectionState='idle'|'checking'|'reachable'|'blocked';
 type ManualDetails={isp:string;hardwareRevision:string;firmware:string;managementUrl:string;protocol:'auto'|'http'|'https'|'api'|'snmp';port:string;username:string;notes:string};
@@ -20,6 +21,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  const [lastChecked,setLastChecked]=useState('');
  const [preflightState,setPreflightState]=useState<'idle'|'checking'|'allowed'|'denied'>('idle');
  const [preflightMessage,setPreflightMessage]=useState('Backend authorization has not been checked. This check never sends router credentials or executes a router command.');
+ const evidence=identityEvidence(router,details.hardwareRevision,details.firmware);
  useEffect(()=>{if(!profileId){setDetails(emptyDetails);setState('idle');setMessage('Save a router profile to begin.');return;}try{const raw=localStorage.getItem(keyFor(profileId));setDetails(raw?{...emptyDetails,...JSON.parse(raw)}:emptyDetails);}catch{setDetails(emptyDetails);} },[profileId]);
  async function checkConnection(protocolPreference:ManualDetails['protocol']=details.protocol,portPreference=details.port){
   if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
@@ -71,6 +73,12 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  const defaultPageUrl=(details.protocol==='https'?'https':'http')+'://'+gateway+(details.port?':'+details.port:'')+'/';let pageUrl=defaultPageUrl;try{if(details.managementUrl.trim()){const candidate=new URL(details.managementUrl.trim(),defaultPageUrl);if((candidate.protocol==='http:'||candidate.protocol==='https:')&&candidate.hostname===gateway)pageUrl=candidate.toString();}}catch{}
  return <section className="panel" aria-live="polite">
   <div className="paneltitle"><div><h2><Router size={17}/> Router discovery & authorized connection</h2><p>Automatic check first; manual identification and setup remain available.</p></div><button type="button" className="outline" onClick={()=>void checkConnection()} disabled={state==='checking'||!profileId}><RefreshCw size={14}/> Retry connection</button></div>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:10,padding:12,border:'1px solid var(--border,#334155)',borderRadius:10,marginBottom:14}} aria-label="Router identity evidence">
+   <div><small>MANUFACTURER FAMILY</small><p style={{margin:'4px 0',fontWeight:700}}>{evidence.adapter.id==='generic'?'Unknown / generic':evidence.adapter.label}</p><small>{evidence.adapter.id==='generic'?'No registry family match':'Registry text match only · not hardware verified'}</small></div>
+   <div><small>EXACT MODEL</small><p style={{margin:'4px 0',fontWeight:700}}>{evidence.model||'Not supplied'}</p><small>Profile value · not independently verified</small></div>
+   <div><small>HARDWARE REVISION</small><p style={{margin:'4px 0',fontWeight:700}}>{evidence.hardwareRevision||'Not supplied'}</p><small>Manual profile value · unverified</small></div>
+   <div><small>FIRMWARE</small><p style={{margin:'4px 0',fontWeight:700}}>{evidence.firmware||'Not supplied'}</p><small>Profile value · not independently verified</small></div>
+  </div>
   <div style={{display:'flex',alignItems:'flex-start',gap:10,padding:12,borderRadius:10,marginBottom:14,background:state==='blocked'?'rgba(220,38,38,.10)':state==='reachable'?'rgba(22,163,74,.10)':'rgba(127,127,127,.08)',border:'1px solid '+(state==='blocked'?'rgba(220,38,38,.45)':state==='reachable'?'rgba(22,163,74,.4)':'var(--border,#334155)')}}>
    {state==='blocked'?<AlertTriangle color="#dc2626"/>:state==='reachable'?<CheckCircle2 color="#16a34a"/>:<LockKeyhole/>}
    <div><b style={{color:state==='blocked'?'#dc2626':state==='reachable'?'#16a34a':'inherit'}}>{state==='checking'?'Checking router connection…':state==='reachable'?'Management page responded — access not authenticated':state==='blocked'?'Router response not verified':'Connection check pending'}</b><p style={{margin:'5px 0 0',fontSize:13}}>{message}</p>{lastChecked&&<small>Last attempt: {lastChecked}</small>}</div>
