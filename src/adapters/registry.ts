@@ -1,6 +1,11 @@
 import type {Adapter,RouterIdentity,Capability} from '../types';
 
-const normalize = (value:string) => value.normalize('NFKC').trim().toLowerCase().replace(/[®™]/g,'').replace(/[^a-z0-9]+/g,'');
+const tokens = (value:string) => value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[®™]/g,'').match(/[a-z0-9]+/g) ?? [];
+const hasBrand = (value:string, brand:string) => {
+  const haystack=tokens(value);
+  const needle=tokens(brand);
+  return needle.length>0 && haystack.some((_,index)=>needle.every((token,offset)=>haystack[index+offset]===token));
+};
 
 const unknownCapabilities = (reason:string):Capability[] => [
   {id:'status',label:'Router status',level:'basic',state:'unknown',reason},
@@ -14,7 +19,7 @@ const unknownCapabilities = (reason:string):Capability[] => [
 const huaweiHg8546m:Adapter={
   id:'huawei-hg8546m',
   label:'Huawei HG8546M',
-  matches:r=>/huawei/i.test(r.manufacturer)&&/hg8546m/i.test(r.model),
+  matches:r=>hasBrand(r.manufacturer,'Huawei')&&hasBrand(r.model,'HG8546M'),
   assess:()=>[
     {id:'status',label:'Router status',level:'basic',state:'requires_setup',reason:'A safe read-only local interface must be identified and tested on the exact firmware.'},
     {id:'clients',label:'Connected devices',level:'basic',state:'unknown',reason:'Not verified on the exact hardware revision and firmware.'},
@@ -26,16 +31,16 @@ const huaweiHg8546m:Adapter={
 };
 
 const vendorAdapters:Adapter[] = [
-  {id:'openwrt',label:'OpenWrt',matches:r=>normalize(r.manufacturer).includes('openwrt')||normalize(r.model).includes('openwrt'),assess:()=>unknownCapabilities('OpenWrt identity was supplied, but the exact release, enabled services and authenticated API have not been verified.')},
-  {id:'mikrotik-routeros',label:'MikroTik RouterOS',matches:r=>normalize(r.manufacturer).includes('mikrotik')||normalize(r.model).includes('routeros'),assess:()=>unknownCapabilities('MikroTik identity was supplied, but RouterOS version, enabled API services and permissions have not been verified.')},
-  {id:'opnsense',label:'OPNsense',matches:r=>normalize(r.manufacturer).includes('opnsense')||normalize(r.model).includes('opnsense'),assess:()=>unknownCapabilities('OPNsense identity was supplied, but version, API plugin/configuration and permissions have not been verified.')},
-  {id:'tp-link',label:'TP-Link',matches:r=>normalize(r.manufacturer).includes('tplink'),assess:()=>unknownCapabilities('TP-Link model and firmware-specific management interfaces must be verified before enabling capabilities.')},
-  {id:'zte',label:'ZTE',matches:r=>normalize(r.manufacturer).includes('zte'),assess:()=>unknownCapabilities('ZTE model, ISP-customized firmware and authorized management interface must be verified.')},
-  {id:'asus',label:'ASUS',matches:r=>normalize(r.manufacturer).includes('asus'),assess:()=>unknownCapabilities('ASUS model, firmware family and authenticated management interface must be verified.')},
-  {id:'netgear',label:'NETGEAR',matches:r=>normalize(r.manufacturer).includes('netgear'),assess:()=>unknownCapabilities('NETGEAR model and firmware-specific management interface must be verified.')},
-  {id:'d-link',label:'D-Link',matches:r=>normalize(r.manufacturer).includes('dlink'),assess:()=>unknownCapabilities('D-Link model and firmware-specific management interface must be verified.')},
-  {id:'tenda',label:'Tenda',matches:r=>normalize(r.manufacturer).includes('tenda'),assess:()=>unknownCapabilities('Tenda model and firmware-specific management interface must be verified.')},
-  {id:'mercusys',label:'Mercusys',matches:r=>normalize(r.manufacturer).includes('mercusys'),assess:()=>unknownCapabilities('Mercusys model and firmware-specific management interface must be verified.')}
+  {id:'openwrt',label:'OpenWrt',matches:r=>hasBrand(r.manufacturer,'OpenWrt')||hasBrand(r.model,'OpenWrt'),assess:()=>unknownCapabilities('OpenWrt identity was supplied, but the exact release, enabled services and authenticated API have not been verified.')},
+  {id:'mikrotik-routeros',label:'MikroTik RouterOS',matches:r=>hasBrand(r.manufacturer,'MikroTik')||hasBrand(r.model,'RouterOS'),assess:()=>unknownCapabilities('MikroTik identity was supplied, but RouterOS version, enabled API services and permissions have not been verified.')},
+  {id:'opnsense',label:'OPNsense',matches:r=>hasBrand(r.manufacturer,'OPNsense')||hasBrand(r.model,'OPNsense'),assess:()=>unknownCapabilities('OPNsense identity was supplied, but version, API plugin/configuration and permissions have not been verified.')},
+  {id:'tp-link',label:'TP-Link',matches:r=>hasBrand(r.manufacturer,'TP-Link'),assess:()=>unknownCapabilities('TP-Link model and firmware-specific management interfaces must be verified before enabling capabilities.')},
+  {id:'zte',label:'ZTE',matches:r=>hasBrand(r.manufacturer,'ZTE'),assess:()=>unknownCapabilities('ZTE model, ISP-customized firmware and authorized management interface must be verified.')},
+  {id:'asus',label:'ASUS',matches:r=>hasBrand(r.manufacturer,'ASUS'),assess:()=>unknownCapabilities('ASUS model, firmware family and authenticated management interface must be verified.')},
+  {id:'netgear',label:'NETGEAR',matches:r=>hasBrand(r.manufacturer,'NETGEAR'),assess:()=>unknownCapabilities('NETGEAR model and firmware-specific management interface must be verified.')},
+  {id:'d-link',label:'D-Link',matches:r=>hasBrand(r.manufacturer,'D-Link'),assess:()=>unknownCapabilities('D-Link model and firmware-specific management interface must be verified.')},
+  {id:'tenda',label:'Tenda',matches:r=>hasBrand(r.manufacturer,'Tenda'),assess:()=>unknownCapabilities('Tenda model and firmware-specific management interface must be verified.')},
+  {id:'mercusys',label:'Mercusys',matches:r=>hasBrand(r.manufacturer,'Mercusys'),assess:()=>unknownCapabilities('Mercusys model and firmware-specific management interface must be verified.')}
 ];
 
 const generic:Adapter={

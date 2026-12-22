@@ -40,7 +40,7 @@ test('Worker exposes only a read-only registry metadata endpoint',()=>{
 });
 
 test('frontend Huawei placeholder is scoped to the exact HG8546M model',()=>{
-  assert.ok(adapter.includes('matches:r=>/huawei/i.test(r.manufacturer)&&/hg8546m/i.test(r.model)'));
+  assert.ok(adapter.includes("matches:r=>hasBrand(r.manufacturer,'Huawei')&&hasBrand(r.model,'HG8546M')"));
   assert.ok(!adapter.includes('(hg|ont|gpon)'));
 });
 
