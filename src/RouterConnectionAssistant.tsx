@@ -58,7 +58,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
   try{
    const attestationResponse=await fetch(API_BASE+'/api/router/profiles/attest',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,gateway,integrationId,manufacturer:router.manufacturer,model:router.model})});
    const attestation=await attestationResponse.json().catch(()=>({}));
-   if(!attestationResponse.ok||typeof attestation?.profileAttestation!=='string')throw new Error(attestation?.error||'The signed profile ownership check was not granted.');
+   if(!attestationResponse.ok||typeof attestation?.profileAttestation!=='string')throw new Error(attestation?.error||'The signed account-to-profile binding was not granted.');
    const response=await fetch(API_BASE+'/api/router/commands/authorize',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,gateway,integrationId,action:'read_status',ownerConfirmed:false,profileAttestation:attestation.profileAttestation})});
    const data=await response.json().catch(()=>({}));
    if(response.ok&&data?.allowed===true){setPreflightState('allowed');setPreflightMessage('Account-bound profile attestation and backend policy preflight passed. This is not a live router connection: router-side authorization and a verified browser adapter are still required. No router request was made.');return;}
