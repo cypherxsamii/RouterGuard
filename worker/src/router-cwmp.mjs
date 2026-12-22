@@ -273,16 +273,17 @@ export function parseCwmpInform(xml) {
     match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/"
   );
   if (!hasSoapNamespace || elementNamespaceUris(safeXml, "Envelope").length !== 1 || elementNamespaceUris(safeXml, "Envelope")[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
-  const bodyPattern = /<((?:[A-Za-z0-9_.-]+:)?Body)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi;
-  const bodies = [...safeXml.matchAll(bodyPattern)];
+  const envelopeChildren = readDirectXmlChildren(safeXml);
+  const bodies = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Body");
   const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
-  const informOperations = [...bodies[0][2].matchAll(/<((?:[A-Za-z0-9_.-]+:)?Inform)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
+  const bodyChildren = readDirectXmlChildren(bodies[0].content);
+  const informOperations = bodyChildren.filter((child) => xmlLocalName(child.name) === "Inform");
   if (informOperations.length === 0) return null;
   const informNamespaces = elementNamespaceUris(safeXml, "Inform");
   if (informOperations.length !== 1 || informNamespaces.length !== 1) throw new Error("invalid_cwmp_inform_operation");
   if (!CWMP_NAMESPACE_PATTERN.test(informNamespaces[0])) throw new Error("namespace_invalid");
-  const informXml = informOperations[0][2];
+  const informXml = informOperations[0].content;
   const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s[^>]*)?(?:\/?>)/gi)];
   const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   const deviceIdNamespaces = elementNamespaceUris(informXml, "DeviceId");
@@ -375,16 +376,16 @@ export function parseCwmpParameterValuesResponse(xml) {
   const hasSoapNamespace = [...rootAttributes.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=\s*(["'])(.*?)\2/gi)]
     .some((match) => match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/");
   if (!hasSoapNamespace || elementNamespaceUris(safeXml, "Envelope").length !== 1 || elementNamespaceUris(safeXml, "Envelope")[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");
-  const bodyName = rootPrefix ? rootPrefix + ":Body" : "Body";
-  const bodyPattern = new RegExp("<" + bodyName + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + bodyName + "\\s*>", "gi");
-  const bodies = [...safeXml.matchAll(bodyPattern)];
+  const envelopeChildren = readDirectXmlChildren(safeXml);
+  const bodies = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Body");
   const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");
-  const responseOperations = [...bodies[0][1].matchAll(/<((?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
+  const bodyChildren = readDirectXmlChildren(bodies[0].content);
+  const responseOperations = bodyChildren.filter((child) => xmlLocalName(child.name) === "GetParameterValuesResponse");
   const responseNamespaces = elementNamespaceUris(safeXml, "GetParameterValuesResponse");
   if (responseOperations.length !== 1 || responseNamespaces.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
   if (!CWMP_NAMESPACE_PATTERN.test(responseNamespaces[0])) throw new Error("namespace_invalid");
-  const responseChildren = readDirectXmlChildren(responseOperations[0][2]);
+  const responseChildren = readDirectXmlChildren(responseOperations[0].content);
   const parameterLists = responseChildren.filter((child) => xmlLocalName(child.name) === "ParameterList");
   if (parameterLists.length > 1) throw new Error("invalid_cwmp_parameter_values_response");
   if (parameterLists.length === 0) return {};
