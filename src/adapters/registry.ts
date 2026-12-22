@@ -1,6 +1,6 @@
 import type {Adapter,RouterIdentity,Capability} from '../types';
 
-const tokens = (value:string) => value.normalize('NFKC').toLowerCase().replace(/[®™]/g,'').match(/[a-z0-9]+/g) ?? [];
+const tokens = (value:string) => value.normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[®™]/g,'').match(/[a-z0-9]+/g) ?? [];
 const hasBrand = (value:string, brand:string) => {
   const haystack=tokens(value);
   const needle=tokens(brand);
