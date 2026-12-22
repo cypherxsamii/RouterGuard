@@ -158,7 +158,11 @@ function validateXmlStructure(xml) {
     const token = match[0];
     offset += token.length;
     if (token.startsWith("<!--") || token.startsWith("<?")) continue;
-    if (!token.startsWith("<")) { validateXmlReferences(token); continue; }
+    if (!token.startsWith("<")) {
+      validateXmlReferences(token);
+      if (stack.length === 0 && token.trim() !== "") throw new Error("invalid_cwmp_xml_structure");
+      continue;
+    }
     if (token === "<") throw new Error("invalid_cwmp_xml_structure");
     const closing = /^<\//.test(token);
     const selfClosing = /\/>$/.test(token);
