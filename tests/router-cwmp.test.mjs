@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseCwmpParameterValuesResponse, buildGetParameterValuesRequest, buildInformResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, verifyCwmpSecret } from '../worker/src/router-cwmp.mjs';
 
 const inform = '<?xml version="1.0" encoding="UTF-8"?>' +
@@ -88,4 +89,18 @@ test('GetParameterValues request is read-only, namespaced and limited to device 
  assert.match(request,/InternetGatewayDevice\.DeviceInfo\.UpTime/);
  assert.doesNotMatch(request,/SetParameterValues|Reboot|Download|Password|KeyPassphrase/);
  assert.throws(()=>buildGetParameterValuesRequest('bad','urn:dslforum-org:cwmp-1-0'));
+});
+
+
+test('CWMP enrollment rechecks router quota and profile uniqueness atomically at insert', () => {
+  const worker = readFileSync(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
+  const insertStart = worker.indexOf('INSERT INTO router_cwmp_enrollments (id,account_id,router_profile_id');
+  assert.notEqual(insertStart, -1);
+  const insert = worker.slice(insertStart, insertStart + 1400);
+  assert.ok(insert.includes('INSERT INTO router_cwmp_enrollments') && insert.includes('SELECT'));
+  assert.ok(insert.includes('SELECT COUNT(*) FROM router_cwmp_enrollments'));
+  assert.ok(insert.includes("status IN ('pending','connected')"));
+  assert.ok(insert.includes('NOT EXISTS (SELECT 1 FROM router_cwmp_enrollments'));
+  assert.ok(insert.includes('router_profile_id=?'));
+  assert.ok(insert.includes('inserted.meta?.changes'));
 });
