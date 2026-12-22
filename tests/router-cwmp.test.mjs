@@ -250,6 +250,12 @@ test('CWMP XML parsers reject reserved namespace URI rebinding and literal less-
   );
   assert.throws(() => parseCwmpInform(xmlnsNamespaceAlias), /invalid_cwmp_xml_structure/);
 
+  const encodedXmlNamespaceAlias = inform.replace(
+    '<cwmp:Inform>',
+    '<cwmp:Inform xmlns:alias="http&#58;//www.w3.org/XML/1998/namespace">'
+  );
+  assert.throws(() => parseCwmpInform(encodedXmlNamespaceAlias), /invalid_cwmp_xml_structure/);
+
   const reservedDefaultNamespace = inform.replace(
     '<cwmp:Inform>',
     '<cwmp:Inform xmlns="http://www.w3.org/XML/1998/namespace">'
