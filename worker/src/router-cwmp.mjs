@@ -102,7 +102,7 @@ function stripAndValidateXmlComments(xml) {
     const end = xml.indexOf("-->", start + 4);
     if (end === -1) throw new Error("invalid_cwmp_xml_structure");
     const comment = xml.slice(start + 4, end);
-    if (comment.includes("--")) throw new Error("invalid_cwmp_xml_structure");
+    if (comment.includes("--") || comment.endsWith("-")) throw new Error("invalid_cwmp_xml_structure");
     for (const character of comment) {
       if (!isValidXmlCharacter(character.codePointAt(0))) throw new Error("invalid_cwmp_xml_character");
     }
