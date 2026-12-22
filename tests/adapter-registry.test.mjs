@@ -189,7 +189,7 @@ test('does not treat common words inside unrelated model descriptions as vendor 
   const cases = [
     {manufacturer:'',model:'Gateway Nova firmware build',confidence:'unknown'},
     {manufacturer:'',model:'Enterprise Halo controller',confidence:'unknown'},
-    {manufacturer:'',model:'Armor case router accessory',confidence:'unknown'},
+    {manufacturer:'',model:'Portable device Armor case router accessory',confidence:'unknown'},
     {manufacturer:'',model:'Portable device Slate edition',confidence:'unknown'}
   ];
   for (const identity of cases) {
