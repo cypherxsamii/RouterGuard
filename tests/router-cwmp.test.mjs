@@ -351,6 +351,14 @@ test('CWMP XML numeric character references accept XML whitespace and reject for
 });
 
 
+test('CWMP Inform requires identity fields to be direct DeviceId children', () => {
+  const nestedManufacturer = inform.replace(
+    '<Manufacturer>Huawei Technologies Co., Ltd</Manufacturer>',
+    '<Identity><Manufacturer>Huawei Technologies Co., Ltd</Manufacturer></Identity>'
+  );
+  assert.throws(() => parseCwmpInform(nestedManufacturer), /cwmp_device_identity_invalid/);
+});
+
 test('CWMP Inform rejects identity fields that mix namespace identities', () => {
   const mixedManufacturer = inform.replace(
     '<DeviceId>',
