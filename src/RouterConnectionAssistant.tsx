@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import {AlertTriangle,CheckCircle2,ExternalLink,LockKeyhole,RefreshCw,Router,Save} from 'lucide-react';
 import type {RouterIdentity} from './types';
 import {getApiBase} from './apiBase';
+import {identifyAdapter} from './adapters/registry';
 import RouterCwmpEnrollment from './RouterCwmpEnrollment';
 
 const API_BASE=getApiBase();
@@ -10,7 +11,7 @@ type ConnectionState='idle'|'checking'|'reachable'|'blocked';
 type ManualDetails={isp:string;hardwareRevision:string;firmware:string;managementUrl:string;protocol:'auto'|'http'|'https'|'api'|'snmp';port:string;username:string;notes:string};
 const emptyDetails:ManualDetails={isp:'',hardwareRevision:'',firmware:'',managementUrl:'',protocol:'auto',port:'',username:'',notes:''};
 const keyFor=(id:string)=>'routerguard-connection-details:'+id;
-function integrationForRouter(router:RouterIdentity){return router.manufacturer.trim().toLowerCase()==='huawei'&&router.model.trim().toLowerCase()==='hg8546m'?'huawei-hg8546m':'';}
+function integrationForRouter(router:RouterIdentity){return identifyAdapter(router).id==='huawei-hg8546m'?'huawei-hg8546m':'';}
 function isPrivateGateway(value:string){const parts=value.trim().split('.');return parts.length===4&&parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31));}
 export default function RouterConnectionAssistant({profileId,gateway,router,networkOperator,networkAsn,publicIp}:{profileId:string;gateway:string;router:RouterIdentity;networkOperator?:string|null;networkAsn?:number|null;publicIp?:string|null}){
  const [details,setDetails]=useState<ManualDetails>(emptyDetails);
