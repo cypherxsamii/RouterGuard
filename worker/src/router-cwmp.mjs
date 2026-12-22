@@ -71,7 +71,7 @@ function readUniqueIdentityElement(xml, localName, expectedNamespace) {
     if ((name.split(":").at(-1) || "").toLowerCase() === localName.toLowerCase()) {
       identityDepths.push(stack.length);
     }
-    if (!\/>$/.test(token)) stack.push(name);
+    if (!/\/>$/.test(token)) stack.push(name);
   }
   if (tags.length > 1 || elements.length > 1 || namespaces.length !== 1 ||
     namespaces[0] !== expectedNamespace || identityDepths.length !== 1 ||
