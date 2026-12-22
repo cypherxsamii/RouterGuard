@@ -1,6 +1,7 @@
 import {useMemo,useState} from 'react';
 import {Activity,Download,ExternalLink,Network,ShieldCheck} from 'lucide-react';
 import type {Capability,RouterIdentity} from './types';
+import {identifyAdapter} from './adapters/registry';
 import {assessFeatureAccess,type RouterPlan} from './routerAccessPolicy';
 
 function isPrivateGateway(value:string):boolean{
