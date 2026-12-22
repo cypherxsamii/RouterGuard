@@ -79,8 +79,7 @@ test('backend registry recognizes vendor families without asserting model or fir
     ['calix','Calix'],['adtran','Adtran']
   ];
   for(const [id,manufacturer] of vendors){
-    assert.ok(registry.includes('id: "'+id+'"'),id);
-    assert.ok(registry.includes('manufacturer: "'+manufacturer+'"'),manufacturer);
+    assert.ok(registry.includes('["'+id+'", "'+manufacturer+'"]'),manufacturer);
   }
   assert.ok(registry.includes('models: ["*"]'));
   assert.ok(registry.includes('verificationStatus: "not_verified"'));
@@ -94,7 +93,7 @@ test('frontend can request a metadata preflight for every recognized adapter fam
 });
 
 test('wildcard model entries are metadata-only and never add CWMP enrollment channels',()=>{
-  assert.ok(registry.includes('value === "*" || value.toLowerCase() === model.toLowerCase()'));
-  assert.ok(registry.includes('const channel = integration?.managementChannels?.find'));
-  assert.ok(registry.includes('if (!integration || !channel'));
+  assert.ok(worker.includes('value === "*" || value.toLowerCase() === model.toLowerCase()'));
+  assert.ok(worker.includes('const channel = integration?.managementChannels?.find'));
+  assert.ok(worker.includes('if (!integration || !channel'));
 });
