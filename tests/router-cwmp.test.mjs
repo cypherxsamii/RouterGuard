@@ -388,3 +388,19 @@ test('CWMP XML parsers reject non-whitespace text outside the document element',
   assert.throws(() => parseCwmpParameterValuesResponse('unexpected-prefix' + response), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse(response + 'unexpected-suffix'), /invalid_cwmp_parameter_values_response/);
 });
+
+
+test('CWMP parameter parser only reads direct ParameterList and ParameterValueStruct children', () => {
+  const response = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList>' +
+    '<Wrapper><ParameterValueStruct><Name>Device.DeviceInfo.ModelName</Name><Value>spoofed-nested-model</Value></ParameterValueStruct></Wrapper>' +
+    '<ParameterValueStruct><Wrapper><Name>Device.DeviceInfo.Manufacturer</Name></Wrapper><Value>spoofed-nested-manufacturer</Value></ParameterValueStruct>' +
+    '<ParameterValueStruct><Name>Device.DeviceInfo.SoftwareVersion</Name><Value>V1.2</Value></ParameterValueStruct>' +
+    '</ParameterList><Wrapper><ParameterList><ParameterValueStruct><Name>Device.DeviceInfo.ModelName</Name><Value>spoofed-nested-list</Value></ParameterValueStruct></ParameterList></Wrapper></GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(response), { softwareVersion: 'V1.2' });
+
+  const duplicateFields = response.replace(
+    '<Name>Device.DeviceInfo.SoftwareVersion</Name>',
+    '<Name>Device.DeviceInfo.SoftwareVersion</Name><Name>Device.DeviceInfo.ModelName</Name>'
+  );
+  assert.deepEqual(parseCwmpParameterValuesResponse(duplicateFields), {});
+});
