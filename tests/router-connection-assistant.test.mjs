@@ -69,12 +69,14 @@ test('ISP is auto-populated from public IP network metadata without requiring ma
   assert.ok(assistant.includes('retail ISP'));
 });
 
-test('Huawei ONT discovery checks its documented index page without credentials',()=>{
-  assert.ok(assistant.includes("const paths=['/','/index.asp']"));
+test('vendor-neutral discovery probes only the owner-selected gateway root without credentials',()=>{
+  assert.ok(assistant.includes("const paths=['/']"));
+  assert.ok(assistant.includes('standard router management page'));
   assert.ok(assistant.includes("method:'GET'"));
   assert.ok(assistant.includes("credentials:'omit'"));
   assert.ok(assistant.includes("response.type==='opaqueredirect'||response.status===0"));
-  assert.ok(assistant.includes('index page'));
+  assert.ok(!assistant.includes("const paths=['/','/index.asp']"));
+  assert.ok(!assistant.includes('Huawei ONT index page'));
   assert.ok(!assistant.includes('Authorization:'));
 });
 
