@@ -8,6 +8,7 @@ import { ROUTER_INTEGRATIONS } from "./router-integrations";
 import { authorizeRouterCommand } from "./router-command-policy.mjs";
 import { issueRouterProfileAttestation, verifyRouterProfileAttestation } from "./router-profile-attestation.mjs";
 import { buildGetParameterValuesRequest, buildInformResponse, cwmpUnauthorizedResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, parseCwmpParameterValuesResponse, readCwmpHeaderId, verifyCwmpSecret } from "./router-cwmp.mjs";
+import { assessCwmpEnrollmentEvidence } from "./router-cwmp-evidence.mjs";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -369,9 +370,9 @@ export default {
       if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
       try {
         const rows = await env.DB.prepare(
-          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt,device_info_json AS deviceInfoJson,device_info_updated_at AS deviceInfoUpdatedAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
+          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_manufacturer AS observedManufacturer,observed_product_class AS observedProductClass,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt,device_info_json AS deviceInfoJson,device_info_updated_at AS deviceInfoUpdatedAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
         ).bind(session.user.id).all();
-        return json({ enrollments: rows.results ?? [] }, 200, origin ?? undefined);
+        return json({ enrollments: (rows.results ?? []).map((row) => ({ ...row, evidence: assessCwmpEnrollmentEvidence(row) })) }, 200, origin ?? undefined);
       } catch {
         return json({ error: "CWMP enrollment is not enabled until the reviewed database migration is applied." }, 503, origin ?? undefined);
       }
