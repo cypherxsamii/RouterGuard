@@ -131,11 +131,20 @@ function validateXmlStructure(xml) {
       attributeOffset = attributePattern.lastIndex;
     }
     for (const attribute of attributes) {
-      if (attribute.name === "xmlns") namespaces.set("", attribute.value);
-      else if (attribute.name.startsWith("xmlns:")) {
+      if (attribute.name === "xmlns") {
+        const namespaceValue = decodeXmlText(attribute.value);
+        if (namespaceValue === "http://www.w3.org/XML/1998/namespace" ||
+          namespaceValue === "http://www.w3.org/2000/xmlns/") throw new Error("invalid_cwmp_xml_structure");
+        namespaces.set("", namespaceValue);
+      } else if (attribute.name.startsWith("xmlns:")) {
         const prefix = attribute.name.slice(6);
-        if (!prefix || prefix === "xmlns" || (prefix === "xml" && attribute.value !== "http://www.w3.org/XML/1998/namespace") || attribute.value === "") throw new Error("invalid_cwmp_xml_structure");
-        namespaces.set(prefix, attribute.value);
+        const namespaceValue = decodeXmlText(attribute.value);
+        if (!prefix || prefix === "xmlns" ||
+          (prefix === "xml" && namespaceValue !== "http://www.w3.org/XML/1998/namespace") ||
+          (prefix !== "xml" && namespaceValue === "http://www.w3.org/XML/1998/namespace") ||
+          namespaceValue === "http://www.w3.org/2000/xmlns/" ||
+          namespaceValue === "") throw new Error("invalid_cwmp_xml_structure");
+        namespaces.set(prefix, namespaceValue);
       }
     }
     const elementPrefix = name.includes(":") ? name.slice(0, name.indexOf(":")) : "";

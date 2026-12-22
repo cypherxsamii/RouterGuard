@@ -236,3 +236,35 @@ test('CWMP XML parsers reject duplicate attributes by expanded namespace name', 
   );
   assert.throws(() => parseCwmpInform(unboundAttributePrefix), /invalid_cwmp_xml_structure/);
 });
+
+test('CWMP XML parsers reject reserved namespace URI rebinding and literal less-than in attributes', () => {
+  const xmlNamespaceAlias = inform.replace(
+    '<cwmp:Inform>',
+    '<cwmp:Inform xmlns:alias="http://www.w3.org/XML/1998/namespace">'
+  );
+  assert.throws(() => parseCwmpInform(xmlNamespaceAlias), /invalid_cwmp_xml_structure/);
+
+  const xmlnsNamespaceAlias = inform.replace(
+    '<cwmp:Inform>',
+    '<cwmp:Inform xmlns:alias="http://www.w3.org/2000/xmlns/">'
+  );
+  assert.throws(() => parseCwmpInform(xmlnsNamespaceAlias), /invalid_cwmp_xml_structure/);
+
+  const encodedXmlNamespaceAlias = inform.replace(
+    '<cwmp:Inform>',
+    '<cwmp:Inform xmlns:alias="http&#58;//www.w3.org/XML/1998/namespace">'
+  );
+  assert.throws(() => parseCwmpInform(encodedXmlNamespaceAlias), /invalid_cwmp_xml_structure/);
+
+  const reservedDefaultNamespace = inform.replace(
+    '<cwmp:Inform>',
+    '<cwmp:Inform xmlns="http://www.w3.org/XML/1998/namespace">'
+  );
+  assert.throws(() => parseCwmpInform(reservedDefaultNamespace), /invalid_cwmp_xml_structure/);
+
+  const literalLessThanAttribute = inform.replace(
+    '<cwmp:Inform>',
+    '<cwmp:Inform note="not < valid">'
+  );
+  assert.throws(() => parseCwmpInform(literalLessThanAttribute), /invalid_cwmp_xml_structure/);
+});
