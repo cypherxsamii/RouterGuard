@@ -23,6 +23,6 @@ test('preflight reports backend denial and never claims to execute a router comm
 
 test('router assistant delegates integration matching to the shared adapter registry',()=>{
   assert.ok(assistant.includes("import {identifyAdapter} from './adapters/registry'"));
-  assert.ok(assistant.includes("identifyAdapter(router).id==='huawei-hg8546m'?'huawei-hg8546m':''"));
+  assert.ok(assistant.includes("const id=identifyAdapter(router).id;return id==='generic'?'':id;"));
   assert.ok(!assistant.includes("router.manufacturer.trim().toLowerCase()==='huawei'"));
 });

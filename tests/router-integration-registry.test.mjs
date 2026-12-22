@@ -63,3 +63,37 @@ test('unverified router identity cannot unlock adapter-specific capability state
   assert.ok(source.includes("state:'unknown'"));
   assert.ok(source.includes('Router identity is not verified.'));
 });
+
+
+test('backend registry recognizes vendor families without asserting model or firmware support',()=>{
+  const vendors=[
+    ['openwrt','OpenWrt'],['mikrotik-routeros','MikroTik'],['opnsense','OPNsense'],
+    ['tp-link','TP-Link'],['zte','ZTE'],['asus','ASUS'],['netgear','NETGEAR'],
+    ['d-link','D-Link'],['tenda','Tenda'],['mercusys','Mercusys'],
+    ['nokia','Nokia'],['fiberhome','FiberHome'],['zyxel','Zyxel'],['linksys','Linksys'],
+    ['xiaomi','Xiaomi'],['ubiquiti','Ubiquiti'],['cisco','Cisco'],['aruba','Aruba'],
+    ['juniper','Juniper'],['draytek','DrayTek'],['ruijie','Ruijie'],['cudy','Cudy'],
+    ['gl-inet','GL.iNet'],['keenetic','Keenetic'],['avm-fritz','AVM'],['arris','ARRIS'],
+    ['technicolor','Technicolor'],['sagemcom','Sagemcom'],['sercomm','Sercomm'],
+    ['arcadyan','Arcadyan'],['totolink','TOTOLINK'],['synology','Synology'],
+    ['calix','Calix'],['adtran','Adtran']
+  ];
+  for(const [id,manufacturer] of vendors){
+    assert.ok(registry.includes('["'+id+'", "'+manufacturer+'"]'),manufacturer);
+  }
+  assert.ok(registry.includes('models: ["*"]'));
+  assert.ok(registry.includes('verificationStatus: "not_verified"'));
+  assert.ok(registry.includes('managementChannels: []'));
+  assert.ok(registry.includes('automaticDetection: "not_implemented"'));
+});
+
+test('frontend can request a metadata preflight for every recognized adapter family',()=>{
+  assert.ok(read('../src/RouterConnectionAssistant.tsx').includes("return id==='generic'?'':id;"));
+  assert.ok(read('../src/RouterConnectionAssistant.tsx').includes("integrationId,manufacturer:router.manufacturer,model:router.model"));
+});
+
+test('wildcard model entries are metadata-only and never add CWMP enrollment channels',()=>{
+  assert.ok(worker.includes('value === "*" || value.toLowerCase() === model.toLowerCase()'));
+  assert.ok(worker.includes('const channel = integration?.managementChannels?.find'));
+  assert.ok(worker.includes('if (!integration || !channel'));
+});

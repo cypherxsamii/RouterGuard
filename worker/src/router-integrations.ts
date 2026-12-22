@@ -39,6 +39,39 @@ export interface RouterIntegrationDefinition {
   limitations: string[];
 }
 
+
+function unverifiedVendorIntegration(id: string, manufacturer: string): RouterIntegrationDefinition {
+  const feature = (featureId: string, label: string, minimumPlan: RouterPlan): RouterIntegrationFeature => ({
+    id: featureId, label, minimumPlan, state: "unknown",
+    notes: "This manufacturer family is recognized, but no exact model/firmware or owner-authorized management channel has been verified."
+  });
+  return {
+    id, manufacturer, models: ["*"], adapterVersion: "0.1.0",
+    verificationStatus: "not_verified",
+    hardwareRevisionsReported: [],
+    firmware: { status: "unknown", ownerReportedVersions: [], testedVersions: [], supportedRanges: [] },
+    managementChannels: [],
+    localAccess: {
+      mode: "not_confirmed", automaticDetection: "not_implemented", protocol: "not_confirmed",
+      requiresOwnerAuthorization: true, credentials: "router_origin_only"
+    },
+    features: [
+      feature("router_status", "Router status", "basic"),
+      feature("connected_devices", "Connected devices", "basic"),
+      feature("traffic_counters", "Traffic counters", "advanced"),
+      feature("dns_insights", "DNS insights", "advanced"),
+      feature("device_restrictions", "Device restrictions", "advanced"),
+      feature("packet_capture", "Packet capture", "pro")
+    ],
+    limitations: [
+      "Manufacturer-family recognition is not proof of exact router identity or live connectivity.",
+      "Wildcard model registration is for conservative metadata matching only; no firmware or model is verified.",
+      "No management channel, router command, device inventory or traffic collection is enabled.",
+      "Exact model, hardware revision, firmware, owner authorization and protocol tests are required before any feature can become available."
+    ]
+  };
+}
+
 export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
   {
     id: "huawei-hg8546m",
@@ -118,5 +151,20 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
       "No router credentials, cookies, device inventory or traffic history are stored by this registry.",
       "No router action is implemented or authorized by this metadata endpoint."
     ]
-  }
+  },
+
+  ...[
+    ["openwrt", "OpenWrt"], ["mikrotik-routeros", "MikroTik"], ["opnsense", "OPNsense"],
+    ["tp-link", "TP-Link"], ["zte", "ZTE"], ["asus", "ASUS"], ["netgear", "NETGEAR"],
+    ["d-link", "D-Link"], ["tenda", "Tenda"], ["mercusys", "Mercusys"],
+    ["nokia", "Nokia"], ["fiberhome", "FiberHome"], ["zyxel", "Zyxel"],
+    ["linksys", "Linksys"], ["xiaomi", "Xiaomi"], ["ubiquiti", "Ubiquiti"],
+    ["cisco", "Cisco"], ["aruba", "Aruba"], ["juniper", "Juniper"],
+    ["draytek", "DrayTek"], ["ruijie", "Ruijie"], ["cudy", "Cudy"],
+    ["gl-inet", "GL.iNet"], ["keenetic", "Keenetic"], ["avm-fritz", "AVM"],
+    ["arris", "ARRIS"], ["technicolor", "Technicolor"], ["sagemcom", "Sagemcom"],
+    ["sercomm", "Sercomm"], ["arcadyan", "Arcadyan"], ["totolink", "TOTOLINK"],
+    ["synology", "Synology"], ["calix", "Calix"], ["adtran", "Adtran"]
+  ].map(([id, manufacturer]) => unverifiedVendorIntegration(id, manufacturer))
+
 ];
