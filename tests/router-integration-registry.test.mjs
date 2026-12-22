@@ -97,3 +97,20 @@ test('wildcard model entries are metadata-only and never add CWMP enrollment cha
   assert.ok(worker.includes('const channel = integration?.managementChannels?.find'));
   assert.ok(worker.includes('if (!integration || !channel'));
 });
+
+
+test('profile attestation explicitly proves account-profile binding only, never router identity or ownership',()=>{
+  assert.ok(worker.includes('attestationScope: "account_profile_binding"'));
+  assert.ok(worker.includes('routerIdentity: "not_verified"'));
+  assert.ok(worker.includes('routerOwnership: "not_verified"'));
+  assert.ok(worker.includes('routerControl: "not_authorized"'));
+  assert.ok(worker.includes('issueRouterProfileAttestation'));
+});
+
+test('frontend does not describe account-profile attestation as proof of router ownership',()=>{
+  const assistant=read('../src/RouterConnectionAssistant.tsx');
+  assert.ok(assistant.includes('signed account-to-profile binding'));
+  assert.ok(assistant.includes('This is not a live router connection'));
+  assert.ok(assistant.includes('router-side authorization'));
+  assert.ok(!assistant.includes('signed profile ownership check'));
+});
