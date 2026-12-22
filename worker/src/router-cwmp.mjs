@@ -443,7 +443,10 @@ export function readCwmpHeaderId(xml) {
   collectNamespaces(rootAttributes);
   if (namespaceMap.get(rootPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
   const allHeaders = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
-  const directHeaders = readDirectXmlChildren(safeXml)
+  const envelopeRoots = readDirectXmlChildren(safeXml)
+    .filter((child) => xmlLocalName(child.name) === "Envelope");
+  if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_xml");
+  const directHeaders = readDirectXmlChildren(envelopeRoots[0].content)
     .filter((child) => xmlLocalName(child.name) === "Header");
   if (allHeaders.length !== 1 || directHeaders.length !== 1) throw new Error("invalid_cwmp_xml");
   const headerName = directHeaders[0].name;
