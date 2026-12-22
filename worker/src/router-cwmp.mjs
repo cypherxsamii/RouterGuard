@@ -328,7 +328,7 @@ const CWMP_READONLY_PARAMETERS = Object.freeze({
   "InternetGatewayDevice.DeviceInfo.UpTime": "uptime"
 });
 function readDirectXmlChildren(xml) {
-  const tokens = /<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s+[^<>]*?)?\\s*\\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   const children = [];
   for (const match of xml.matchAll(tokens)) {
@@ -346,7 +346,7 @@ function readDirectXmlChildren(xml) {
     }
     const name = token.match(/^<([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) continue;
-    if (/\\/>$/.test(token)) {
+    if (/\/>$/.test(token)) {
       if (stack.length === 0) children.push({ name, content: "" });
     } else {
       stack.push({ name, contentStart: match.index + token.length });
