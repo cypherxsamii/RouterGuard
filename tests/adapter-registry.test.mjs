@@ -126,3 +126,33 @@ test('does not identify vendors from unrelated words that merely contain a brand
     assert.equal(registry.identifyAdapter(identity).id, 'generic');
   }
 });
+
+test('recognizes distinctive router product families when manufacturer is missing', () => {
+  const cases = [
+    [{manufacturer:'',model:'Deco X50',confidence:'unknown'}, 'tp-link'],
+    [{manufacturer:'',model:'Archer AX55',confidence:'unknown'}, 'tp-link'],
+    [{manufacturer:'',model:'Omada ER605',confidence:'unknown'}, 'tp-link'],
+    [{manufacturer:'',model:'Orbi RBK752',confidence:'unknown'}, 'netgear'],
+    [{manufacturer:'',model:'Nighthawk RAX50',confidence:'unknown'}, 'netgear'],
+    [{manufacturer:'',model:'Velop MX4200',confidence:'unknown'}, 'linksys'],
+    [{manufacturer:'',model:'ZenWiFi XT8',confidence:'unknown'}, 'asus'],
+    [{manufacturer:'',model:'Beacon 2',confidence:'unknown'}, 'nokia'],
+    [{manufacturer:'',model:'Mi Router AX3000',confidence:'unknown'}, 'xiaomi'],
+    [{manufacturer:'',model:'Redmi Router AX6',confidence:'unknown'}, 'xiaomi']
+  ];
+  for (const [identity, expected] of cases) {
+    assert.equal(registry.identifyAdapter(identity).id, expected);
+  }
+});
+
+test('model-family recognition never upgrades unverified router capabilities', () => {
+  for (const [manufacturer, model] of [
+    ['', 'Deco X50'],
+    ['', 'Orbi RBK752'],
+    ['', 'ZenWiFi XT8']
+  ]) {
+    const capabilities = registry.assessCapabilities({manufacturer,model,confidence:'unknown'});
+    assert.ok(capabilities.length > 0);
+    assert.ok(capabilities.every(capability => capability.state === 'unknown'));
+  }
+});
