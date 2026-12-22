@@ -278,3 +278,33 @@ test('CWMP XML accepts only one leading XML 1.0 declaration and rejects other pr
   assert.throws(() => parseCwmpInform('<?xml version="1.0"?><?custom value?><soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap-env:Body/></soap-env:Envelope>'));
   assert.throws(() => parseCwmpInform('<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><?custom value?><soap-env:Body/></soap-env:Envelope>'));
 });
+
+ 
+test('CWMP XML parsers reject malformed comments and forbidden characters hidden in comments', () => {
+  const malformedInformComment = inform.replace('<soap-env:Header>', '<!-- invalid -- comment --><soap-env:Header>');
+  assert.throws(() => parseCwmpInform(malformedInformComment), /invalid_cwmp_xml_structure/);
+
+  const unclosedInformComment = inform.replace('<soap-env:Header>', '<!-- never closed<soap-env:Header>');
+  assert.throws(() => parseCwmpInform(unclosedInformComment), /invalid_cwmp_xml_structure/);
+
+  const trailingDashComment = inform.replace('<soap-env:Header>', '<!-- invalid ending ---><soap-env:Header>');
+  assert.throws(() => parseCwmpInform(trailingDashComment), /invalid_cwmp_xml_structure/);
+
+  const invalidInformCommentCharacter = inform.replace('<soap-env:Header>', '<!-- hidden\u0001 character --><soap-env:Header>');
+  assert.throws(() => parseCwmpInform(invalidInformCommentCharacter), /invalid_cwmp_xml_character/);
+
+  const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList/></GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpParameterValuesResponse(parameterResponse.replace('<soap:Body>', '<!-- malformed -- comment --><soap:Body>')), /invalid_cwmp_xml_structure/);
+  assert.equal(parseCwmpInform(inform.replace('<soap-env:Header>', '<!-- valid comment --><soap-env:Header>')).serialNumber, 'RG-ONT-12345');
+});
+
+
+test('CWMP XML parser bounds nesting depth and total element count', () => {
+  const envelopeStart = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>';
+  const envelopeEnd = '</soap:Body></soap:Envelope>';
+  const excessiveDepth = envelopeStart + '<x>'.repeat(65) + '</x>'.repeat(65) + envelopeEnd;
+  assert.throws(() => parseCwmpInform(excessiveDepth), /invalid_cwmp_xml_structure/);
+
+  const excessiveElements = envelopeStart + '<x/>'.repeat(4095) + envelopeEnd;
+  assert.throws(() => parseCwmpInform(excessiveElements), /invalid_cwmp_xml_structure/);
+});

@@ -89,6 +89,30 @@ function validateXmlReferences(value) {
     offset = semicolon + 1;
   }
 }
+function stripAndValidateXmlComments(xml) {
+  let result = "";
+  let offset = 0;
+  while (true) {
+    const start = xml.indexOf("<!--", offset);
+    if (start === -1) {
+      result += xml.slice(offset);
+      break;
+    }
+    result += xml.slice(offset, start);
+    const end = xml.indexOf("-->", start + 4);
+    if (end === -1) throw new Error("invalid_cwmp_xml_structure");
+    const comment = xml.slice(start + 4, end);
+    if (comment.includes("--") || comment.endsWith("-")) throw new Error("invalid_cwmp_xml_structure");
+    for (const character of comment) {
+      if (!isValidXmlCharacter(character.codePointAt(0))) throw new Error("invalid_cwmp_xml_character");
+    }
+    offset = end + 3;
+  }
+  return result;
+}
+const MAX_CWMP_XML_DEPTH = 64;
+const MAX_CWMP_XML_ELEMENTS = 4096;
+
 function validateXmlStructure(xml) {
   const processingInstruction = xml.match(/<\?/g) || [];
   if (processingInstruction.length > 0) {
@@ -100,6 +124,7 @@ function validateXmlStructure(xml) {
   const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   let rootName = "";
+  let elementCount = 0;
   let offset = 0;
   for (const match of xml.matchAll(tokens)) {
     if (match.index !== offset) throw new Error("invalid_cwmp_xml_structure");
@@ -115,6 +140,10 @@ function validateXmlStructure(xml) {
     if (closing) {
       if (selfClosing || stack.pop()?.name !== name) throw new Error("invalid_cwmp_xml_structure");
       continue;
+    }
+    elementCount += 1;
+    if (elementCount > MAX_CWMP_XML_ELEMENTS || stack.length >= MAX_CWMP_XML_DEPTH) {
+      throw new Error("invalid_cwmp_xml_structure");
     }
     if (stack.length === 0) {
       if (rootName) throw new Error("invalid_cwmp_xml_structure");
@@ -200,8 +229,8 @@ const CWMP_NAMESPACE_PATTERN = /^urn:dslforum-org:cwmp-1-[0-3]$/;
 
 export function parseCwmpInform(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
-  if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
-  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
+  const safeXml = stripAndValidateXmlComments(xml);
+  if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
   const rootName = validateXmlStructure(safeXml);
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_envelope");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
@@ -267,8 +296,8 @@ const CWMP_READONLY_PARAMETERS = Object.freeze({
 });
 export function parseCwmpParameterValuesResponse(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
-  if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
-  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
+  const safeXml = stripAndValidateXmlComments(xml);
+  if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch (error) {
     if (error?.message === "unsupported_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_character") throw error;
@@ -316,8 +345,9 @@ export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace) {
  return '<?xml version="1.0" encoding="UTF-8"?>'+'<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="'+cwmpNamespace+'"><soap-env:Header><cwmp:ID soap-env:mustUnderstand="1">'+cwmpId+'</cwmp:ID></soap-env:Header><soap-env:Body><cwmp:GetParameterValues><ParameterNames xmlns:soap-enc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" soap-enc:arrayType="xsd:string['+paths.length+']">'+paths.map(path=>'<string>'+path+'</string>').join('')+'</ParameterNames><ParameterKey>RouterGuardReadOnlyInfo</ParameterKey></cwmp:GetParameterValues></soap-env:Body></soap-env:Envelope>';
 }
 export function readCwmpHeaderId(xml) {
-  if (typeof xml !== "string" || xml.length > 65536 || /<!/i.test(xml)) throw new Error("invalid_cwmp_xml");
-  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
+  if (typeof xml !== "string" || xml.length > 65536) throw new Error("invalid_cwmp_xml");
+  const safeXml = stripAndValidateXmlComments(xml);
+  if (/<!/i.test(safeXml)) throw new Error("invalid_cwmp_xml");
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_xml"); }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_xml");
