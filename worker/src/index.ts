@@ -398,7 +398,7 @@ export default {
       const integration = ROUTER_INTEGRATIONS.find((item) => item.id === integrationId);
       const channel = integration?.managementChannels?.find((item) => item.protocol === "cwmp_tr069" && item.mode === "device_initiated" && item.state !== "unsupported");
       if (!integration || !channel || integration.manufacturer.toLowerCase() !== manufacturer.toLowerCase() ||
-          !integration.models.some((value) => value.toLowerCase() === model.toLowerCase())) {
+          !integration.models.some((value) => value === "*" || value.toLowerCase() === model.toLowerCase())) {
         return json({ error: "This exact router model does not have a registered TR-069 onboarding candidate. No credentials were created." }, 409, origin ?? undefined);
       }
       let maxRouters = 1;
@@ -482,7 +482,7 @@ export default {
         return json({ error: "A valid local profile ID, private IPv4 gateway, manufacturer and model are required." }, 400, origin ?? undefined);
       }
       const integration = ROUTER_INTEGRATIONS.find((item) => item.id === integrationId);
-      if (!integration || integration.manufacturer.toLowerCase() !== manufacturer.toLowerCase() || !integration.models.some((value) => value.toLowerCase() === model.toLowerCase())) {
+      if (!integration || integration.manufacturer.toLowerCase() !== manufacturer.toLowerCase() || !integration.models.some((value) => value === "*" || value.toLowerCase() === model.toLowerCase())) {
         return json({ error: "The declared router identity does not match a registered integration. No router request was made." }, 409, origin ?? undefined);
       }
       const profileAttestation = await issueRouterProfileAttestation({
