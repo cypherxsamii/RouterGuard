@@ -89,6 +89,27 @@ function validateXmlReferences(value) {
     offset = semicolon + 1;
   }
 }
+function stripAndValidateXmlComments(xml) {
+  let result = "";
+  let offset = 0;
+  while (true) {
+    const start = xml.indexOf("<!--", offset);
+    if (start === -1) {
+      result += xml.slice(offset);
+      break;
+    }
+    result += xml.slice(offset, start);
+    const end = xml.indexOf("-->", start + 4);
+    if (end === -1) throw new Error("invalid_cwmp_xml_structure");
+    const comment = xml.slice(start + 4, end);
+    if (comment.includes("--")) throw new Error("invalid_cwmp_xml_structure");
+    for (const character of comment) {
+      if (!isValidXmlCharacter(character.codePointAt(0))) throw new Error("invalid_cwmp_xml_character");
+    }
+    offset = end + 3;
+  }
+  return result;
+}
 function validateXmlStructure(xml) {
   const processingInstruction = xml.match(/<\?/g) || [];
   if (processingInstruction.length > 0) {
@@ -201,7 +222,7 @@ const CWMP_NAMESPACE_PATTERN = /^urn:dslforum-org:cwmp-1-[0-3]$/;
 export function parseCwmpInform(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
-  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
+  const safeXml = stripAndValidateXmlComments(xml);
   const rootName = validateXmlStructure(safeXml);
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_envelope");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
@@ -268,7 +289,7 @@ const CWMP_READONLY_PARAMETERS = Object.freeze({
 export function parseCwmpParameterValuesResponse(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
-  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
+  const safeXml = stripAndValidateXmlComments(xml);
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch (error) {
     if (error?.message === "unsupported_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_character") throw error;
@@ -317,7 +338,7 @@ export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace) {
 }
 export function readCwmpHeaderId(xml) {
   if (typeof xml !== "string" || xml.length > 65536 || /<!/i.test(xml)) throw new Error("invalid_cwmp_xml");
-  const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
+  const safeXml = stripAndValidateXmlComments(xml);
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_xml"); }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_xml");
