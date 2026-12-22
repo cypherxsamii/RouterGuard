@@ -74,8 +74,18 @@ function validateXmlStructure(xml) {
     const name = token.match(/^<\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) throw new Error("invalid_cwmp_xml_structure");
     if (!closing) {
-      const namespaceDeclarations = [...token.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=/gi)].map((attribute) => attribute[1]);
-      if (new Set(namespaceDeclarations).size !== namespaceDeclarations.length) throw new Error("invalid_cwmp_xml_structure");
+      const attributeText = token.slice(name.length + 1).replace(/\s*\/?>(?:)$/, "");
+      const attributeNames = new Set();
+      let attributeOffset = 0;
+      const attributePattern = /\s+([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*("[^"]*"|'[^']*')/y;
+      while (attributeOffset < attributeText.length) {
+        attributePattern.lastIndex = attributeOffset;
+        const attribute = attributePattern.exec(attributeText);
+        if (!attribute) throw new Error("invalid_cwmp_xml_structure");
+        if (attributeNames.has(attribute[1])) throw new Error("invalid_cwmp_xml_structure");
+        attributeNames.add(attribute[1]);
+        attributeOffset = attributePattern.lastIndex;
+      }
     }
     if (closing) {
       if (selfClosing || stack.pop() !== name) throw new Error("invalid_cwmp_xml_structure");

@@ -182,6 +182,18 @@ test('CWMP parsers reject duplicate namespace declarations on a single XML eleme
   );
   assert.throws(() => parseCwmpInform(duplicateSoapNamespace), /invalid_cwmp_xml_structure/);
 
+  const duplicateOrdinaryAttribute = inform.replace(
+    'xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"',
+    'xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" data="first" data="second"'
+  );
+  assert.throws(() => parseCwmpInform(duplicateOrdinaryAttribute), /invalid_cwmp_xml_structure/);
+
+  const unquotedAttributeValue = inform.replace(
+    'xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"',
+    'xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" data=unquoted'
+  );
+  assert.throws(() => parseCwmpInform(unquotedAttributeValue), /invalid_cwmp_xml_structure/);
+
   const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList/></GetParameterValuesResponse></soap:Body></soap:Envelope>';
   const duplicateOperationNamespace = parameterResponse.replace(
     '<GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"',
