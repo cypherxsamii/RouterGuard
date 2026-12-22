@@ -78,6 +78,31 @@ function validateXmlStructure(xml) {
   if (offset !== xml.length || stack.length !== 0 || !rootName) throw new Error("invalid_cwmp_xml_structure");
   return rootName;
 }
+function elementNamespaceUris(xml, localName) {
+  const tokens = /<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s+[^<>]*?)?\\s*\\/?>(?:)|[^<]+|</g;
+  const stack = [];
+  const matches = [];
+  for (const match of xml.matchAll(tokens)) {
+    const token = match[0];
+    if (!token.startsWith("<") || token.startsWith("<!--") || token.startsWith("<?")) continue;
+    if (token.startsWith("</")) { stack.pop(); continue; }
+    const name = token.match(/^<([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
+    if (!name) continue;
+    const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
+    const attributes = token.slice(name.length + 1).replace(/\\s*\\/?>(?:)$/, "");
+    for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*(["'])(.*?)\\2/g)) {
+      if (attribute[1] === "xmlns") namespaces.set("", attribute[3]);
+      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), attribute[3]);
+    }
+    const parts = name.split(":");
+    if ((parts.at(-1) || "").toLowerCase() === localName.toLowerCase()) matches.push(namespaces.get(parts.length > 1 ? parts[0] : "") || "");
+    if (!/\\/>$/.test(token)) stack.push({ name, namespaces });
+  }
+  return matches;
+}
+const SOAP_ENVELOPE_NAMESPACE = "http://schemas.xmlsoap.org/soap/envelope/";
+const CWMP_NAMESPACE_PATTERN = /^urn:dslforum-org:cwmp-1-[0-3]$/;
+
 export function parseCwmpInform(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
@@ -92,13 +117,15 @@ export function parseCwmpInform(xml) {
   const hasSoapNamespace = namespaceAttributes.some((match) =>
     match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/"
   );
-  if (!hasSoapNamespace) throw new Error("invalid_cwmp_envelope");
+  if (!hasSoapNamespace || elementNamespaceUris(safeXml, "Envelope").length !== 1 || elementNamespaceUris(safeXml, "Envelope")[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
   const bodyPattern = /<((?:[A-Za-z0-9_.-]+:)?Body)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi;
   const bodies = [...safeXml.matchAll(bodyPattern)];
-  if (bodies.length !== 1) throw new Error("invalid_cwmp_envelope");
+  const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
+  if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
   const informOperations = [...bodies[0][2].matchAll(/<((?:[A-Za-z0-9_.-]+:)?Inform)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   if (informOperations.length === 0) return null;
-  if (informOperations.length !== 1) throw new Error("invalid_cwmp_inform_operation");
+  const informNamespaces = elementNamespaceUris(safeXml, "Inform");
+  if (informOperations.length !== 1 || informNamespaces.length !== 1 || !CWMP_NAMESPACE_PATTERN.test(informNamespaces[0])) throw new Error("invalid_cwmp_inform_operation");
   const informXml = informOperations[0][2];
   const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s[^>]*)?(?:\/?>)/gi)];
   const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
@@ -159,13 +186,15 @@ export function parseCwmpParameterValuesResponse(xml) {
   const expectedNamespaceName = rootPrefix ? "xmlns:" + rootPrefix : "xmlns";
   const hasSoapNamespace = [...rootAttributes.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=\s*(["'])(.*?)\2/gi)]
     .some((match) => match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/");
-  if (!hasSoapNamespace) throw new Error("invalid_cwmp_parameter_values_response");
+  if (!hasSoapNamespace || elementNamespaceUris(safeXml, "Envelope").length !== 1 || elementNamespaceUris(safeXml, "Envelope")[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");
   const bodyName = rootPrefix ? rootPrefix + ":Body" : "Body";
   const bodyPattern = new RegExp("<" + bodyName + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + bodyName + "\\s*>", "gi");
   const bodies = [...safeXml.matchAll(bodyPattern)];
-  if (bodies.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
+  const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
+  if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");
   const responseOperations = [...bodies[0][1].matchAll(/<((?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
-  if (responseOperations.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
+  const responseNamespaces = elementNamespaceUris(safeXml, "GetParameterValuesResponse");
+  if (responseOperations.length !== 1 || responseNamespaces.length !== 1 || !CWMP_NAMESPACE_PATTERN.test(responseNamespaces[0])) throw new Error("invalid_cwmp_parameter_values_response");
   const values = {};
   const structs = responseOperations[0][2].match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\s[^>]*)?>[\s\S]*?<\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\s*>/gi) || [];
   if (structs.length > 100) throw new Error("cwmp_parameter_count_exceeded");
