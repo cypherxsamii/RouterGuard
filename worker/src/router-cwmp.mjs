@@ -42,7 +42,7 @@ function decodeXmlText(value) {
     if (code === "apos") return "'";
     const isHex = code.toLowerCase().startsWith("#x");
     const number = isHex ? Number.parseInt(code.slice(2), 16) : Number.parseInt(code.slice(1), 10);
-    if (!Number.isInteger(number) || number < 0x20 || number > 0x10ffff || (number >= 0xd800 && number <= 0xdfff)) throw new Error("invalid_cwmp_xml_character");
+    if (!Number.isInteger(number) || !isValidXmlCharacter(number)) throw new Error("invalid_cwmp_xml_character");
     return String.fromCodePoint(number);
   }).replace(/&[^;\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); }).trim();
 }
@@ -110,6 +110,11 @@ function stripAndValidateXmlComments(xml) {
   }
   return result;
 }
+function isValidXmlQualifiedName(name) {
+  return typeof name === "string" &&
+    /^[A-Za-z_][A-Za-z0-9_.-]*(?::[A-Za-z_][A-Za-z0-9_.-]*)?$/.test(name);
+}
+
 const MAX_CWMP_XML_DEPTH = 64;
 const MAX_CWMP_XML_ELEMENTS = 4096;
 
@@ -136,7 +141,7 @@ function validateXmlStructure(xml) {
     const closing = /^<\//.test(token);
     const selfClosing = /\/>$/.test(token);
     const name = token.match(/^<\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
-    if (!name) throw new Error("invalid_cwmp_xml_structure");
+    if (!name || !isValidXmlQualifiedName(name)) throw new Error("invalid_cwmp_xml_structure");
     if (closing) {
       if (selfClosing || stack.pop()?.name !== name) throw new Error("invalid_cwmp_xml_structure");
       continue;
@@ -159,7 +164,7 @@ function validateXmlStructure(xml) {
     while (attributeOffset < attributeText.length) {
       attributePattern.lastIndex = attributeOffset;
       const attribute = attributePattern.exec(attributeText);
-      if (!attribute) throw new Error("invalid_cwmp_xml_structure");
+      if (!attribute || !isValidXmlQualifiedName(attribute[1])) throw new Error("invalid_cwmp_xml_structure");
       validateXmlReferences(attribute[2].slice(1, -1));
       if (attributeNames.has(attribute[1])) throw new Error("invalid_cwmp_xml_structure");
       attributeNames.add(attribute[1]);
