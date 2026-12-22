@@ -221,3 +221,18 @@ test('CWMP XML parsers reject malformed entity references and forbidden XML char
   const forbiddenLiteralCharacter = inform.replace('Huawei Technologies Co., Ltd', 'Huawei\u0001');
   assert.throws(() => parseCwmpInform(forbiddenLiteralCharacter), /invalid_cwmp_xml_character/);
 });
+
+
+test('CWMP XML parsers reject duplicate attributes by expanded namespace name', () => {
+  const duplicateExpandedAttribute = inform.replace(
+    '<cwmp:Inform>',
+    '<cwmp:Inform xmlns:first="urn:shared" xmlns:second="urn:shared" first:role="reader" second:role="writer">'
+  );
+  assert.throws(() => parseCwmpInform(duplicateExpandedAttribute), /invalid_cwmp_xml_structure/);
+
+  const unboundAttributePrefix = inform.replace(
+    '<cwmp:Inform>',
+    '<cwmp:Inform missing:role="reader">'
+  );
+  assert.throws(() => parseCwmpInform(unboundAttributePrefix), /invalid_cwmp_xml_structure/);
+});
