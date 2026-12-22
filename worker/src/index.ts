@@ -566,6 +566,10 @@ export default {
         plan: entitlement?.plan === "advanced" || entitlement?.plan === "pro" ? entitlement.plan : "basic",
         adapterVerified,
         capabilityVerified,
+        // Account-profile attestation is not router identity or router-side consent.
+        // These remain false until a trusted firmware-specific handshake exists.
+        routerIdentityVerified: false,
+        routerSideAuthorizationVerified: false,
         recoveryPrepared: false
       });
 
