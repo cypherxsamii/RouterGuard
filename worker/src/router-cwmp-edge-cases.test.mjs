@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { matchesCwmpIdentity, parseCwmpParameterValuesResponse, readCwmpHeaderId } from "./router-cwmp.mjs";
 
 function response(entries) {
-  return `<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse><ParameterList>${entries.map(([name, value]) => `<ParameterValueStruct><Name>${name}</Name><Value>${value}</Value></ParameterValueStruct>`).join("")}</ParameterList></GetParameterValuesResponse></soap:Body></soap:Envelope>`;
+  return `<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList>${entries.map(([name, value]) => `<ParameterValueStruct><Name>${name}</Name><Value>${value}</Value></ParameterValueStruct>`).join("")}</ParameterList></GetParameterValuesResponse></soap:Body></soap:Envelope>`;
 }
 
 test("ignores unknown fields, invalid uptime and duplicate allowlisted fields", () => {

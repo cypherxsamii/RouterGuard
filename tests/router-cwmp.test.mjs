@@ -24,7 +24,7 @@ test('CWMP parser rejects DTD/entity declarations and oversized bodies', () => {
   assert.throws(() => parseCwmpInform('x'.repeat(65537)));
 });
 test('non-Inform SOAP methods are not ownership proof', () => {
-  assert.equal(parseCwmpInform('<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><Body><GetRPCMethods/></Body></soap:Envelope>'), null);
+  assert.equal(parseCwmpInform('<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetRPCMethods/></soap:Body></soap:Envelope>'), null);
 });
 test('CWMP secret is high entropy and only its hash is stored', async () => {
   const secret = generateCwmpSecret();
@@ -55,7 +55,7 @@ test('InformResponse echoes the CPE SOAP ID and sends no write RPC', () => {
 });
 
 test('CWMP read-only parameter parser keeps only approved TR-098 and TR-181 device information', () => {
-  const response = '<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse><ParameterList>' +
+  const response = '<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList>' +
     '<ParameterValueStruct><Name>Device.DeviceInfo.Manufacturer</Name><Value>Huawei</Value></ParameterValueStruct>' +
     '<ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG8546M</Value></ParameterValueStruct>' +
     '<ParameterValueStruct><Name>Device.DeviceInfo.SoftwareVersion</Name><Value>V5R020C00S255</Value></ParameterValueStruct>' +
@@ -75,7 +75,7 @@ test('CWMP parameter response requires one namespaced SOAP Envelope root', () =>
 test('CWMP read-only parameter parser rejects unsafe XML and bounds values', () => {
   assert.throws(() => parseCwmpParameterValuesResponse('<!DOCTYPE x><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><GetParameterValuesResponse/></soap:Envelope>'));
   assert.throws(() => parseCwmpParameterValuesResponse('x'.repeat(65537)));
-  const response = '<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse><ParameterList>' +
+  const response = '<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList>' +
     '<ParameterValueStruct><Name>Device.DeviceInfo.UpTime</Name><Value>not-a-number</Value></ParameterValueStruct>' +
     '<ParameterValueStruct><Name>Device.DeviceInfo.ModelName</Name><Value>' + 'x'.repeat(513) + '</Value></ParameterValueStruct>' +
     '</ParameterList></GetParameterValuesResponse></soap:Body></soap:Envelope>';
@@ -124,4 +124,23 @@ test('CWMP queued RPC polling and response writes stop after enrollment revocati
   const response = acs.slice(acs.indexOf('SET device_info_json=?'), acs.indexOf('return new Response("Unsupported CWMP RPC message."'));
   assert.ok(response.includes("status IN ('pending','connected')"));
   assert.ok(response.includes('expires_at>?'));
+});
+
+
+test('CWMP Inform parser rejects SOAP and CWMP namespace spoofing', () => {
+  const wrongBody = inform.replace('<soap-env:Body>', '<fake:Body xmlns:fake="urn:attacker">').replace('</soap-env:Body>', '</fake:Body>');
+  assert.throws(() => parseCwmpInform(wrongBody), /invalid_cwmp_envelope/);
+
+  const wrongInform = inform
+    .replace('<cwmp:Inform>', '<fake:Inform xmlns:fake="urn:attacker">')
+    .replace('</cwmp:Inform>', '</fake:Inform>');
+  assert.throws(() => parseCwmpInform(wrongInform), /namespace_invalid/);
+});
+
+test('CWMP parameter response rejects SOAP and CWMP namespace spoofing', () => {
+  const response = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  const wrongBody = response.replace('<soap:Body>', '<fake:Body xmlns:fake="urn:attacker">').replace('</soap:Body>', '</fake:Body>');
+  assert.throws(() => parseCwmpParameterValuesResponse(wrongBody), /invalid_cwmp_parameter_values_response/);
+  const wrongOperation = response.replace('<cwmp:GetParameterValuesResponse>', '<fake:GetParameterValuesResponse xmlns:fake="urn:attacker">').replace('</cwmp:GetParameterValuesResponse>', '</fake:GetParameterValuesResponse>');
+  assert.throws(() => parseCwmpParameterValuesResponse(wrongOperation), /namespace_invalid/);
 });

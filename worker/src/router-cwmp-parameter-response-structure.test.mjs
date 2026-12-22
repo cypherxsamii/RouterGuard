@@ -9,7 +9,7 @@ const entry = (name, value) =>
   "<ParameterValueStruct><Name>" + name + "</Name><Value>" + value + "</Value></ParameterValueStruct>";
 
 const response = (entries) =>
-  envelope("<GetParameterValuesResponse><ParameterList>" + entries +
+  envelope("<GetParameterValuesResponse xmlns=\"urn:dslforum-org:cwmp-1-0\"><ParameterList>" + entries +
     "</ParameterList></GetParameterValuesResponse>");
 
 test("rejects XML without a SOAP Envelope", () => {
@@ -55,21 +55,21 @@ test("rejects a parameter response that exceeds the XML body size limit", () => 
 
 test("rejects a response operation outside the SOAP Body", () => {
   const xml = "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">" +
-    "<GetParameterValuesResponse><ParameterList/></GetParameterValuesResponse>" +
+    "<GetParameterValuesResponse xmlns=\"urn:dslforum-org:cwmp-1-0\"><ParameterList/></GetParameterValuesResponse>" +
     "<soap:Body/></soap:Envelope>";
   assert.throws(() => parseCwmpParameterValuesResponse(xml), /invalid_cwmp_parameter_values_response/);
 });
 
 test("rejects duplicate GetParameterValuesResponse operations in the SOAP Body", () => {
-  const xml = envelope("<GetParameterValuesResponse><ParameterList/></GetParameterValuesResponse>" +
-    "<GetParameterValuesResponse><ParameterList/></GetParameterValuesResponse>");
+  const xml = envelope("<GetParameterValuesResponse xmlns=\"urn:dslforum-org:cwmp-1-0\"><ParameterList/></GetParameterValuesResponse>" +
+    "<GetParameterValuesResponse xmlns=\"urn:dslforum-org:cwmp-1-0\"><ParameterList/></GetParameterValuesResponse>");
   assert.throws(() => parseCwmpParameterValuesResponse(xml), /invalid_cwmp_parameter_values_response/);
 });
 
 test("ignores parameter structs outside GetParameterValuesResponse", () => {
   const xml = envelope(
     entry("Device.DeviceInfo.ModelName", "outside") +
-    "<GetParameterValuesResponse><ParameterList>" +
+    "<GetParameterValuesResponse xmlns=\"urn:dslforum-org:cwmp-1-0\"><ParameterList>" +
     entry("Device.DeviceInfo.ModelName", "inside") +
     "</ParameterList></GetParameterValuesResponse>"
   );
@@ -81,7 +81,7 @@ test("parameter count limit applies only inside GetParameterValuesResponse", () 
     entry("Device.DeviceInfo.ModelName", "outside")
   ).join("");
   const xml = envelope(
-    outside + "<GetParameterValuesResponse><ParameterList>" +
+    outside + "<GetParameterValuesResponse xmlns=\"urn:dslforum-org:cwmp-1-0\"><ParameterList>" +
     entry("Device.DeviceInfo.ModelName", "inside") +
     "</ParameterList></GetParameterValuesResponse>"
   );
