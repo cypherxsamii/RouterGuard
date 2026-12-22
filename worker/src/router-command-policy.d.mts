@@ -10,6 +10,8 @@ export interface TrustedRouterCommandEvidence {
   plan: "basic" | "advanced" | "pro";
   adapterVerified: boolean;
   capabilityVerified: boolean;
+  routerIdentityVerified: boolean;
+  routerSideAuthorizationVerified: boolean;
   recoveryPrepared?: boolean;
 }
 export function authorizeRouterCommand(input: RouterCommandRequest | Record<string, unknown>, trustedEvidence?: TrustedRouterCommandEvidence): { allowed: boolean; code: string; reason: string; action?: RouterCommandAction; capability?: string; write?: boolean };
