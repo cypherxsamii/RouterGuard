@@ -90,9 +90,9 @@ function validateXmlReferences(value) {
   }
 }
 function validateXmlStructure(xml) {
-  const processingInstruction = xml.match(/<\\?/g) || [];
+  const processingInstruction = xml.match(/<\?/g) || [];
   if (processingInstruction.length > 0) {
-    const declaration = xml.match(/^<\\?xml\\s+version=(["'])1\\.0\\1(?:\\s+encoding=(["'])[A-Za-z][A-Za-z0-9._-]*\\2)?(?:\\s+standalone=(["'])(?:yes|no)\\3)?\\s*\\?>/);
+    const declaration = xml.match(/^<\?xml\s+version=(["'])1\.0\1(?:\s+encoding=(["'])[A-Za-z][A-Za-z0-9._-]*\2)?(?:\s+standalone=(["'])(?:yes|no)\3)?\s*\?>/);
     if (!declaration || xml.indexOf("<?", declaration[0].length) !== -1) {
       throw new Error("invalid_cwmp_xml_structure");
     }
