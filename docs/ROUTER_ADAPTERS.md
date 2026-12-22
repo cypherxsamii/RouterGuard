@@ -54,3 +54,9 @@ The public web-reference material describes status/device information, LAN/WLAN,
 The reported HG8546M hardware revision 180F.A and firmware V5R020C00S255 remain unverified. TR-069 is a candidate device-initiated management channel only when the owner can configure the ACS settings. Never replace an existing provider-managed ACS without authorization.
 
 Start read-only. Verify device information and connected-client data first. Configuration backup/restore must validate exact model/firmware and preserve a user-downloadable original backup. Reboot requires an explicit confirmation and a tested local action. Factory reset must remain separately guarded because it can erase ISP/ONT provisioning.
+
+## Authenticated identity evidence contract
+
+The shared identity evidence gate is implemented in `src/routerIdentityEvidence.ts`. It fails closed unless all of the following are supplied by a trusted, firmware-specific integration: an authenticated router management channel, a verified router-side identity challenge, verified manufacturer + exact model + hardware revision + firmware, and a fresh observation with a future expiry. Evidence older than five minutes is stale. Manual profile values, registry text matches, a readable gateway HTTP page, and RouterGuard account/profile attestation are explicitly non-authoritative sources and can never verify router identity.
+
+This module is a validation contract, not an identity detector or attestation issuer. No current adapter is promoted by adding this helper; a future adapter must obtain the evidence from its own authenticated router-side protocol and test expiry/revocation behavior before any capability can be enabled.
