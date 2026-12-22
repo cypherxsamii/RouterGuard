@@ -268,10 +268,10 @@ export function parseCwmpInform(xml) {
   const deviceIdNamespace = deviceIdNamespaces[0];
   const namespaceMatch = safeXml.match(/xmlns:[A-Za-z0-9_.-]+=["'](urn:dslforum-org:cwmp-1-[0-3])["']/i);
   const identity = {
-    manufacturer: readUniqueIdentityElement(deviceId[2], "Manufacturer", deviceIdNamespace),
-    oui: readUniqueIdentityElement(deviceId[2], "OUI", deviceIdNamespace),
-    productClass: readUniqueIdentityElement(deviceId[2], "ProductClass", deviceIdNamespace),
-    serialNumber: readUniqueIdentityElement(deviceId[2], "SerialNumber", deviceIdNamespace),
+    manufacturer: readUniqueIdentityElement(deviceId[0], "Manufacturer", deviceIdNamespace),
+    oui: readUniqueIdentityElement(deviceId[0], "OUI", deviceIdNamespace),
+    productClass: readUniqueIdentityElement(deviceId[0], "ProductClass", deviceIdNamespace),
+    serialNumber: readUniqueIdentityElement(deviceId[0], "SerialNumber", deviceIdNamespace),
     cwmpId: (() => {
       try { return readCwmpHeaderId(safeXml); }
       catch { throw new Error("cwmp_header_id_or_namespace_invalid"); }
