@@ -173,3 +173,19 @@ test('CWMP Inform parser rejects ambiguous duplicate device identity fields', ()
   );
   assert.throws(() => parseCwmpInform(duplicateSerial), /cwmp_device_identity_invalid/);
 });
+
+
+test('CWMP parsers reject duplicate namespace declarations on a single XML element', () => {
+  const duplicateSoapNamespace = inform.replace(
+    '<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"',
+    '<soap-env:Envelope xmlns:soap-env="urn:attacker" xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"'
+  );
+  assert.throws(() => parseCwmpInform(duplicateSoapNamespace), /invalid_cwmp_xml_structure/);
+
+  const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList/></GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  const duplicateOperationNamespace = parameterResponse.replace(
+    '<GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"',
+    '<GetParameterValuesResponse xmlns="urn:attacker" xmlns="urn:dslforum-org:cwmp-1-0"'
+  );
+  assert.throws(() => parseCwmpParameterValuesResponse(duplicateOperationNamespace), /invalid_cwmp_parameter_values_response/);
+});
