@@ -23,10 +23,10 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  useEffect(()=>{if(!profileId){setDetails(emptyDetails);setState('idle');setMessage('Save a router profile to begin.');return;}try{const raw=localStorage.getItem(keyFor(profileId));setDetails(raw?{...emptyDetails,...JSON.parse(raw)}:emptyDetails);}catch{setDetails(emptyDetails);} },[profileId]);
  async function checkConnection(protocolPreference:ManualDetails['protocol']=details.protocol,portPreference=details.port){
   if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
-  setState('checking');setMessage('Trying the saved router gateway over HTTPS and HTTP, checking the standard page and Huawei ONT index page. No credentials are sent.');setLastChecked(new Date().toLocaleString());
+  setState('checking');setMessage('Trying the saved router gateway over HTTPS and HTTP, checking the standard router management page. No credentials are sent.');setLastChecked(new Date().toLocaleString());
   const protocols:('https'|'http')[]=protocolPreference==='http'?['http']:protocolPreference==='https'?['https']:['https','http'];
   let lastError='No response received.';
-  const paths=['/','/index.asp'];
+  const paths=['/'];
   for(const protocol of protocols){
    for(const path of paths){
     const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);
