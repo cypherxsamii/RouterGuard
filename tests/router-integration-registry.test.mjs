@@ -36,7 +36,7 @@ test('Worker exposes only a read-only registry metadata endpoint',()=>{
   assert.ok(worker.includes('ROUTER_INTEGRATIONS'));
   assert.ok(worker.includes('request.method !== "GET"'));
   // Check for actual sensitive object keys, not explanatory prose mentioning cookies.
-  assert.doesNotMatch(registry,/(?:^|[,{]\\s*)(?:password|cookies?|authorizationToken|privateIp)\\s*:/im);
+  assert.doesNotMatch(registry,/(?:^|[,{]\s*)(?:password|cookies?|authorizationToken|privateIp)\s*:/im);
 });
 
 test('frontend Huawei placeholder is scoped to the exact HG8546M model',()=>{
@@ -110,7 +110,7 @@ test('every wildcard vendor integration stays metadata-only with no management c
   assert.ok(helper.includes('managementChannels: []'));
   assert.ok(helper.includes('state: "unknown"'));
   assert.ok(helper.includes('automaticDetection: "not_implemented"'));
-  assert.doesNotMatch(helper,/state:\\s*"available"|protocol:\\s*"cwmp_tr069"|protocol:\\s*"usp_tr369"|protocol:\\s*"vendor_api"/);
+  assert.doesNotMatch(helper,/state:\s*"available"|protocol:\s*"cwmp_tr069"|protocol:\s*"usp_tr369"|protocol:\s*"vendor_api"/);
 });
 
 test('frontend registry keeps every non-generic family unverified until confidence is verified',()=>{
@@ -118,7 +118,7 @@ test('frontend registry keeps every non-generic family unverified until confiden
   const end=adapter.indexOf('const generic:Adapter');
   const vendorSource=adapter.slice(start,end);
   assert.ok(vendorSource.length>0);
-  assert.doesNotMatch(vendorSource,/state:\\s*'available'/);
+  assert.doesNotMatch(vendorSource,/state:\s*'available'/);
   assert.ok(adapter.includes("if(r.confidence==='verified')return capabilities;"));
   assert.ok(adapter.includes("state:'unknown'"));
 });
