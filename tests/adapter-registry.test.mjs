@@ -184,3 +184,15 @@ test('new model aliases remain metadata-only until identity is verified', () => 
     assert.ok(capabilities.every(capability => capability.state === 'unknown'));
   }
 });
+
+test('does not treat common words inside unrelated model descriptions as vendor aliases', () => {
+  const cases = [
+    {manufacturer:'',model:'Gateway Nova firmware build',confidence:'unknown'},
+    {manufacturer:'',model:'Enterprise Halo controller',confidence:'unknown'},
+    {manufacturer:'',model:'Armor case router accessory',confidence:'unknown'},
+    {manufacturer:'',model:'Portable device Slate edition',confidence:'unknown'}
+  ];
+  for (const identity of cases) {
+    assert.equal(registry.identifyAdapter(identity).id, 'generic');
+  }
+});
