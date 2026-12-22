@@ -488,7 +488,7 @@ export default {
       const profileAttestation = await issueRouterProfileAttestation({
         uid: session.user.id, pid: profileId, gateway, integrationId
       }, env.BETTER_AUTH_SECRET);
-      return json({ profileAttestation, expiresIn: 900, storage: "browser_local_signed_attestation" }, 200, origin ?? undefined);
+      return json({ profileAttestation, expiresIn: 900, storage: "browser_local_signed_attestation", attestationScope: "account_profile_binding", routerIdentity: "not_verified", routerOwnership: "not_verified", routerControl: "not_authorized" }, 200, origin ?? undefined);
     }
 
     if (url.pathname === "/api/router/commands/authorize" && request.method === "POST") {
