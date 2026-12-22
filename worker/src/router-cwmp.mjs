@@ -132,17 +132,19 @@ function validateXmlStructure(xml) {
     }
     for (const attribute of attributes) {
       if (attribute.name === "xmlns") {
-        if (attribute.value === "http://www.w3.org/XML/1998/namespace" ||
-          attribute.value === "http://www.w3.org/2000/xmlns/") throw new Error("invalid_cwmp_xml_structure");
-        namespaces.set("", attribute.value);
+        const namespaceValue = decodeXmlText(attribute.value);
+        if (namespaceValue === "http://www.w3.org/XML/1998/namespace" ||
+          namespaceValue === "http://www.w3.org/2000/xmlns/") throw new Error("invalid_cwmp_xml_structure");
+        namespaces.set("", namespaceValue);
       } else if (attribute.name.startsWith("xmlns:")) {
         const prefix = attribute.name.slice(6);
+        const namespaceValue = decodeXmlText(attribute.value);
         if (!prefix || prefix === "xmlns" ||
-          (prefix === "xml" && attribute.value !== "http://www.w3.org/XML/1998/namespace") ||
-          (prefix !== "xml" && attribute.value === "http://www.w3.org/XML/1998/namespace") ||
-          attribute.value === "http://www.w3.org/2000/xmlns/" ||
-          attribute.value === "") throw new Error("invalid_cwmp_xml_structure");
-        namespaces.set(prefix, attribute.value);
+          (prefix === "xml" && namespaceValue !== "http://www.w3.org/XML/1998/namespace") ||
+          (prefix !== "xml" && namespaceValue === "http://www.w3.org/XML/1998/namespace") ||
+          namespaceValue === "http://www.w3.org/2000/xmlns/" ||
+          namespaceValue === "") throw new Error("invalid_cwmp_xml_structure");
+        namespaces.set(prefix, namespaceValue);
       }
     }
     const elementPrefix = name.includes(":") ? name.slice(0, name.indexOf(":")) : "";
