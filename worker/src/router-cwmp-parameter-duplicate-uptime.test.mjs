@@ -9,7 +9,7 @@ const entry = (name, value) =>
   "<ParameterValueStruct><Name>" + name + "</Name><Value>" + value + "</Value></ParameterValueStruct>";
 
 const response = (entries) =>
-  envelope("<GetParameterValuesResponse><ParameterList>" + entries +
+  envelope("<GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList>" + entries +
     "</ParameterList></GetParameterValuesResponse>");
 
 test("keeps the first value when a read-only parameter is duplicated", () => {
