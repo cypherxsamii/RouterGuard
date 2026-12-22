@@ -286,10 +286,15 @@ export function parseCwmpInform(xml) {
   if (informOperations.length !== 1 || informNamespaces.length !== 1) throw new Error("invalid_cwmp_inform_operation");
   if (!CWMP_NAMESPACE_PATTERN.test(informNamespaces[0])) throw new Error("namespace_invalid");
   const informXml = informOperations[0].content;
+  const directDeviceIds = readDirectXmlChildren(informXml)
+    .filter((child) => xmlLocalName(child.name) === "DeviceId");
   const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s[^>]*)?(?:\/?>)/gi)];
   const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   const deviceIdNamespaces = elementNamespaceUris(informXml, "DeviceId");
-  if (deviceIdTags.length !== 1 || deviceIds.length !== 1 || deviceIdNamespaces.length !== 1) throw new Error("cwmp_device_identity_missing");
+  if (directDeviceIds.length !== 1 || deviceIdTags.length !== 1 ||
+    deviceIds.length !== 1 || deviceIdNamespaces.length !== 1) {
+    throw new Error("cwmp_device_identity_missing");
+  }
   const deviceId = deviceIds[0];
   const deviceIdNamespace = deviceIdNamespaces[0];
   const namespaceMatch = safeXml.match(/xmlns:[A-Za-z0-9_.-]+=["'](urn:dslforum-org:cwmp-1-[0-3])["']/i);
