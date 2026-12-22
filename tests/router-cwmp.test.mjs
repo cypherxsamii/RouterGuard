@@ -297,3 +297,14 @@ test('CWMP XML parsers reject malformed comments and forbidden characters hidden
   assert.throws(() => parseCwmpParameterValuesResponse(parameterResponse.replace('<soap:Body>', '<!-- malformed -- comment --><soap:Body>')), /invalid_cwmp_xml_structure/);
   assert.equal(parseCwmpInform(inform.replace('<soap-env:Header>', '<!-- valid comment --><soap-env:Header>')).serialNumber, 'RG-ONT-12345');
 });
+
+
+test('CWMP XML parser bounds nesting depth and total element count', () => {
+  const envelopeStart = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>';
+  const envelopeEnd = '</soap:Body></soap:Envelope>';
+  const excessiveDepth = envelopeStart + '<x>'.repeat(65) + '</x>'.repeat(65) + envelopeEnd;
+  assert.throws(() => parseCwmpInform(excessiveDepth), /invalid_cwmp_xml_structure/);
+
+  const excessiveElements = envelopeStart + '<x/>'.repeat(4095) + envelopeEnd;
+  assert.throws(() => parseCwmpInform(excessiveElements), /invalid_cwmp_xml_structure/);
+});
