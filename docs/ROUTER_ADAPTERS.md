@@ -1,4 +1,18 @@
-# Router adapter development
+# Multi-vendor router adapter development
+
+RouterGuard targets routers, gateways, ONTs and network appliances across manufacturers—not one router model.
+
+## Manufacturer identification coverage
+
+The identity registry recognizes these manufacturer/platform families as starting points:
+
+- Consumer Wi-Fi/router brands: TP-Link, ASUS, NETGEAR, D-Link, Tenda, Mercusys, Linksys, Xiaomi, Zyxel, Cudy, TOTOLINK, Keenetic, AVM FRITZ!Box, Synology Router, GL.iNet.
+- ISP gateways and ONTs: Huawei, ZTE, Nokia, FiberHome, Sercomm, Arcadyan, ARRIS, Technicolor, Sagemcom, Calix, Adtran.
+- Prosumer, enterprise and network platforms: MikroTik RouterOS, OpenWrt, OPNsense, Ubiquiti UniFi/EdgeRouter, Cisco, Aruba, Juniper, DrayTek, Ruijie/Reyee.
+
+This is a manufacturer-family recognition list, not a claim that every model or firmware is already supported. New brands and OEM/rebranded devices must be added as evidence is collected. Unknown devices must remain visible as Generic/Unknown rather than being silently misidentified.
+
+## Capability states
 
 Each adapter declares exact models, firmware ranges, protocols, permissions, feature limitations and end-to-end test evidence.
 
@@ -7,10 +21,29 @@ Each adapter declares exact models, firmware ranges, protocols, permissions, fea
 - unsupported: known incompatibility or missing hardware/API.
 - unknown: not tested; never presented as supported.
 
-## Huawei HG8546M first target
+A manufacturer match alone never unlocks monitoring or controls. Device identity, firmware, owner authorization and a working authenticated management channel are separate checks. A model string manually entered by a user is not proof of a live router connection.
+
+## Discovery boundaries
+
+A normal web page cannot silently enumerate every device on a private LAN or bypass browser Private Network Access, CORS, TLS, router authentication, ISP locks or network segmentation. RouterGuard must not use password guessing, hidden endpoints, port scanning, or credential bypass.
+
+The browser assistant may check an owner-selected private gateway using limited unauthenticated GET requests, with credentials omitted. A readable response means only that a page responded; it does not prove router identity or ownership. If browser policy blocks the request, report the limitation rather than claiming the router is offline.
+
+For broader automatic identification, prefer safe evidence exposed by the owner's selected router connection: authenticated device information, standard management protocols such as SNMP/CWMP/USP when enabled by the owner, or an authorized controller API. Do not require a PC agent, localhost relay, paid service or an extra middle computer.
+
+## Adapter implementation order
+
+1. Identify manufacturer/platform family without granting privileges.
+2. Confirm exact model, hardware revision and firmware from a router-authenticated response.
+3. Verify the owner-authorized management channel and its permission scope.
+4. Start read-only: status, uptime, WAN/LAN interfaces and connected clients only where the device exposes them.
+5. Add traffic counters, DNS insights and network-wide controls only after per-firmware tests.
+6. Keep packet capture, firewall writes, device restrictions, reboot, backup/restore and factory reset disabled unless the exact platform exposes a safe, tested API and the owner explicitly confirms each action.
+
+## Huawei HG8546M example (not the sole target)
 
 The public web-reference material describes status/device information, LAN/WLAN, security, routing, forwarding rules, configuration-file download/upload, reboot and restore-default pages. This is not proof that every ISP-customized HG8546M firmware exposes the same pages or that RouterGuard can automate them. Confirm the exact hardware and firmware and inspect the owner's own management UI before implementing any operation.
 
-Start read-only. Verify device information and connected-client data first. Configuration backup/restore must validate exact model/firmware and preserve a user-downloadable original backup. Reboot requires an explicit confirmation and a tested local action. Factory reset must remain separately guarded because it can erase ISP/ONT provisioning.
+The reported HG8546M hardware revision 180F.A and firmware V5R020C00S255 remain unverified. TR-069 is a candidate device-initiated management channel only when the owner can configure the ACS settings. Never replace an existing provider-managed ACS without authorization.
 
-A manually entered HG8546M identity or gateway address is not proof of router access. Do not claim a live connection until a read-only request succeeds and the returned model/firmware matches the adapter.
+Start read-only. Verify device information and connected-client data first. Configuration backup/restore must validate exact model/firmware and preserve a user-downloadable original backup. Reboot requires an explicit confirmation and a tested local action. Factory reset must remain separately guarded because it can erase ISP/ONT provisioning.

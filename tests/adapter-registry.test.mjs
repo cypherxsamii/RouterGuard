@@ -24,7 +24,31 @@ test('identifies supported adapter families from verified router identities', ()
     [{manufacturer:'NETGEAR',model:'R-series',confidence:'verified'}, 'netgear'],
     [{manufacturer:'D-Link',model:'DIR-series',confidence:'verified'}, 'd-link'],
     [{manufacturer:'Tenda',model:'AC-series',confidence:'verified'}, 'tenda'],
-    [{manufacturer:'Mercusys',model:'MR-series',confidence:'verified'}, 'mercusys']
+    [{manufacturer:'Mercusys',model:'MR-series',confidence:'verified'}, 'mercusys'],
+    [{manufacturer:'Nokia',model:'G-2425G-A',confidence:'verified'}, 'nokia'],
+    [{manufacturer:'FiberHome',model:'AN5506',confidence:'verified'}, 'fiberhome'],
+    [{manufacturer:'Zyxel',model:'AX-series',confidence:'verified'}, 'zyxel'],
+    [{manufacturer:'Linksys',model:'Velop',confidence:'verified'}, 'linksys'],
+    [{manufacturer:'Xiaomi',model:'AX3000',confidence:'verified'}, 'xiaomi'],
+    [{manufacturer:'Ubiquiti',model:'UniFi Dream Machine',confidence:'verified'}, 'ubiquiti'],
+    [{manufacturer:'Cisco',model:'RV-series',confidence:'verified'}, 'cisco'],
+    [{manufacturer:'Aruba',model:'Instant On AP',confidence:'verified'}, 'aruba'],
+    [{manufacturer:'Juniper',model:'SRX',confidence:'verified'}, 'juniper'],
+    [{manufacturer:'DrayTek',model:'Vigor',confidence:'verified'}, 'draytek'],
+    [{manufacturer:'Ruijie',model:'Reyee',confidence:'verified'}, 'ruijie'],
+    [{manufacturer:'Cudy',model:'WR-series',confidence:'verified'}, 'cudy'],
+    [{manufacturer:'GL.iNet',model:'Flint',confidence:'verified'}, 'gl-inet'],
+    [{manufacturer:'Keenetic',model:'Giga',confidence:'verified'}, 'keenetic'],
+    [{manufacturer:'AVM',model:'FRITZ!Box 7590',confidence:'verified'}, 'avm-fritz'],
+    [{manufacturer:'ARRIS',model:'TG-series',confidence:'verified'}, 'arris'],
+    [{manufacturer:'Technicolor',model:'CGM-series',confidence:'verified'}, 'technicolor'],
+    [{manufacturer:'Sagemcom',model:'F@st-series',confidence:'verified'}, 'sagemcom'],
+    [{manufacturer:'Sercomm',model:'router gateway',confidence:'verified'}, 'sercomm'],
+    [{manufacturer:'Arcadyan',model:'gateway',confidence:'verified'}, 'arcadyan'],
+    [{manufacturer:'TOTOLINK',model:'A-series',confidence:'verified'}, 'totolink'],
+    [{manufacturer:'Synology',model:'RT-series',confidence:'verified'}, 'synology'],
+    [{manufacturer:'Calix',model:'GigaSpire',confidence:'verified'}, 'calix'],
+    [{manufacturer:'Adtran',model:'SDX',confidence:'verified'}, 'adtran']
   ];
   for (const [identity, expected] of cases) {
     assert.equal(registry.identifyAdapter(identity).id, expected);
