@@ -90,7 +90,7 @@ function validateXmlReferences(value) {
   }
 }
 function validateXmlStructure(xml) {
-  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s+[^<>]*?)?\\s*\\/?>(?:)|[^<]+|</g;
   const stack = [];
   let rootName = "";
   let offset = 0;
@@ -101,34 +101,58 @@ function validateXmlStructure(xml) {
     if (token.startsWith("<!--") || token.startsWith("<?")) continue;
     if (!token.startsWith("<")) { validateXmlReferences(token); continue; }
     if (token === "<") throw new Error("invalid_cwmp_xml_structure");
-    const closing = /^<\//.test(token);
-    const selfClosing = /\/>$/.test(token);
-    const name = token.match(/^<\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
+    const closing = /^<\\//.test(token);
+    const selfClosing = /\\/>$/.test(token);
+    const name = token.match(/^<\\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) throw new Error("invalid_cwmp_xml_structure");
-    if (!closing) {
-      const attributeText = token.slice(name.length + 1).replace(/\s*\/?>(?:)$/, "");
-      const attributeNames = new Set();
-      let attributeOffset = 0;
-      const attributePattern = /\s+([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*("[^"]*"|'[^']*')/y;
-      while (attributeOffset < attributeText.length) {
-        attributePattern.lastIndex = attributeOffset;
-        const attribute = attributePattern.exec(attributeText);
-        if (!attribute) throw new Error("invalid_cwmp_xml_structure");
-        validateXmlReferences(attribute[2].slice(1, -1));
-        if (attributeNames.has(attribute[1])) throw new Error("invalid_cwmp_xml_structure");
-        attributeNames.add(attribute[1]);
-        attributeOffset = attributePattern.lastIndex;
-      }
-    }
     if (closing) {
-      if (selfClosing || stack.pop() !== name) throw new Error("invalid_cwmp_xml_structure");
-    } else {
-      if (stack.length === 0) {
-        if (rootName) throw new Error("invalid_cwmp_xml_structure");
-        rootName = name;
-      }
-      if (!selfClosing) stack.push(name);
+      if (selfClosing || stack.pop()?.name !== name) throw new Error("invalid_cwmp_xml_structure");
+      continue;
     }
+    if (stack.length === 0) {
+      if (rootName) throw new Error("invalid_cwmp_xml_structure");
+      rootName = name;
+    }
+    const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
+    namespaces.set("xml", "http://www.w3.org/XML/1998/namespace");
+    const attributeText = token.slice(name.length + 1).replace(/\\s*\\/?>$/, "");
+    const attributes = [];
+    const attributeNames = new Set();
+    let attributeOffset = 0;
+    const attributePattern = /\\s+([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*("[^"]*"|'[^']*')/y;
+    while (attributeOffset < attributeText.length) {
+      attributePattern.lastIndex = attributeOffset;
+      const attribute = attributePattern.exec(attributeText);
+      if (!attribute) throw new Error("invalid_cwmp_xml_structure");
+      validateXmlReferences(attribute[2].slice(1, -1));
+      if (attributeNames.has(attribute[1])) throw new Error("invalid_cwmp_xml_structure");
+      attributeNames.add(attribute[1]);
+      attributes.push({ name: attribute[1], value: attribute[2].slice(1, -1) });
+      attributeOffset = attributePattern.lastIndex;
+    }
+    for (const attribute of attributes) {
+      if (attribute.name === "xmlns") namespaces.set("", attribute.value);
+      else if (attribute.name.startsWith("xmlns:")) {
+        const prefix = attribute.name.slice(6);
+        if (!prefix || prefix === "xmlns" || (prefix === "xml" && attribute.value !== "http://www.w3.org/XML/1998/namespace") || attribute.value === "") throw new Error("invalid_cwmp_xml_structure");
+        namespaces.set(prefix, attribute.value);
+      }
+    }
+    const elementPrefix = name.includes(":") ? name.slice(0, name.indexOf(":")) : "";
+    if (elementPrefix && !namespaces.has(elementPrefix)) throw new Error("invalid_cwmp_xml_structure");
+    const expandedAttributes = new Set();
+    for (const attribute of attributes) {
+      if (attribute.name === "xmlns" || attribute.name.startsWith("xmlns:")) continue;
+      const separator = attribute.name.indexOf(":");
+      const prefix = separator < 0 ? "" : attribute.name.slice(0, separator);
+      if (prefix && !namespaces.has(prefix)) throw new Error("invalid_cwmp_xml_structure");
+      const namespace = prefix ? namespaces.get(prefix) : "";
+      const localName = separator < 0 ? attribute.name : attribute.name.slice(separator + 1);
+      const expandedName = namespace + "\\u0000" + localName;
+      if (expandedAttributes.has(expandedName)) throw new Error("invalid_cwmp_xml_structure");
+      expandedAttributes.add(expandedName);
+    }
+    if (!selfClosing) stack.push({ name, namespaces });
   }
   if (offset !== xml.length || stack.length !== 0 || !rootName) throw new Error("invalid_cwmp_xml_structure");
   return rootName;
