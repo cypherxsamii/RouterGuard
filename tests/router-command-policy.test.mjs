@@ -7,9 +7,17 @@ const base = {
   integrationId: 'huawei-hg8546m',
   action: 'read_clients'
 };
-const verified = { plan: 'basic', adapterVerified: true, capabilityVerified: true };
+const verified = { plan: 'basic', adapterVerified: true, capabilityVerified: true, routerIdentityVerified: true, routerSideAuthorizationVerified: true };
 test('allows a verified read-only operation when trusted server evidence permits it', () => {
   assert.equal(authorizeRouterCommand(base, verified).allowed, true);
+});
+test('profile attestation alone cannot verify physical router identity or authorize a command', () => {
+  const evidence = { plan: 'basic', adapterVerified: true, capabilityVerified: true, profileAttestationValid: true };
+  assert.equal(authorizeRouterCommand(base, evidence).code, 'router_identity_unverified');
+});
+test('verified identity still requires separate router-side authorization', () => {
+  const evidence = { plan: 'basic', adapterVerified: true, capabilityVerified: true, routerIdentityVerified: true, routerSideAuthorizationVerified: false };
+  assert.equal(authorizeRouterCommand(base, evidence).code, 'router_side_authorization_required');
 });
 test('does not trust client-supplied plan or adapter verification fields', () => {
   const result = authorizeRouterCommand({ ...base, plan: 'pro', adapterVerified: true, capabilityVerified: true }, { plan: 'basic', adapterVerified: false, capabilityVerified: false });
