@@ -151,7 +151,7 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
       "No router credentials, cookies, device inventory or traffic history are stored by this registry.",
       "No router action is implemented or authorized by this metadata endpoint."
     ]
-  }
+  },
 
   ...[
     ["openwrt", "OpenWrt"], ["mikrotik-routeros", "MikroTik"], ["opnsense", "OPNsense"],
