@@ -375,3 +375,16 @@ test('CWMP Inform rejects identity fields that mix namespace identities', () => 
   ).replace('</DeviceId>', '</attacker:DeviceId>');
   assert.throws(() => parseCwmpInform(mixedDeviceId), /cwmp_device_identity_invalid|cwmp_device_identity_missing/);
 });
+
+
+test('CWMP XML parsers reject non-whitespace text outside the document element', () => {
+  const informWithoutDeclaration = inform.replace('<?xml version="1.0" encoding="UTF-8"?>', '');
+  assert.equal(parseCwmpInform('  \n' + informWithoutDeclaration + '\n  ').serialNumber, 'RG-ONT-12345');
+  assert.throws(() => parseCwmpInform('unexpected-prefix' + informWithoutDeclaration), /invalid_cwmp_xml_structure/);
+  assert.throws(() => parseCwmpInform(informWithoutDeclaration + 'unexpected-suffix'), /invalid_cwmp_xml_structure/);
+
+  const response = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList/></GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(' \n' + response + '\n '), {});
+  assert.throws(() => parseCwmpParameterValuesResponse('unexpected-prefix' + response), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(response + 'unexpected-suffix'), /invalid_cwmp_parameter_values_response/);
+});
