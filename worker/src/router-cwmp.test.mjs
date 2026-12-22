@@ -77,7 +77,7 @@ test("parameter parser returns only allowlisted read-only fields", () => {
     <ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG-Example</Value></ParameterValueStruct>
     <ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.UpTime</Name><Value>12345</Value></ParameterValueStruct>
     <ParameterValueStruct><Name>InternetGatewayDevice.Users.User.1.Password</Name><Value>secret</Value></ParameterValueStruct>
-  </ParameterList></GetParameterValuesResponse></soap:Body></soap:Envelope>`;
+  </ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>`;
   assert.deepEqual(parseCwmpParameterValuesResponse(xml), { model: "HG-Example", uptime: "12345" });
 });
 
