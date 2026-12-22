@@ -221,8 +221,8 @@ const CWMP_NAMESPACE_PATTERN = /^urn:dslforum-org:cwmp-1-[0-3]$/;
 
 export function parseCwmpInform(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
-  if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
   const safeXml = stripAndValidateXmlComments(xml);
+  if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
   const rootName = validateXmlStructure(safeXml);
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_envelope");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
@@ -288,8 +288,8 @@ const CWMP_READONLY_PARAMETERS = Object.freeze({
 });
 export function parseCwmpParameterValuesResponse(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
-  if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
   const safeXml = stripAndValidateXmlComments(xml);
+  if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch (error) {
     if (error?.message === "unsupported_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_character") throw error;
@@ -337,8 +337,9 @@ export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace) {
  return '<?xml version="1.0" encoding="UTF-8"?>'+'<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="'+cwmpNamespace+'"><soap-env:Header><cwmp:ID soap-env:mustUnderstand="1">'+cwmpId+'</cwmp:ID></soap-env:Header><soap-env:Body><cwmp:GetParameterValues><ParameterNames xmlns:soap-enc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" soap-enc:arrayType="xsd:string['+paths.length+']">'+paths.map(path=>'<string>'+path+'</string>').join('')+'</ParameterNames><ParameterKey>RouterGuardReadOnlyInfo</ParameterKey></cwmp:GetParameterValues></soap-env:Body></soap-env:Envelope>';
 }
 export function readCwmpHeaderId(xml) {
-  if (typeof xml !== "string" || xml.length > 65536 || /<!/i.test(xml)) throw new Error("invalid_cwmp_xml");
+  if (typeof xml !== "string" || xml.length > 65536) throw new Error("invalid_cwmp_xml");
   const safeXml = stripAndValidateXmlComments(xml);
+  if (/<!/i.test(safeXml)) throw new Error("invalid_cwmp_xml");
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_xml"); }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_xml");
