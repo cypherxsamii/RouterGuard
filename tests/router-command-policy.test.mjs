@@ -7,7 +7,7 @@ const base = {
   integrationId: 'huawei-hg8546m',
   action: 'read_clients'
 };
-const verified = { plan: 'basic', adapterVerified: true, capabilityVerified: true };
+const verified = { plan: 'basic', adapterVerified: true, capabilityVerified: true, routerIdentityVerified: true, routerSideAuthorizationVerified: true };
 test('allows a verified read-only operation when trusted server evidence permits it', () => {
   assert.equal(authorizeRouterCommand(base, verified).allowed, true);
 });
@@ -22,7 +22,7 @@ test('rejects public, loopback and link-local targets', () => {
 });
 test('write operations require owner confirmation and a server-recorded recovery path', () => {
   const request = { ...base, action: 'block_device', ownerConfirmed: true };
-  const evidence = { plan: 'advanced', adapterVerified: true, capabilityVerified: true };
+  const evidence = { plan: 'advanced', adapterVerified: true, capabilityVerified: true, routerIdentityVerified: true, routerSideAuthorizationVerified: true };
   assert.equal(authorizeRouterCommand({ ...request, ownerConfirmed: false }, evidence).code, 'owner_confirmation_required');
   assert.equal(authorizeRouterCommand(request, evidence).code, 'recovery_required');
   assert.equal(authorizeRouterCommand(request, { ...evidence, recoveryPrepared: true }).allowed, true);

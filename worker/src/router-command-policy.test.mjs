@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {authorizeRouterCommand,routerCommandActionNames} from './router-command-policy.mjs';
 
 const base={routerProfileId:'profile_123',gateway:'192.168.100.1',integrationId:'huawei-hg8546m',action:'read_status',ownerConfirmed:false};
-const trusted={plan:'basic',adapterVerified:true,capabilityVerified:true};
+const trusted={plan:'basic',adapterVerified:true,capabilityVerified:true,routerIdentityVerified:true,routerSideAuthorizationVerified:true};
 
 test('only explicitly allowlisted router actions are recognized',()=>{
   const names=routerCommandActionNames();
@@ -49,6 +49,14 @@ test('read-only operations do not require write confirmation or recovery evidenc
   assert.equal(result.write,false);
 });
 
+test('account-profile attestation alone cannot authorize a router command',()=>{
+  const profileOnly={plan:'basic',adapterVerified:true,capabilityVerified:true,profileAttestationValid:true};
+  assert.equal(authorizeRouterCommand(base,profileOnly).code,'router_identity_unverified');
+});
+test('verified router identity still requires router-side authorization',()=>{
+  const noRouterConsent={...trusted,routerSideAuthorizationVerified:false};
+  assert.equal(authorizeRouterCommand(base,noRouterConsent).code,'router_side_authorization_required');
+});
 test('invalid or missing trusted plan evidence fails closed',()=>{
   assert.equal(authorizeRouterCommand(base,{}).code,'plan_required');
   assert.equal(authorizeRouterCommand(base,{...trusted,plan:'enterprise'}).code,'plan_required');

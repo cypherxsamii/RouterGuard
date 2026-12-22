@@ -566,6 +566,8 @@ export default {
         plan: entitlement?.plan === "advanced" || entitlement?.plan === "pro" ? entitlement.plan : "basic",
         adapterVerified,
         capabilityVerified,
+        routerIdentityVerified: false,
+        routerSideAuthorizationVerified: false,
         recoveryPrepared: false
       });
 
