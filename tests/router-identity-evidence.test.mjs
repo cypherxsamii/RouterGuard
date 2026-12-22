@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import ts from 'typescript';
+
+const source = await readFile(new URL('../src/routerIdentityEvidence.ts', import.meta.url), 'utf8');
+const compiled = ts.transpileModule(source, {
+  compilerOptions: {module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022}
+}).outputText;
+const evidenceModule = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'));
+const now = Date.parse('2026-12-22T12:00:00.000Z');
+const validEvidence = () => ({
+  identity: {manufacturer:'Huawei',model:'HG8546M',firmware:'V5R020C00S255',confidence:'verified'},
+  hardwareRevision:'180F.A',
+  source:'authenticated_router_api',
+  authenticated:true,
+  challengeVerified:true,
+  observedAt:'2026-12-22T11:59:00.000Z',
+  expiresAt:'2026-12-22T12:04:00.000Z'
+});
+
+test('only fresh authenticated router-side evidence with complete identity can verify', () => {
+  const result = evidenceModule.assessRouterIdentityEvidence(validEvidence(), now);
+  assert.equal(result.status, 'verified');
+  assert.equal(result.verifiedAt, '2026-12-22T11:59:00.000Z');
+  assert.deepEqual(result.reasons, []);
+});
+
+test('manual profile, registry match and readable gateway page can never verify identity', () => {
+  for (const source of ['manual_profile','registry_match','gateway_http']) {
+    const result = evidenceModule.assessRouterIdentityEvidence({...validEvidence(),source}, now);
+    assert.equal(result.status, 'unverified');
+    assert.ok(result.reasons.some(reason => reason.includes('not an authenticated router management channel')));
+  }
+});
+
+test('account authentication without router-side challenge remains unverified', () => {
+  const result = evidenceModule.assessRouterIdentityEvidence({...validEvidence(),challengeVerified:false}, now);
+  assert.equal(result.status, 'unverified');
+  assert.ok(result.reasons.some(reason => reason.includes('router-side identity challenge')));
+});
+
+test('missing hardware, firmware or exact model cannot verify identity', () => {
+  for (const identity of [
+    {...validEvidence(),hardwareRevision:''},
+    {...validEvidence(),identity:{...validEvidence().identity,firmware:''}},
+    {...validEvidence(),identity:{...validEvidence().identity,model:''}}
+  ]) {
+    assert.equal(evidenceModule.assessRouterIdentityEvidence(identity, now).status, 'unverified');
+  }
+});
+
+test('stale, future-dated and expired evidence is rejected', () => {
+  const stale = {...validEvidence(),observedAt:'2026-12-22T11:50:00.000Z'};
+  const future = {...validEvidence(),observedAt:'2026-12-22T12:01:00.000Z'};
+  const expired = {...validEvidence(),expiresAt:'2026-12-22T11:59:30.000Z'};
+  for (const evidence of [stale,future,expired]) {
+    assert.equal(evidenceModule.assessRouterIdentityEvidence(evidence, now).status, 'unverified');
+  }
+});
+
+test('untrusted identity confidence and missing authentication fail closed', () => {
+  const lowConfidence = {...validEvidence(),identity:{...validEvidence().identity,confidence:'probable'}};
+  const unauthenticated = {...validEvidence(),authenticated:false};
+  assert.equal(evidenceModule.assessRouterIdentityEvidence(lowConfidence, now).status, 'unverified');
+  assert.equal(evidenceModule.assessRouterIdentityEvidence(unauthenticated, now).status, 'unverified');
+});
