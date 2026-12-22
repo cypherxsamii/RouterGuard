@@ -90,7 +90,7 @@ function validateXmlReferences(value) {
   }
 }
 function validateXmlStructure(xml) {
-  const tokens = /<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s+[^<>]*?)?\\s*\\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   let rootName = "";
   let offset = 0;
@@ -101,9 +101,9 @@ function validateXmlStructure(xml) {
     if (token.startsWith("<!--") || token.startsWith("<?")) continue;
     if (!token.startsWith("<")) { validateXmlReferences(token); continue; }
     if (token === "<") throw new Error("invalid_cwmp_xml_structure");
-    const closing = /^<\\//.test(token);
-    const selfClosing = /\\/>$/.test(token);
-    const name = token.match(/^<\\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
+    const closing = /^<\//.test(token);
+    const selfClosing = /\/>$/.test(token);
+    const name = token.match(/^<\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) throw new Error("invalid_cwmp_xml_structure");
     if (closing) {
       if (selfClosing || stack.pop()?.name !== name) throw new Error("invalid_cwmp_xml_structure");
@@ -115,11 +115,11 @@ function validateXmlStructure(xml) {
     }
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
     namespaces.set("xml", "http://www.w3.org/XML/1998/namespace");
-    const attributeText = token.slice(name.length + 1).replace(/\\s*\\/?>$/, "");
+    const attributeText = token.slice(name.length + 1).replace(/\s*\/?>$/, "");
     const attributes = [];
     const attributeNames = new Set();
     let attributeOffset = 0;
-    const attributePattern = /\\s+([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*("[^"]*"|'[^']*')/y;
+    const attributePattern = /\s+([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*("[^"]*"|'[^']*')/y;
     while (attributeOffset < attributeText.length) {
       attributePattern.lastIndex = attributeOffset;
       const attribute = attributePattern.exec(attributeText);
@@ -148,7 +148,7 @@ function validateXmlStructure(xml) {
       if (prefix && !namespaces.has(prefix)) throw new Error("invalid_cwmp_xml_structure");
       const namespace = prefix ? namespaces.get(prefix) : "";
       const localName = separator < 0 ? attribute.name : attribute.name.slice(separator + 1);
-      const expandedName = namespace + "\\u0000" + localName;
+      const expandedName = namespace + "\u0000" + localName;
       if (expandedAttributes.has(expandedName)) throw new Error("invalid_cwmp_xml_structure");
       expandedAttributes.add(expandedName);
     }
