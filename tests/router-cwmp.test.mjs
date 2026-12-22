@@ -201,3 +201,23 @@ test('CWMP parsers reject duplicate namespace declarations on a single XML eleme
   );
   assert.throws(() => parseCwmpParameterValuesResponse(duplicateOperationNamespace), /invalid_cwmp_parameter_values_response/);
 });
+
+test('CWMP XML parsers reject malformed entity references and forbidden XML characters', () => {
+  const malformedEntity = inform.replace('Huawei Technologies Co., Ltd', 'Huawei & Technologies');
+  assert.throws(() => parseCwmpInform(malformedEntity), /invalid_cwmp_xml_entity/);
+
+  const unknownEntity = inform.replace('Huawei Technologies Co., Ltd', 'Huawei &unknown; Technologies');
+  assert.throws(() => parseCwmpInform(unknownEntity), /unsupported_cwmp_xml_entity/);
+
+  const invalidCharacterReference = inform.replace('Huawei Technologies Co., Ltd', 'Huawei &#xFFFE;');
+  assert.throws(() => parseCwmpInform(invalidCharacterReference), /invalid_cwmp_xml_character/);
+
+  const malformedAttributeEntity = inform.replace(
+    'xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/"',
+    'xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/&broken"'
+  );
+  assert.throws(() => parseCwmpInform(malformedAttributeEntity), /invalid_cwmp_xml_entity/);
+
+  const forbiddenLiteralCharacter = inform.replace('Huawei Technologies Co., Ltd', 'Huawei\u0001');
+  assert.throws(() => parseCwmpInform(forbiddenLiteralCharacter), /invalid_cwmp_xml_character/);
+});
