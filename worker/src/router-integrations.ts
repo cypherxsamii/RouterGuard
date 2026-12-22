@@ -164,7 +164,12 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
     ["gl-inet", "GL.iNet"], ["keenetic", "Keenetic"], ["avm-fritz", "AVM"],
     ["arris", "ARRIS"], ["technicolor", "Technicolor"], ["sagemcom", "Sagemcom"],
     ["sercomm", "Sercomm"], ["arcadyan", "Arcadyan"], ["totolink", "TOTOLINK"],
-    ["synology", "Synology"], ["calix", "Calix"], ["adtran", "Adtran"]
+    ["synology", "Synology"], ["calix", "Calix"], ["adtran", "Adtran"],
+    ["google-nest", "Google Nest Wifi"], ["eero", "eero"], ["belkin", "Belkin"], ["buffalo", "Buffalo"],
+    ["fortinet", "Fortinet"], ["sophos", "Sophos"], ["sonicwall", "SonicWall"], ["palo-alto", "Palo Alto Networks"],
+    ["netgate-pfsense", "Netgate / pfSense"], ["firewalla", "Firewalla"], ["ruckus", "Ruckus"], ["cambium", "Cambium Networks"],
+    ["extreme-networks", "Extreme Networks"], ["comtrend", "Comtrend"], ["mitrastar", "MitraStar"], ["vantiva", "Vantiva"],
+    ["engenius", "EnGenius"], ["peplink", "Peplink"], ["watchguard", "WatchGuard"]
   ].map(([id, manufacturer]) => unverifiedVendorIntegration(id, manufacturer))
 
 ];
