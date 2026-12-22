@@ -194,7 +194,8 @@ export function parseCwmpParameterValuesResponse(xml) {
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");
   const responseOperations = [...bodies[0][1].matchAll(/<((?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   const responseNamespaces = elementNamespaceUris(safeXml, "GetParameterValuesResponse");
-  if (responseOperations.length !== 1 || responseNamespaces.length !== 1 || !CWMP_NAMESPACE_PATTERN.test(responseNamespaces[0])) throw new Error("invalid_cwmp_parameter_values_response");
+  if (responseOperations.length !== 1 || responseNamespaces.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
+  if (!CWMP_NAMESPACE_PATTERN.test(responseNamespaces[0])) throw new Error("namespace_invalid");
   const values = {};
   const structs = responseOperations[0][2].match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\s[^>]*)?>[\s\S]*?<\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\s*>/gi) || [];
   if (structs.length > 100) throw new Error("cwmp_parameter_count_exceeded");
