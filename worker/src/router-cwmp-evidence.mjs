@@ -27,13 +27,21 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
     reasons.push("The last authenticated CWMP Inform is missing, future-dated, or older than five minutes.");
   }
   if (!Number.isFinite(expiresAt) || expiresAt <= now) reasons.push("The CWMP enrollment is expired or has no valid expiry.");
-  if (!observedManufacturer || observedManufacturer !== expectedManufacturer) reasons.push("Router-reported manufacturer does not match the enrollment.");
+  const manufacturerMatches = observedManufacturer && expectedManufacturer &&
+    (observedManufacturer === expectedManufacturer ||
+      (expectedManufacturer.length >= 5 && observedManufacturer.startsWith(expectedManufacturer)) ||
+      (observedManufacturer.length >= 5 && expectedManufacturer.startsWith(observedManufacturer)));
+  if (!manufacturerMatches) reasons.push("Router-reported manufacturer does not match the enrollment.");
   if (!observedProductClass || observedProductClass !== expectedProductClass) reasons.push("Router-reported product class does not match the enrollment.");
   if (!observedSerial || (expectedSerial && observedSerial !== expectedSerial)) reasons.push("Router serial identity is missing or does not match the enrollment.");
 
   const deviceInfoComplete = ["manufacturer", "model", "hardwareVersion", "softwareVersion"]
     .every((key) => typeof deviceInfo?.[key] === "string" && deviceInfo[key].trim().length > 0);
   if (!deviceInfoComplete) reasons.push("Read-only model, hardware revision, and firmware details are not all available yet.");
+  const deviceInfoUpdatedAt = Date.parse(enrollment?.deviceInfoUpdatedAt || "");
+  if (!Number.isFinite(deviceInfoUpdatedAt) || deviceInfoUpdatedAt > now || now - deviceInfoUpdatedAt > 5 * 60 * 1000) {
+    reasons.push("Read-only DeviceInfo is missing, future-dated, or older than five minutes.");
+  }
   if (deviceInfoComplete && normalize(deviceInfo.manufacturer) !== observedManufacturer) {
     reasons.push("Read-only DeviceInfo manufacturer does not match the authenticated Inform identity.");
   }
