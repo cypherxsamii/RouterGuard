@@ -31,3 +31,19 @@ test("returns null for a valid SOAP Envelope containing no Inform operation", ()
 test("rejects Inform payloads beyond the XML body size limit", () => {
   assert.throws(() => parseCwmpInform(identity + " ".repeat(65536)), /cwmp_body_too_large/);
 });
+
+test("rejects a DeviceId hidden inside a nested Inform wrapper", () => {
+  const wrapped = identity.replace(
+    "<cwmp:Inform><DeviceId>",
+    "<cwmp:Inform><DeviceContainer><DeviceId>"
+  ).replace("</DeviceId></cwmp:Inform>", "</DeviceId></DeviceContainer></cwmp:Inform>");
+  assert.throws(() => parseCwmpInform(wrapped), /cwmp_device_identity_missing/);
+});
+
+test("rejects a nested DeviceId even when a direct DeviceId is also present", () => {
+  const duplicate = identity.replace(
+    "</DeviceId></cwmp:Inform>",
+    "</DeviceId><DeviceContainer><DeviceId><Manufacturer>Attacker</Manufacturer></DeviceId></DeviceContainer></cwmp:Inform>"
+  );
+  assert.throws(() => parseCwmpInform(duplicate), /cwmp_device_identity_missing/);
+});
