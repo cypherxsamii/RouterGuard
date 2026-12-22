@@ -1,7 +1,8 @@
 import {useCallback,useEffect,useState} from 'react';
 import {Copy,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';
 import {getApiBase} from './apiBase';
-type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null};
+type Evidence={channelStatus:'authenticated_fresh'|'not_ready';identityEvidence:'router_reported_identity_authenticated'|'incomplete';observedAt:string|null;deviceInfoComplete:boolean;reasons:string[];routerOwnership:'not_verified';routerControlAuthorized:false};
+type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;observedManufacturer:string|null;observedProductClass:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null;evidence?:Evidence};
 type IssuedConnection={id:string;acsUrl:string;username:string;password:string;expiresAt:string};
 const API_BASE=getApiBase();
 export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{profileId:string;manufacturer:string;model:string}){
@@ -41,7 +42,16 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
   <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><ShieldCheck size={17}/><b>Customer-side secure router connection (TR-069)</b><span style={{fontSize:12,opacity:.75}}>No PC agent / no extra gateway</span></div>
   <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard. This is a management connection, not an inline traffic gateway. Exact HG8546M firmware support and editable ACS settings are not yet verified.</p>
   {active&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>
-   <b>ACS status: {active.status==='connected'?'Router authenticated with RouterGuard':'Waiting for the router to contact RouterGuard'}</b>
+   <b>ACS status: {active.status==='connected'?'CWMP credential authenticated; identity evidence assessed separately':'Waiting for the router to contact RouterGuard'}</b>
+   <div aria-label="CWMP identity evidence" style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
+    <b style={{fontSize:13}}>Router identity evidence: {active.evidence?.channelStatus==='authenticated_fresh'?'Fresh authenticated evidence':'Not verified / needs attention'}</b>
+    <div style={{fontSize:12,marginTop:4}}>Identity evidence: {active.evidence?.identityEvidence==='router_reported_identity_authenticated'?'Router-reported identity authenticated':'Incomplete'}</div>
+    <div style={{fontSize:12,marginTop:4}}>Router ownership: Not verified</div>
+    <div style={{fontSize:12,marginTop:4}}>Router control: Not authorized</div>
+    <div style={{fontSize:12,marginTop:4}}>Read-only DeviceInfo complete: {active.evidence?.deviceInfoComplete?'Yes':'No'}</div>
+    {active.evidence?.observedAt&&<div style={{fontSize:12,marginTop:4}}>Evidence observed: {new Date(active.evidence.observedAt).toLocaleString()}</div>}
+    {(!active.evidence||active.evidence.channelStatus!=='authenticated_fresh')&&<ul style={{margin:'6px 0 0',paddingLeft:18,fontSize:12}}>{(active.evidence?.reasons?.length?active.evidence.reasons:['Evidence assessment is not available. Refresh status to try again.']).map((reason,index)=><li key={index}>{reason}</li>)}</ul>}
+   </div>
    {active.serialNumber&&<div style={{fontSize:12,marginTop:4}}>Router-reported serial: {active.serialNumber}</div>}
    {active.lastInformAt&&<div style={{fontSize:12,marginTop:4}}>Last contact: {new Date(active.lastInformAt).toLocaleString()}</div>}
    <div style={{fontSize:12,marginTop:4}}>Authenticated contact count: {active.informCount}</div>
