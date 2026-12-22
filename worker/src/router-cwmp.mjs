@@ -57,7 +57,7 @@ function readUniqueIdentityElement(xml, localName, expectedNamespace) {
   const elements = [...xml.matchAll(elementPattern)];
   const namespaces = elementNamespaceUris(xml, localName);
   const identityDepths = [];
-  const tokens = /<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s+[^<>]*?)?\\s*\\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   for (const match of xml.matchAll(tokens)) {
     const token = match[0];
@@ -71,7 +71,7 @@ function readUniqueIdentityElement(xml, localName, expectedNamespace) {
     if ((name.split(":").at(-1) || "").toLowerCase() === localName.toLowerCase()) {
       identityDepths.push(stack.length);
     }
-    if (!/\\/>$/.test(token)) stack.push(name);
+    if (!\/>$/.test(token)) stack.push(name);
   }
   if (tags.length > 1 || elements.length > 1 || namespaces.length !== 1 ||
     namespaces[0] !== expectedNamespace || identityDepths.length !== 1 ||
