@@ -1,6 +1,7 @@
 import {useMemo,useState} from 'react';
 import {Activity,Download,ExternalLink,Network,ShieldCheck} from 'lucide-react';
 import type {Capability,RouterIdentity} from './types';
+import {identifyAdapter} from './adapters/registry';
 import {assessFeatureAccess,type RouterPlan} from './routerAccessPolicy';
 
 function isPrivateGateway(value:string):boolean{
@@ -34,6 +35,7 @@ export function TrafficPage(){
 
 export function CompatibilityPage({router,capabilities,plan='basic'}:{router:RouterIdentity;capabilities:Capability[];plan?:RouterPlan}){
  const available=useMemo(()=>capabilities.filter(item=>item.state==='available').length,[capabilities]);
+ const detectedAdapter=useMemo(()=>identifyAdapter(router),[router]);
  function exportReport(){
   const report={format:'routerguard-compatibility-report',version:1,createdAt:new Date().toISOString(),router:{manufacturer:router.manufacturer,model:router.model,firmware:router.firmware||'',confidence:router.confidence},capabilities};
   const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});
@@ -43,6 +45,7 @@ export function CompatibilityPage({router,capabilities,plan='basic'}:{router:Rou
   <section className="panel">
    <div className="paneltitle"><div><h2><ShieldCheck size={17}/> Router compatibility report</h2><p>Capability status is evaluated against the saved router identity.</p></div><button type="button" className="outline" onClick={exportReport}><Download size={14}/> Export report</button></div>
    <div className="ready"><strong>{available}</strong><span>of {capabilities.length} capabilities verified available</span></div>
+   <div className="safe" style={{margin:'12px 0'}}><b>Detected adapter family:</b> {detectedAdapter.label} <span className="pill unknown">Identity {router.confidence}</span><p style={{margin:'6px 0 0'}}>This is a manufacturer/model match from the saved profile, not live router discovery or authentication. Exact hardware revision, firmware, management protocol and owner authorization must still be verified before controls are enabled.</p></div>
    <div className="capability-list">{capabilities.map(item=>{const access=assessFeatureAccess(plan,item);return <div className="caprow" key={item.id}><div><b>{item.label}</b><p>{item.reason}</p><small>Plan access: {access.label}</small></div><span className={'pill '+(access.state==='available'?'available':access.state==='locked'?'unsupported':'unknown')}>{access.label}</span></div>})}</div>
    <p className="plan-footnote">Router profile: {router.manufacturer||'Unknown manufacturer'} {router.model||'· model not supplied'} · Firmware: {router.firmware||'Not supplied'}</p>
   </section>
