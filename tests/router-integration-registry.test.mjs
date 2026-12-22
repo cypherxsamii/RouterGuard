@@ -114,3 +114,15 @@ test('frontend does not describe account-profile attestation as proof of router 
   assert.ok(assistant.includes('router-side authorization'));
   assert.ok(!assistant.includes('signed profile ownership check'));
 });
+
+
+test('command authorization requires independent router identity and router-side authorization evidence',()=>{
+  const policy=read('../worker/src/router-command-policy.mjs');
+  assert.ok(policy.includes('trustedEvidence.routerIdentityVerified !== true'));
+  assert.ok(policy.includes('trustedEvidence.routerSideAuthorizationVerified !== true'));
+  assert.ok(policy.includes('router_identity_unverified'));
+  assert.ok(policy.includes('router_side_authorization_required'));
+  assert.ok(worker.includes('routerIdentityVerified: false'));
+  assert.ok(worker.includes('routerSideAuthorizationVerified: false'));
+  assert.ok(worker.includes('Account-profile attestation is not router identity or router-side consent.'));
+});
