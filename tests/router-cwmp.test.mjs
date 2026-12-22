@@ -308,3 +308,44 @@ test('CWMP XML parser bounds nesting depth and total element count', () => {
   const excessiveElements = envelopeStart + '<x/>'.repeat(4095) + envelopeEnd;
   assert.throws(() => parseCwmpInform(excessiveElements), /invalid_cwmp_xml_structure/);
 });
+
+
+test('CWMP XML parsers reject malformed qualified element and attribute names', () => {
+  const multipleElementColons = inform.replace('<cwmp:Inform>', '<cwmp:bad:Inform>');
+  assert.throws(() => parseCwmpInform(multipleElementColons), /invalid_cwmp_xml_structure/);
+
+  const emptyElementLocalName = inform.replace('<cwmp:Inform>', '<cwmp:>');
+  assert.throws(() => parseCwmpInform(emptyElementLocalName), /invalid_cwmp_xml_structure/);
+
+  const multipleAttributeColons = inform.replace(
+    '<cwmp:Inform>',
+    '<cwmp:Inform xmlns:meta="urn:meta" meta:bad:role="reader">'
+  );
+  assert.throws(() => parseCwmpInform(multipleAttributeColons), /invalid_cwmp_xml_structure/);
+
+  const invalidAttributePrefix = inform.replace(
+    '<cwmp:Inform>',
+    '<cwmp:Inform 1meta:role="reader">'
+  );
+  assert.throws(() => parseCwmpInform(invalidAttributePrefix), /invalid_cwmp_xml_structure/);
+});
+
+test('CWMP XML numeric character references accept XML whitespace and reject forbidden code points', () => {
+  const tabReference = inform.replace(
+    'Huawei Technologies Co., Ltd',
+    'Huawei&#x9;Technologies Co., Ltd'
+  );
+  assert.equal(parseCwmpInform(tabReference).manufacturer, 'Huawei\tTechnologies Co., Ltd');
+
+  const lineFeedReference = inform.replace(
+    'Huawei Technologies Co., Ltd',
+    'Huawei&#10;Technologies Co., Ltd'
+  );
+  assert.equal(parseCwmpInform(lineFeedReference).manufacturer, 'Huawei\nTechnologies Co., Ltd');
+
+  const nullReference = inform.replace(
+    'Huawei Technologies Co., Ltd',
+    'Huawei&#0;Technologies Co., Ltd'
+  );
+  assert.throws(() => parseCwmpInform(nullReference), /invalid_cwmp_xml_character/);
+});
