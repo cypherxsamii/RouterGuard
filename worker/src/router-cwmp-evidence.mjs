@@ -1,0 +1,51 @@
+function normalize(value) {
+  return typeof value === "string" ? value.trim().toLowerCase().replace(/[^a-z0-9]/g, "") : "";
+}
+
+export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
+  const reasons = [];
+  const status = enrollment?.status;
+  const lastInformAt = Date.parse(enrollment?.lastInformAt || "");
+  const expiresAt = Date.parse(enrollment?.expiresAt || "");
+  const observedManufacturer = normalize(enrollment?.observedManufacturer);
+  const expectedManufacturer = normalize(enrollment?.manufacturer);
+  const observedProductClass = normalize(enrollment?.observedProductClass);
+  const expectedProductClass = normalize(enrollment?.productClass);
+  const observedSerial = normalize(enrollment?.serialNumber);
+  const expectedSerial = normalize(enrollment?.expectedSerialNumber);
+  let deviceInfo = {};
+  try {
+    deviceInfo = typeof enrollment?.deviceInfoJson === "string"
+      ? JSON.parse(enrollment.deviceInfoJson)
+      : enrollment?.deviceInfoJson || {};
+  } catch {
+    reasons.push("Read-only device information is not valid JSON.");
+  }
+
+  if (status !== "connected") reasons.push("The router has not completed an authenticated CWMP Inform.");
+  if (!Number.isFinite(lastInformAt) || lastInformAt > now || now - lastInformAt > 5 * 60 * 1000) {
+    reasons.push("The last authenticated CWMP Inform is missing, future-dated, or older than five minutes.");
+  }
+  if (!Number.isFinite(expiresAt) || expiresAt <= now) reasons.push("The CWMP enrollment is expired or has no valid expiry.");
+  if (!observedManufacturer || observedManufacturer !== expectedManufacturer) reasons.push("Router-reported manufacturer does not match the enrollment.");
+  if (!observedProductClass || observedProductClass !== expectedProductClass) reasons.push("Router-reported product class does not match the enrollment.");
+  if (!observedSerial || (expectedSerial && observedSerial !== expectedSerial)) reasons.push("Router serial identity is missing or does not match the enrollment.");
+
+  const deviceInfoComplete = ["manufacturer", "model", "hardwareVersion", "softwareVersion"]
+    .every((key) => typeof deviceInfo?.[key] === "string" && deviceInfo[key].trim().length > 0);
+  if (!deviceInfoComplete) reasons.push("Read-only model, hardware revision, and firmware details are not all available yet.");
+  if (deviceInfoComplete && normalize(deviceInfo.manufacturer) !== observedManufacturer) {
+    reasons.push("Read-only DeviceInfo manufacturer does not match the authenticated Inform identity.");
+  }
+
+  const channelAuthenticated = reasons.length === 0;
+  return {
+    channelStatus: channelAuthenticated ? "authenticated_fresh" : "not_ready",
+    identityEvidence: channelAuthenticated ? "router_reported_identity_authenticated" : "incomplete",
+    observedAt: Number.isFinite(lastInformAt) ? new Date(lastInformAt).toISOString() : null,
+    deviceInfoComplete,
+    reasons,
+    routerOwnership: "not_verified",
+    routerControlAuthorized: false
+  };
+}
