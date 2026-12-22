@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseCwmpParameterValuesResponse } from "./router-cwmp.mjs";
 
 function response(value) {
-  return "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse>" +
+  return "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0">" +
     "<ParameterList><ParameterValueStruct><Name>Device.DeviceInfo.ModelName</Name>" +
     "<Value>" + value + "</Value></ParameterValueStruct></ParameterList>" +
     "</GetParameterValuesResponse></soap:Body></soap:Envelope>";
