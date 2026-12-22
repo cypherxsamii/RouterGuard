@@ -349,3 +349,21 @@ test('CWMP XML numeric character references accept XML whitespace and reject for
   );
   assert.throws(() => parseCwmpInform(nullReference), /invalid_cwmp_xml_character/);
 });
+
+
+test('CWMP Inform rejects identity fields that mix namespace identities', () => {
+  const mixedManufacturer = inform.replace(
+    '<DeviceId>',
+    '<DeviceId xmlns:attacker="urn:attacker">'
+  ).replace(
+    '<Manufacturer>Huawei Technologies Co., Ltd</Manufacturer>',
+    '<attacker:Manufacturer>Huawei Technologies Co., Ltd</attacker:Manufacturer>'
+  );
+  assert.throws(() => parseCwmpInform(mixedManufacturer), /cwmp_device_identity_invalid/);
+
+  const mixedDeviceId = inform.replace(
+    '<DeviceId>',
+    '<attacker:DeviceId xmlns:attacker="urn:attacker">'
+  ).replace('</DeviceId>', '</attacker:DeviceId>');
+  assert.throws(() => parseCwmpInform(mixedDeviceId), /cwmp_device_identity_invalid|cwmp_device_identity_missing/);
+});

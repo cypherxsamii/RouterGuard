@@ -50,12 +50,15 @@ function readElement(xml, localName) {
   const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
   return match ? decodeXmlText(match[2]) : "";
 }
-function readUniqueIdentityElement(xml, localName) {
+function readUniqueIdentityElement(xml, localName, expectedNamespace) {
   const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?(?:\\/?>)", "gi");
   const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "gi");
   const tags = [...xml.matchAll(tagPattern)];
   const elements = [...xml.matchAll(elementPattern)];
-  if (tags.length > 1 || elements.length > 1) throw new Error("cwmp_device_identity_invalid");
+  const namespaces = elementNamespaceUris(xml, localName);
+  if (tags.length > 1 || elements.length > 1 || namespaces.length !== 1 || namespaces[0] !== expectedNamespace) {
+    throw new Error("cwmp_device_identity_invalid");
+  }
   return elements.length === 1 ? decodeXmlText(elements[0][2]) : "";
 }
 function isValidXmlCharacter(codePoint) {
@@ -259,14 +262,16 @@ export function parseCwmpInform(xml) {
   const informXml = informOperations[0][2];
   const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s[^>]*)?(?:\/?>)/gi)];
   const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
-  if (deviceIdTags.length !== 1 || deviceIds.length !== 1) throw new Error("cwmp_device_identity_missing");
+  const deviceIdNamespaces = elementNamespaceUris(informXml, "DeviceId");
+  if (deviceIdTags.length !== 1 || deviceIds.length !== 1 || deviceIdNamespaces.length !== 1) throw new Error("cwmp_device_identity_missing");
   const deviceId = deviceIds[0];
+  const deviceIdNamespace = deviceIdNamespaces[0];
   const namespaceMatch = safeXml.match(/xmlns:[A-Za-z0-9_.-]+=["'](urn:dslforum-org:cwmp-1-[0-3])["']/i);
   const identity = {
-    manufacturer: readUniqueIdentityElement(deviceId[2], "Manufacturer"),
-    oui: readUniqueIdentityElement(deviceId[2], "OUI"),
-    productClass: readUniqueIdentityElement(deviceId[2], "ProductClass"),
-    serialNumber: readUniqueIdentityElement(deviceId[2], "SerialNumber"),
+    manufacturer: readUniqueIdentityElement(deviceId[0], "Manufacturer", deviceIdNamespace),
+    oui: readUniqueIdentityElement(deviceId[0], "OUI", deviceIdNamespace),
+    productClass: readUniqueIdentityElement(deviceId[0], "ProductClass", deviceIdNamespace),
+    serialNumber: readUniqueIdentityElement(deviceId[0], "SerialNumber", deviceIdNamespace),
     cwmpId: (() => {
       try { return readCwmpHeaderId(safeXml); }
       catch { throw new Error("cwmp_header_id_or_namespace_invalid"); }
