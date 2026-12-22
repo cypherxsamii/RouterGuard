@@ -1,37 +1,59 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
 
 const source = await readFile(new URL('../src/adapters/registry.ts', import.meta.url), 'utf8');
-
-const vendors = [
-  ['huawei-hg8546m', 'Huawei HG8546M'],
-  ['openwrt', 'OpenWrt'],
-  ['mikrotik-routeros', 'MikroTik RouterOS'],
-  ['opnsense', 'OPNsense'],
-  ['tp-link', 'TP-Link'],
-  ['zte', 'ZTE'],
-  ['asus', 'ASUS'],
-  ['netgear', 'NETGEAR'],
-  ['d-link', 'D-Link'],
-  ['tenda', 'Tenda'],
-  ['mercusys', 'Mercusys']
-];
-
-test('adapter registry contains the expected vendor families and labels', () => {
-  for (const [id, label] of vendors) {
-    assert.ok(source.includes("id:'" + id + "'"), 'missing adapter id: ' + id);
-    assert.ok(source.includes("label:'" + label + "'"), 'missing adapter label: ' + label);
+const compiled = ts.transpileModule(source, {
+  compilerOptions: {
+    module: ts.ModuleKind.ESNext,
+    target: ts.ScriptTarget.ES2022
   }
-  assert.match(source, /id:'generic'/);
+}).outputText;
+const registry = await import('data:text/javascript;base64,' + Buffer.from(compiled).toString('base64'));
+
+test('identifies supported adapter families from verified router identities', () => {
+  const cases = [
+    [{manufacturer:'Huawei',model:'HG8546M',confidence:'verified'}, 'huawei-hg8546m'],
+    [{manufacturer:'OpenWrt',model:'OpenWrt 23.05',confidence:'verified'}, 'openwrt'],
+    [{manufacturer:'MikroTik',model:'RouterOS hAP ac2',confidence:'verified'}, 'mikrotik-routeros'],
+    [{manufacturer:'OPNsense',model:'OPNsense appliance',confidence:'verified'}, 'opnsense'],
+    [{manufacturer:'TP-Link',model:'Archer',confidence:'verified'}, 'tp-link'],
+    [{manufacturer:'ZTE',model:'F680',confidence:'verified'}, 'zte'],
+    [{manufacturer:'ASUS',model:'RT-AX',confidence:'verified'}, 'asus'],
+    [{manufacturer:'NETGEAR',model:'R-series',confidence:'verified'}, 'netgear'],
+    [{manufacturer:'D-Link',model:'DIR-series',confidence:'verified'}, 'd-link'],
+    [{manufacturer:'Tenda',model:'AC-series',confidence:'verified'}, 'tenda'],
+    [{manufacturer:'Mercusys',model:'MR-series',confidence:'verified'}, 'mercusys']
+  ];
+  for (const [identity, expected] of cases) {
+    assert.equal(registry.identifyAdapter(identity).id, expected);
+  }
 });
 
-test('unverified identities downgrade all assessed capabilities to unknown', () => {
-  assert.match(source, /if\(r\.confidence==='verified'\)return capabilities;/);
-  assert.match(source, /state:'unknown'/);
-  assert.match(source, /Router identity is not verified\./);
+test('falls back to the generic adapter for an unrecognized router', () => {
+  assert.deepEqual(
+    registry.identifyAdapter({manufacturer:'Unknown Co',model:'Mystery',confidence:'verified'}),
+    {id:'generic',label:'Generic router'}
+  );
 });
 
-test('Huawei packet capture remains explicitly unsupported', () => {
-  assert.match(source, /id:'pcap',[\s\S]*?state:'unsupported'/);
+test('unverified identities cannot expose available capabilities', () => {
+  for (const confidence of ['probable', 'unknown']) {
+    const capabilities = registry.assessCapabilities({
+      manufacturer:'OpenWrt',model:'OpenWrt',confidence
+    });
+    assert.ok(capabilities.length > 0);
+    assert.ok(capabilities.every(capability => capability.state === 'unknown'));
+    assert.ok(capabilities.every(capability => capability.reason.startsWith('Router identity is not verified. ')));
+  }
+});
+
+test('verified identity retains conservative capability states', () => {
+  const capabilities = registry.assessCapabilities({
+    manufacturer:'Huawei',model:'HG8546M',confidence:'verified'
+  });
+  assert.equal(capabilities.find(capability => capability.id === 'pcap')?.state, 'unsupported');
+  assert.equal(capabilities.find(capability => capability.id === 'status')?.state, 'requires_setup');
+  assert.ok(capabilities.every(capability => capability.state !== 'available'));
 });
