@@ -29,6 +29,12 @@ test("rejects malformed, incomplete, unsupported and oversized Inform messages",
   assert.throws(() => parseCwmpInform("x".repeat(65537)), /cwmp_body_too_large/);
 });
 
+test("Inform parser ignores nested Inform operations that are not direct SOAP Body children", () => {
+  const nested = inform().replace("<soap:Body><cwmp:Inform>", "<soap:Body><Wrapper><cwmp:Inform>")
+    .replace("</cwmp:Inform></soap:Body>", "</cwmp:Inform></Wrapper></soap:Body>");
+  assert.equal(parseCwmpInform(nested), null);
+});
+
 test("Inform parser reads DeviceId only from the single Inform operation in SOAP Body", () => {
   const valid = inform();
   const withDecoys = valid.replace("<soap:Body>", "<soap:Body><DeviceId><Manufacturer>Outside</Manufacturer></DeviceId>")
@@ -79,6 +85,11 @@ test("parameter parser returns only allowlisted read-only fields", () => {
     <ParameterValueStruct><Name>InternetGatewayDevice.Users.User.1.Password</Name><Value>secret</Value></ParameterValueStruct>
   </ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>`;
   assert.deepEqual(parseCwmpParameterValuesResponse(xml), { model: "HG-Example", uptime: "12345" });
+});
+
+test("parameter response must be a direct SOAP Body child", () => {
+  const nested = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><Wrapper><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></Wrapper></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpParameterValuesResponse(nested), /invalid_cwmp_parameter_values_response/);
 });
 
 test("parameter parser rejects invalid envelopes, declarations and excessive parameter counts", () => {
