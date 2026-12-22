@@ -422,9 +422,27 @@ export default {
         const secretHash = await hashCwmpSecret(password);
         const now = new Date().toISOString();
         const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
-        await env.DB.prepare(
-          "INSERT INTO router_cwmp_enrollments (id,account_id,router_profile_id,username,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,status,created_at,updated_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
-        ).bind(id, session.user.id, routerProfileId, username, secretHash, manufacturer, model, serialNumber || null, "pending", now, now, expiresAt).run();
+        // Re-check the active-router quota and profile uniqueness in the INSERT
+        // itself. The earlier reads provide friendly errors, but are not safe
+        // against two simultaneous enrollment requests racing each other.
+        const inserted = await env.DB.prepare(
+          "INSERT INTO router_cwmp_enrollments (id,account_id,router_profile_id,username,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,status,created_at,updated_at,expires_at) " +
+          "SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE " +
+          "(SELECT COUNT(*) FROM router_cwmp_enrollments WHERE account_id=? AND status IN ('pending','connected') AND expires_at>?) < ? " +
+          "AND NOT EXISTS (SELECT 1 FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status IN ('pending','connected') AND expires_at>?)"
+        ).bind(
+          id, session.user.id, routerProfileId, username, secretHash, manufacturer, model, serialNumber || null,
+          "pending", now, now, expiresAt,
+          session.user.id, now, maxRouters,
+          session.user.id, routerProfileId, now
+        ).run();
+        if ((inserted.meta?.changes ?? 0) !== 1) {
+          const duplicate = await env.DB.prepare(
+            "SELECT id FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1"
+          ).bind(session.user.id, routerProfileId, now).first<{ id: string }>();
+          if (duplicate) return json({ error: "This router profile already has a pending or active CWMP enrollment. Check its status or revoke it before creating another." }, 409, origin ?? undefined);
+          return json({ error: "The account has reached its active router limit. Another enrollment may have been created at the same time.", code: "router_limit_reached", maxRouters }, 403, origin ?? undefined);
+        }
         const acsUrl = new URL("/api/router/cwmp/acs", env.BETTER_AUTH_URL).toString();
         return json({
           enrollment: { id, routerProfileId, status: "pending", manufacturer, productClass: model, expectedSerialNumber: serialNumber || null, expiresAt },
