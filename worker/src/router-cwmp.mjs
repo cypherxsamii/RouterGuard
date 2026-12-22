@@ -110,6 +110,9 @@ function stripAndValidateXmlComments(xml) {
   }
   return result;
 }
+const MAX_CWMP_XML_DEPTH = 64;
+const MAX_CWMP_XML_ELEMENTS = 4096;
+
 function validateXmlStructure(xml) {
   const processingInstruction = xml.match(/<\?/g) || [];
   if (processingInstruction.length > 0) {
@@ -121,6 +124,7 @@ function validateXmlStructure(xml) {
   const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   let rootName = "";
+  let elementCount = 0;
   let offset = 0;
   for (const match of xml.matchAll(tokens)) {
     if (match.index !== offset) throw new Error("invalid_cwmp_xml_structure");
@@ -136,6 +140,10 @@ function validateXmlStructure(xml) {
     if (closing) {
       if (selfClosing || stack.pop()?.name !== name) throw new Error("invalid_cwmp_xml_structure");
       continue;
+    }
+    elementCount += 1;
+    if (elementCount > MAX_CWMP_XML_ELEMENTS || stack.length >= MAX_CWMP_XML_DEPTH) {
+      throw new Error("invalid_cwmp_xml_structure");
     }
     if (stack.length === 0) {
       if (rootName) throw new Error("invalid_cwmp_xml_structure");
