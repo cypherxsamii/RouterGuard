@@ -50,6 +50,14 @@ function readElement(xml, localName) {
   const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
   return match ? decodeXmlText(match[2]) : "";
 }
+function readUniqueIdentityElement(xml, localName) {
+  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?(?:\\/?>)", "gi");
+  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "gi");
+  const tags = [...xml.matchAll(tagPattern)];
+  const elements = [...xml.matchAll(elementPattern)];
+  if (tags.length > 1 || elements.length > 1) throw new Error("cwmp_device_identity_invalid");
+  return elements.length === 1 ? decodeXmlText(elements[0][2]) : "";
+}
 function validateXmlStructure(xml) {
   const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
@@ -134,10 +142,10 @@ export function parseCwmpInform(xml) {
   const deviceId = deviceIds[0];
   const namespaceMatch = safeXml.match(/xmlns:[A-Za-z0-9_.-]+=["'](urn:dslforum-org:cwmp-1-[0-3])["']/i);
   const identity = {
-    manufacturer: readElement(deviceId[2], "Manufacturer"),
-    oui: readElement(deviceId[2], "OUI"),
-    productClass: readElement(deviceId[2], "ProductClass"),
-    serialNumber: readElement(deviceId[2], "SerialNumber"),
+    manufacturer: readUniqueIdentityElement(deviceId[2], "Manufacturer"),
+    oui: readUniqueIdentityElement(deviceId[2], "OUI"),
+    productClass: readUniqueIdentityElement(deviceId[2], "ProductClass"),
+    serialNumber: readUniqueIdentityElement(deviceId[2], "SerialNumber"),
     cwmpId: (() => {
       try { return readCwmpHeaderId(safeXml); }
       catch { throw new Error("cwmp_header_id_or_namespace_invalid"); }
