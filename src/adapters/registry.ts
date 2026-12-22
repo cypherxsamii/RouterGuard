@@ -14,7 +14,7 @@ const unknownCapabilities = (reason:string):Capability[] => [
 const huaweiHg8546m:Adapter={
   id:'huawei-hg8546m',
   label:'Huawei HG8546M',
-  matches:r=>normalize(r.manufacturer).includes('huawei') && normalize(r.model).includes('hg8546m'),
+  matches:r=>/huawei/i.test(r.manufacturer)&&/hg8546m/i.test(r.model),
   assess:()=>[
     {id:'status',label:'Router status',level:'basic',state:'requires_setup',reason:'A safe read-only local interface must be identified and tested on the exact firmware.'},
     {id:'clients',label:'Connected devices',level:'basic',state:'unknown',reason:'Not verified on the exact hardware revision and firmware.'},
