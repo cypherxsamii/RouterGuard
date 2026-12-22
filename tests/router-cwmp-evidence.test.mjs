@@ -12,6 +12,7 @@ const valid = {
   observedProductClass: 'HG8546M',
   serialNumber: 'RG-ONT-12345',
   lastInformAt: new Date(now - 30_000).toISOString(),
+  deviceInfoUpdatedAt: new Date(now - 20_000).toISOString(),
   expiresAt: new Date(now + 86_400_000).toISOString(),
   deviceInfoJson: JSON.stringify({
     manufacturer: 'Huawei Technologies Co., Ltd',
@@ -36,6 +37,7 @@ test('pending, stale, future-dated, and expired enrollments never produce fresh 
     { status: 'pending' },
     { lastInformAt: new Date(now - 5 * 60_000 - 1).toISOString() },
     { lastInformAt: new Date(now + 1_000).toISOString() },
+    { deviceInfoUpdatedAt: new Date(now - 5 * 60_000 - 1).toISOString() },
     { expiresAt: new Date(now - 1).toISOString() }
   ]) {
     const result = assessCwmpEnrollmentEvidence({ ...valid, ...patch }, now);
