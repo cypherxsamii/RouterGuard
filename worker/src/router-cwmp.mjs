@@ -138,7 +138,10 @@ export function parseCwmpInform(xml) {
     oui: readElement(deviceId[2], "OUI"),
     productClass: readElement(deviceId[2], "ProductClass"),
     serialNumber: readElement(deviceId[2], "SerialNumber"),
-    cwmpId: readCwmpHeaderId(safeXml),
+    cwmpId: (() => {
+      try { return readCwmpHeaderId(safeXml); }
+      catch { throw new Error("cwmp_header_id_or_namespace_invalid"); }
+    })(),
     cwmpNamespace: namespaceMatch?.[1] || ""
   };
   if (!identity.cwmpId || identity.cwmpId.length > 128 || !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(identity.cwmpNamespace)) throw new Error("cwmp_header_id_or_namespace_invalid");
