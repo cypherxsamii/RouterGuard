@@ -85,7 +85,7 @@ test("parameter parser rejects invalid envelopes, declarations and excessive par
   assert.throws(() => parseCwmpParameterValuesResponse("<Envelope/>"), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse("<!DOCTYPE x><Envelope/>"), /unsupported_cwmp_xml_declaration/);
   const entries = Array.from({ length: 101 }, () => "<ParameterValueStruct><Name>Unknown</Name><Value>x</Value></ParameterValueStruct>").join("");
-  assert.throws(() => parseCwmpParameterValuesResponse("<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><cwmp:GetParameterValuesResponse xmlns:cwmp=\"urn:dslforum-org:cwmp-1-0\">" + entries + "</cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>"), /cwmp_parameter_count_exceeded/);
+  assert.throws(() => parseCwmpParameterValuesResponse("<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><cwmp:GetParameterValuesResponse xmlns:cwmp=\"urn:dslforum-org:cwmp-1-0\"><ParameterList>" + entries + "</ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>"), /cwmp_parameter_count_exceeded/);
 });
 
 test("response builders validate headers and escape response IDs", () => {
