@@ -125,7 +125,8 @@ export function parseCwmpInform(xml) {
   const informOperations = [...bodies[0][2].matchAll(/<((?:[A-Za-z0-9_.-]+:)?Inform)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
   if (informOperations.length === 0) return null;
   const informNamespaces = elementNamespaceUris(safeXml, "Inform");
-  if (informOperations.length !== 1 || informNamespaces.length !== 1 || !CWMP_NAMESPACE_PATTERN.test(informNamespaces[0])) throw new Error("invalid_cwmp_inform_operation");
+  if (informOperations.length !== 1 || informNamespaces.length !== 1) throw new Error("invalid_cwmp_inform_operation");
+  if (!CWMP_NAMESPACE_PATTERN.test(informNamespaces[0])) throw new Error("namespace_invalid");
   const informXml = informOperations[0][2];
   const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s[^>]*)?(?:\/?>)/gi)];
   const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
