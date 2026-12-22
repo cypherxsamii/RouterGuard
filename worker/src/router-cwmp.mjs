@@ -327,6 +327,37 @@ const CWMP_READONLY_PARAMETERS = Object.freeze({
   "InternetGatewayDevice.DeviceInfo.SoftwareVersion": "softwareVersion",
   "InternetGatewayDevice.DeviceInfo.UpTime": "uptime"
 });
+function readDirectXmlChildren(xml) {
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
+  const stack = [];
+  const children = [];
+  for (const match of xml.matchAll(tokens)) {
+    const token = match[0];
+    if (!token.startsWith("<") || token.startsWith("<!--") || token.startsWith("<?")) continue;
+    if (token.startsWith("</")) {
+      const opened = stack.pop();
+      if (opened && stack.length === 0) {
+        children.push({
+          name: opened.name,
+          content: xml.slice(opened.contentStart, match.index)
+        });
+      }
+      continue;
+    }
+    const name = token.match(/^<([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
+    if (!name) continue;
+    if (/\/>$/.test(token)) {
+      if (stack.length === 0) children.push({ name, content: "" });
+    } else {
+      stack.push({ name, contentStart: match.index + token.length });
+    }
+  }
+  return children;
+}
+function xmlLocalName(qualifiedName) {
+  return qualifiedName.split(":").at(-1);
+}
+
 export function parseCwmpParameterValuesResponse(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   const safeXml = stripAndValidateXmlComments(xml);
@@ -353,17 +384,23 @@ export function parseCwmpParameterValuesResponse(xml) {
   const responseNamespaces = elementNamespaceUris(safeXml, "GetParameterValuesResponse");
   if (responseOperations.length !== 1 || responseNamespaces.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
   if (!CWMP_NAMESPACE_PATTERN.test(responseNamespaces[0])) throw new Error("namespace_invalid");
-  const values = {};
-  const structs = responseOperations[0][2].match(/<(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct(?:\s[^>]*)?>[\s\S]*?<\/(?:[A-Za-z0-9_.-]+:)?ParameterValueStruct\s*>/gi) || [];
+  const responseChildren = readDirectXmlChildren(responseOperations[0][2]);
+  const parameterLists = responseChildren.filter((child) => xmlLocalName(child.name) === "ParameterList");
+  if (parameterLists.length > 1) throw new Error("invalid_cwmp_parameter_values_response");
+  if (parameterLists.length === 0) return {};
+  const structs = readDirectXmlChildren(parameterLists[0].content)
+    .filter((child) => xmlLocalName(child.name) === "ParameterValueStruct");
   if (structs.length > 100) throw new Error("cwmp_parameter_count_exceeded");
+  const values = {};
   for (const struct of structs) {
-    const nameMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Name(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?Name\s*>/i);
-    const valueMatch = struct.match(/<(?:[A-Za-z0-9_.-]+:)?Value(?:\s[^>]*)?>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?Value\s*>/i);
-    if (!nameMatch || !valueMatch) continue;
-    const name = decodeXmlText(nameMatch[1]);
+    const fields = readDirectXmlChildren(struct.content);
+    const names = fields.filter((child) => xmlLocalName(child.name) === "Name");
+    const fieldValues = fields.filter((child) => xmlLocalName(child.name) === "Value");
+    if (names.length !== 1 || fieldValues.length !== 1) continue;
+    const name = decodeXmlText(names[0].content);
     const field = CWMP_READONLY_PARAMETERS[name];
     if (!field) continue;
-    const value = decodeXmlText(valueMatch[1]);
+    const value = decodeXmlText(fieldValues[0].content);
     if (value.length > 512 || Object.hasOwn(values, field)) continue;
     if (field === "uptime" && !/^\d{1,12}$/.test(value)) continue;
     values[field] = value;
