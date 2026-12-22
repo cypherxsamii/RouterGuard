@@ -158,3 +158,18 @@ test('CWMP Inform parser rejects spoofed SOAP Header and CWMP ID namespaces', ()
   ).replace('</cwmp:ID>', '</fake:ID>');
   assert.throws(() => parseCwmpInform(wrongId), /cwmp_header_id_or_namespace_invalid/);
 });
+
+
+test('CWMP Inform parser rejects ambiguous duplicate device identity fields', () => {
+  const duplicateManufacturer = inform.replace(
+    '<Manufacturer>Huawei Technologies Co., Ltd</Manufacturer>',
+    '<Manufacturer>Huawei Technologies Co., Ltd</Manufacturer><Manufacturer>Attacker supplied value</Manufacturer>'
+  );
+  assert.throws(() => parseCwmpInform(duplicateManufacturer), /cwmp_device_identity_invalid/);
+
+  const duplicateSerial = inform.replace(
+    '<SerialNumber>RG-ONT-12345</SerialNumber>',
+    '<SerialNumber>RG-ONT-12345</SerialNumber><SerialNumber>RG-ONT-OTHER</SerialNumber>'
+  );
+  assert.throws(() => parseCwmpInform(duplicateSerial), /cwmp_device_identity_invalid/);
+});
