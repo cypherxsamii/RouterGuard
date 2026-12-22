@@ -58,6 +58,37 @@ function readUniqueIdentityElement(xml, localName) {
   if (tags.length > 1 || elements.length > 1) throw new Error("cwmp_device_identity_invalid");
   return elements.length === 1 ? decodeXmlText(elements[0][2]) : "";
 }
+function isValidXmlCharacter(codePoint) {
+  return codePoint === 0x9 || codePoint === 0xa || codePoint === 0xd ||
+    (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
+    (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
+    (codePoint >= 0x10000 && codePoint <= 0x10ffff);
+}
+function validateXmlReferences(value) {
+  for (const character of value) {
+    if (!isValidXmlCharacter(character.codePointAt(0))) throw new Error("invalid_cwmp_xml_character");
+  }
+  if (value.includes("]]>")) throw new Error("invalid_cwmp_xml_structure");
+  let offset = 0;
+  while (true) {
+    const ampersand = value.indexOf("&", offset);
+    if (ampersand === -1) break;
+    const semicolon = value.indexOf(";", ampersand + 1);
+    if (semicolon === -1) throw new Error("invalid_cwmp_xml_entity");
+    const entity = value.slice(ampersand + 1, semicolon);
+    if (entity === "amp" || entity === "lt" || entity === "gt" || entity === "quot" || entity === "apos") {
+      offset = semicolon + 1;
+      continue;
+    }
+    const numeric = entity.match(/^#(x[0-9a-f]+|[0-9]+)$/i);
+    if (!numeric) throw new Error("unsupported_cwmp_xml_entity");
+    const codePoint = numeric[1][0].toLowerCase() === "x"
+      ? Number.parseInt(numeric[1].slice(1), 16)
+      : Number.parseInt(numeric[1], 10);
+    if (!Number.isSafeInteger(codePoint) || !isValidXmlCharacter(codePoint)) throw new Error("invalid_cwmp_xml_character");
+    offset = semicolon + 1;
+  }
+}
 function validateXmlStructure(xml) {
   const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
@@ -67,7 +98,8 @@ function validateXmlStructure(xml) {
     if (match.index !== offset) throw new Error("invalid_cwmp_xml_structure");
     const token = match[0];
     offset += token.length;
-    if (token.startsWith("<!--") || token.startsWith("<?") || !token.startsWith("<")) continue;
+    if (token.startsWith("<!--") || token.startsWith("<?")) continue;
+    if (!token.startsWith("<")) { validateXmlReferences(token); continue; }
     if (token === "<") throw new Error("invalid_cwmp_xml_structure");
     const closing = /^<\//.test(token);
     const selfClosing = /\/>$/.test(token);
@@ -82,6 +114,7 @@ function validateXmlStructure(xml) {
         attributePattern.lastIndex = attributeOffset;
         const attribute = attributePattern.exec(attributeText);
         if (!attribute) throw new Error("invalid_cwmp_xml_structure");
+        validateXmlReferences(attribute[2].slice(1, -1));
         if (attributeNames.has(attribute[1])) throw new Error("invalid_cwmp_xml_structure");
         attributeNames.add(attribute[1]);
         attributeOffset = attributePattern.lastIndex;
@@ -197,7 +230,10 @@ export function parseCwmpParameterValuesResponse(xml) {
   if (/<!/i.test(xml)) throw new Error("unsupported_cwmp_xml_declaration");
   const safeXml = xml.replace(/<!--[\s\S]*?-->/g, "");
   let rootName;
-  try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_parameter_values_response"); }
+  try { rootName = validateXmlStructure(safeXml); } catch (error) {
+    if (error?.message === "unsupported_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_character") throw error;
+    throw new Error("invalid_cwmp_parameter_values_response");
+  }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_parameter_values_response");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
   const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
