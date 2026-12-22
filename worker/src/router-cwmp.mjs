@@ -74,7 +74,7 @@ function validateXmlStructure(xml) {
     const name = token.match(/^<\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) throw new Error("invalid_cwmp_xml_structure");
     if (!closing) {
-      const namespaceDeclarations = [...token.matchAll(/(?:^|\\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\\s*=/gi)].map((attribute) => attribute[1]);
+      const namespaceDeclarations = [...token.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=/gi)].map((attribute) => attribute[1]);
       if (new Set(namespaceDeclarations).size !== namespaceDeclarations.length) throw new Error("invalid_cwmp_xml_structure");
     }
     if (closing) {
