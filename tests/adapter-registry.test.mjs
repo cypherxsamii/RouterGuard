@@ -48,7 +48,27 @@ test('identifies supported adapter families from verified router identities', ()
     [{manufacturer:'TOTOLINK',model:'A-series',confidence:'verified'}, 'totolink'],
     [{manufacturer:'Synology',model:'RT-series',confidence:'verified'}, 'synology'],
     [{manufacturer:'Calix',model:'GigaSpire',confidence:'verified'}, 'calix'],
-    [{manufacturer:'Adtran',model:'SDX',confidence:'verified'}, 'adtran']
+    [{manufacturer:'Adtran',model:'SDX',confidence:'verified'}, 'adtran'],
+    [{manufacturer:'Google',model:'Nest Wifi Pro',confidence:'verified'}, 'google-nest'],
+    [{manufacturer:'Amazon',model:'eero Pro 6E',confidence:'verified'}, 'eero'],
+    [{manufacturer:'Belkin International',model:'RT-series',confidence:'verified'}, 'belkin'],
+    [{manufacturer:'Buffalo',model:'AirStation',confidence:'verified'}, 'buffalo'],
+    [{manufacturer:'Fortinet',model:'FortiGate 60F',confidence:'verified'}, 'fortinet'],
+    [{manufacturer:'Sophos',model:'XGS Firewall',confidence:'verified'}, 'sophos'],
+    [{manufacturer:'SonicWall',model:'TZ-series',confidence:'verified'}, 'sonicwall'],
+    [{manufacturer:'Palo Alto Networks',model:'PA-series',confidence:'verified'}, 'palo-alto'],
+    [{manufacturer:'Netgate',model:'6100',confidence:'verified'}, 'netgate-pfsense'],
+    [{manufacturer:'Unknown',model:'pfSense Plus appliance',confidence:'verified'}, 'netgate-pfsense'],
+    [{manufacturer:'Firewalla',model:'Gold Plus',confidence:'verified'}, 'firewalla'],
+    [{manufacturer:'Ruckus',model:'R-series',confidence:'verified'}, 'ruckus'],
+    [{manufacturer:'Cambium Networks',model:'cnPilot',confidence:'verified'}, 'cambium'],
+    [{manufacturer:'Extreme Networks',model:'Switch/router',confidence:'verified'}, 'extreme-networks'],
+    [{manufacturer:'Comtrend',model:'VR-series',confidence:'verified'}, 'comtrend'],
+    [{manufacturer:'MitraStar',model:'GPT-series',confidence:'verified'}, 'mitrastar'],
+    [{manufacturer:'Vantiva',model:'TG-series',confidence:'verified'}, 'vantiva'],
+    [{manufacturer:'EnGenius',model:'ESR-series',confidence:'verified'}, 'engenius'],
+    [{manufacturer:'Peplink',model:'Balance 20X',confidence:'verified'}, 'peplink'],
+    [{manufacturer:'WatchGuard',model:'Firebox T-series',confidence:'verified'}, 'watchguard']
   ];
   for (const [identity, expected] of cases) {
     assert.equal(registry.identifyAdapter(identity).id, expected);
