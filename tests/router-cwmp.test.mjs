@@ -287,6 +287,9 @@ test('CWMP XML parsers reject malformed comments and forbidden characters hidden
   const unclosedInformComment = inform.replace('<soap-env:Header>', '<!-- never closed<soap-env:Header>');
   assert.throws(() => parseCwmpInform(unclosedInformComment), /invalid_cwmp_xml_structure/);
 
+  const trailingDashComment = inform.replace('<soap-env:Header>', '<!-- invalid ending ---><soap-env:Header>');
+  assert.throws(() => parseCwmpInform(trailingDashComment), /invalid_cwmp_xml_structure/);
+
   const invalidInformCommentCharacter = inform.replace('<soap-env:Header>', '<!-- hidden\u0001 character --><soap-env:Header>');
   assert.throws(() => parseCwmpInform(invalidInformCommentCharacter), /invalid_cwmp_xml_character/);
 
