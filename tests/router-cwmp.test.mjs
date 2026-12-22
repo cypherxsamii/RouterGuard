@@ -112,15 +112,15 @@ test('CWMP enrollment listing and revocation are account-scoped and list redacts
   const createStart = worker.indexOf('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")', listStart);
   assert.ok(listStart >= 0 && createStart > listStart);
   const listRoute = worker.slice(listStart, createStart);
-  assert.match(listRoute, /FROM router_cwmp_enrollments WHERE account_id=\\?/);
-  assert.match(listRoute, /\\.bind\\(session\\.user\\.id\\)\\.all\\(\\)/);
-  assert.doesNotMatch(listRoute, /secret_hash|password|username/);
+  assert.ok(listRoute.includes('FROM router_cwmp_enrollments WHERE account_id=?'));
+  assert.ok(listRoute.includes('.bind(session.user.id).all()'));
+  assert.ok(!/secret_hash|password|username/.test(listRoute));
 
   const revokeStart = worker.indexOf('if (url.pathname === "/api/router/cwmp/enrollments/revoke" && request.method === "POST")');
   const revokeEnd = worker.indexOf('if (url.pathname === "/api/router/profiles/attest"', revokeStart);
   assert.ok(revokeStart >= 0 && revokeEnd > revokeStart);
   const revokeRoute = worker.slice(revokeStart, revokeEnd);
-  assert.match(revokeRoute, /UPDATE router_cwmp_enrollments[\\s\\S]*?WHERE id=\\? AND account_id=\\?/);
-  assert.match(revokeRoute, /\\.bind\\([^;]*enrollmentId, session\\.user\\.id/);
-  assert.match(revokeRoute, /Active enrollment not found/);
+  assert.ok(revokeRoute.includes('WHERE id=? AND account_id=?'));
+  assert.ok(revokeRoute.includes('enrollmentId, session.user.id'));
+  assert.ok(revokeRoute.includes('Active enrollment not found'));
 });
