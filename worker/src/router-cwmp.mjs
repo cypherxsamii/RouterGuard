@@ -442,20 +442,26 @@ export function readCwmpHeaderId(xml) {
   };
   collectNamespaces(rootAttributes);
   if (namespaceMap.get(rootPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
-  const headers = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
-  if (headers.length !== 1) throw new Error("invalid_cwmp_xml");
-  const headerName = headers[0][1];
+  const allHeaders = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>/gi)];
+  const directHeaders = readDirectXmlChildren(safeXml)
+    .filter((child) => xmlLocalName(child.name) === "Header");
+  if (allHeaders.length !== 1 || directHeaders.length !== 1) throw new Error("invalid_cwmp_xml");
+  const headerName = directHeaders[0].name;
   const headerPrefix = headerName.includes(":") ? headerName.slice(0, headerName.indexOf(":")) : "";
-  collectNamespaces(headers[0][2] || "");
+  const headerAttributes = allHeaders[0][2] || "";
+  collectNamespaces(headerAttributes);
   if (headerPrefix !== rootPrefix || namespaceMap.get(headerPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
-  const idTags = [...headers[0][3].matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?(?:\/>|>)/gi)];
-  const ids = [...headers[0][3].matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
-  if (idTags.length !== 1 || ids.length !== 1) throw new Error("invalid_cwmp_xml");
-  const idName = ids[0][1];
+  const allIdTags = [...directHeaders[0].content.matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\\s[^>]*)?(?:\\/>|>)/gi)];
+  const directIds = readDirectXmlChildren(directHeaders[0].content)
+    .filter((child) => xmlLocalName(child.name) === "ID");
+  if (allIdTags.length !== 1 || directIds.length !== 1) throw new Error("invalid_cwmp_xml");
+  const idMatch = directHeaders[0].content.match(/<((?:[A-Za-z0-9_.-]+:)?ID)(\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>/i);
+  if (!idMatch) throw new Error("invalid_cwmp_xml");
+  const idName = directIds[0].name;
   const idPrefix = idName.includes(":") ? idName.slice(0, idName.indexOf(":")) : "";
-  collectNamespaces(ids[0][2] || "");
+  collectNamespaces(idMatch[2] || "");
   if (!idPrefix || !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(namespaceMap.get(idPrefix) || "")) throw new Error("invalid_cwmp_xml");
-  const id = decodeXmlText(ids[0][3]);
+  const id = decodeXmlText(idMatch[3]);
   if (!id || id.length > 128) throw new Error("invalid_cwmp_xml");
   return id;
 }
