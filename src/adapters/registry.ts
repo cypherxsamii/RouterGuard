@@ -35,7 +35,6 @@ const vendorAdapters:Adapter[] = [
   {id:'mikrotik-routeros',label:'MikroTik RouterOS',matches:r=>hasBrand(r.manufacturer,'MikroTik')||hasBrand(r.model,'RouterOS'),assess:()=>unknownCapabilities('MikroTik identity was supplied, but RouterOS version, enabled API services and permissions have not been verified.')},
   {id:'opnsense',label:'OPNsense',matches:r=>hasBrand(r.manufacturer,'OPNsense')||hasBrand(r.model,'OPNsense'),assess:()=>unknownCapabilities('OPNsense identity was supplied, but version, API plugin/configuration and permissions have not been verified.')},
   {id:'tp-link',label:'TP-Link',matches:r=>hasBrand(r.manufacturer,'TP-Link'),assess:()=>unknownCapabilities('TP-Link model and firmware-specific management interfaces must be verified before enabling capabilities.')},
-  {id:'zte',label:'ZTE',matches:r=>hasBrand(r.manufacturer,'ZTE'),assess:()=>unknownCapabilities('ZTE model, ISP-customized firmware and authorized management interface must be verified.')},
   {id:'asus',label:'ASUS',matches:r=>hasBrand(r.manufacturer,'ASUS'),assess:()=>unknownCapabilities('ASUS model, firmware family and authenticated management interface must be verified.')},
   {id:'netgear',label:'NETGEAR',matches:r=>hasBrand(r.manufacturer,'NETGEAR'),assess:()=>unknownCapabilities('NETGEAR model and firmware-specific management interface must be verified.')},
   {id:'d-link',label:'D-Link',matches:r=>hasBrand(r.manufacturer,'D-Link'),assess:()=>unknownCapabilities('D-Link model and firmware-specific management interface must be verified.')},
