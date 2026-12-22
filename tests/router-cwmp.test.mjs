@@ -150,11 +150,11 @@ test('CWMP Inform parser rejects spoofed SOAP Header and CWMP ID namespaces', ()
   const wrongHeader = inform
     .replace('<soap-env:Header>', '<fake:Header xmlns:fake="urn:attacker">')
     .replace('</soap-env:Header>', '</fake:Header>');
-  assert.throws(() => parseCwmpInform(wrongHeader), /invalid_cwmp_xml/);
+  assert.throws(() => parseCwmpInform(wrongHeader), /cwmp_header_id_or_namespace_invalid/);
 
   const wrongId = inform.replace(
     '<cwmp:ID soap-env:mustUnderstand="1">',
     '<fake:ID xmlns:fake="urn:attacker" soap-env:mustUnderstand="1">'
   ).replace('</cwmp:ID>', '</fake:ID>');
-  assert.throws(() => parseCwmpInform(wrongId), /invalid_cwmp_xml/);
+  assert.throws(() => parseCwmpInform(wrongId), /cwmp_header_id_or_namespace_invalid/);
 });
