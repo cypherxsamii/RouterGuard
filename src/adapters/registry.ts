@@ -82,7 +82,7 @@ const vendorAdapters:Adapter[] = [
   {id:'mitrastar',label:'MitraStar',matches:r=>hasBrand(r.manufacturer,'MitraStar'),assess:()=>unknownCapabilities('MitraStar gateway model, firmware and ISP-managed access must be verified.')},
   {id:'vantiva',label:'Vantiva',matches:r=>hasBrand(r.manufacturer,'Vantiva'),assess:()=>unknownCapabilities('Vantiva gateway model, firmware and authorized management interface must be verified.')},
   {id:'engenius',label:'EnGenius',matches:r=>hasBrand(r.manufacturer,'EnGenius'),assess:()=>unknownCapabilities('EnGenius model, firmware/controller mode and authenticated management interface must be verified.')},
-  {id:'peplink',label:'Peplink',matches:r=>hasBrand(r.manufacturer,'Peplink')||hasBrand(r.model,'Balance'),assess:()=>unknownCapabilities('Peplink model, firmware, InControl dependency and local authorized management API must be verified.')},
+  {id:'peplink',label:'Peplink',matches:r=>hasBrand(r.manufacturer,'Peplink'),assess:()=>unknownCapabilities('Peplink model, firmware, InControl dependency and local authorized management API must be verified.')},
   {id:'watchguard',label:'WatchGuard',matches:r=>hasBrand(r.manufacturer,'WatchGuard')||hasBrand(r.model,'Firebox'),assess:()=>unknownCapabilities('WatchGuard Firebox model, Fireware release and authenticated management API must be verified.')}
 ];
 
