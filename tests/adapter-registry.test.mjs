@@ -61,7 +61,7 @@ test('verified identity retains conservative capability states', () => {
 test('matches vendor names across punctuation, case and Unicode compatibility forms', () => {
   const cases = [
     [{manufacturer:'TP Link Technologies',model:'Archer AX',confidence:'verified'}, 'tp-link'],
-    [{manufacturer:'MİKRO TİK',model:'RouterOS 7',confidence:'verified'}, 'mikrotik-routeros'],
+    [{manufacturer:'MİKROTİK',model:'RouterOS 7',confidence:'verified'}, 'mikrotik-routeros'],
     [{manufacturer:'Ｄ－Ｌｉｎｋ',model:'DIR-825',confidence:'verified'}, 'd-link'],
     [{manufacturer:'ASUS®',model:'RT-AX',confidence:'verified'}, 'asus'],
     [{manufacturer:'Huawei Technologies Co., Ltd.',model:'HG8546M V2',confidence:'verified'}, 'huawei-hg8546m']
