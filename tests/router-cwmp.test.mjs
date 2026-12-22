@@ -104,3 +104,24 @@ test('CWMP enrollment rechecks router quota and profile uniqueness atomically at
   assert.ok(insert.includes('router_profile_id=?'));
   assert.ok(insert.includes('inserted.meta?.changes'));
 });
+
+
+test('CWMP queued RPC polling and response writes stop after enrollment revocation or expiry', () => {
+  const worker = readFileSync(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
+  const acsStart = worker.indexOf('if (url.pathname === "/api/router/cwmp/acs")');
+  const authStart = worker.indexOf('const auth = createAuth(env, ctx);', acsStart);
+  assert.ok(acsStart >= 0 && authStart > acsStart);
+  const acs = worker.slice(acsStart, authStart);
+
+  const poll = acs.slice(acs.indexOf("SET rpc_state='awaiting_response'"), acs.indexOf('if(identity)'));
+  assert.ok(poll.includes("status IN ('pending','connected')"));
+  assert.ok(poll.includes('expires_at>?'));
+
+  const fault = acs.slice(acs.indexOf("SET device_info_json='{}'"), acs.indexOf('if(/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse'));
+  assert.ok(fault.includes("status IN ('pending','connected')"));
+  assert.ok(fault.includes('expires_at>?'));
+
+  const response = acs.slice(acs.indexOf('SET device_info_json=?'), acs.indexOf('return new Response("Unsupported CWMP RPC message."'));
+  assert.ok(response.includes("status IN ('pending','connected')"));
+  assert.ok(response.includes('expires_at>?'));
+});
