@@ -154,7 +154,7 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
   },
 
   ...[
-    ["openwrt", "OpenWrt"], ["mikrotik-routeros", "MikroTik"], ["opnsense", "OPNsense"],
+    ["huawei-family", "Huawei"], ["openwrt", "OpenWrt"], ["mikrotik-routeros", "MikroTik"], ["opnsense", "OPNsense"],
     ["tp-link", "TP-Link"], ["zte", "ZTE"], ["asus", "ASUS"], ["netgear", "NETGEAR"],
     ["d-link", "D-Link"], ["tenda", "Tenda"], ["mercusys", "Mercusys"],
     ["nokia", "Nokia"], ["fiberhome", "FiberHome"], ["zyxel", "Zyxel"],

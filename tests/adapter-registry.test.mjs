@@ -156,3 +156,43 @@ test('model-family recognition never upgrades unverified router capabilities', (
     assert.ok(capabilities.every(capability => capability.state === 'unknown'));
   }
 });
+ 
+test('recognizes additional ISP, OEM and router product families without manufacturer metadata', () => {
+  const cases = [
+    [{manufacturer:'',model:'EchoLife EG8145V5',confidence:'unknown'}, 'huawei-family'],
+    [{manufacturer:'',model:'ZXHN F670L',confidence:'unknown'}, 'zte'],
+    [{manufacturer:'',model:'AN5506-04-F',confidence:'unknown'}, 'fiberhome'],
+    [{manufacturer:'',model:'DIR-825',confidence:'unknown'}, 'd-link'],
+    [{manufacturer:'',model:'COVR-X1870',confidence:'unknown'}, 'd-link'],
+    [{manufacturer:'',model:'Nova MW6',confidence:'unknown'}, 'tenda'],
+    [{manufacturer:'',model:'Halo H80X',confidence:'unknown'}, 'mercusys'],
+    [{manufacturer:'',model:'Armor G5',confidence:'unknown'}, 'zyxel'],
+    [{manufacturer:'',model:'Slate AX',confidence:'unknown'}, 'gl-inet'],
+    [{manufacturer:'',model:'Beryl AX',confidence:'unknown'}, 'gl-inet'],
+    [{manufacturer:'',model:'hAP ax3',confidence:'unknown'}, 'mikrotik-routeros'],
+    [{manufacturer:'',model:'CCR2004',confidence:'unknown'}, 'mikrotik-routeros']
+  ];
+  for (const [identity, expected] of cases) {
+    assert.equal(registry.identifyAdapter(identity).id, expected);
+  }
+});
+
+test('new model aliases remain metadata-only until identity is verified', () => {
+  for (const model of ['EchoLife EG8145V5','ZXHN F670L','AN5506-04-F','DIR-825','Nova MW6','Halo H80X','Slate AX','hAP ax3']) {
+    const capabilities = registry.assessCapabilities({manufacturer:'',model,confidence:'unknown'});
+    assert.ok(capabilities.length > 0);
+    assert.ok(capabilities.every(capability => capability.state === 'unknown'));
+  }
+});
+
+test('does not treat common words inside unrelated model descriptions as vendor aliases', () => {
+  const cases = [
+    {manufacturer:'',model:'Gateway Nova firmware build',confidence:'unknown'},
+    {manufacturer:'',model:'Enterprise Halo controller',confidence:'unknown'},
+    {manufacturer:'',model:'Portable device Armor case router accessory',confidence:'unknown'},
+    {manufacturer:'',model:'Portable device Slate edition',confidence:'unknown'}
+  ];
+  for (const identity of cases) {
+    assert.equal(registry.identifyAdapter(identity).id, 'generic');
+  }
+});
