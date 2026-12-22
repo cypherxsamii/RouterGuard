@@ -76,7 +76,12 @@ test('backend registry recognizes vendor families without asserting model or fir
     ['gl-inet','GL.iNet'],['keenetic','Keenetic'],['avm-fritz','AVM'],['arris','ARRIS'],
     ['technicolor','Technicolor'],['sagemcom','Sagemcom'],['sercomm','Sercomm'],
     ['arcadyan','Arcadyan'],['totolink','TOTOLINK'],['synology','Synology'],
-    ['calix','Calix'],['adtran','Adtran']
+    ['calix','Calix'],['adtran','Adtran'],
+    ['google-nest','Google Nest Wifi'],['eero','eero'],['belkin','Belkin'],['buffalo','Buffalo'],
+    ['fortinet','Fortinet'],['sophos','Sophos'],['sonicwall','SonicWall'],['palo-alto','Palo Alto Networks'],
+    ['netgate-pfsense','Netgate / pfSense'],['firewalla','Firewalla'],['ruckus','Ruckus'],['cambium','Cambium Networks'],
+    ['extreme-networks','Extreme Networks'],['comtrend','Comtrend'],['mitrastar','MitraStar'],['vantiva','Vantiva'],
+    ['engenius','EnGenius'],['peplink','Peplink'],['watchguard','WatchGuard'],['huawei-family','Huawei']
   ];
   for(const [id,manufacturer] of vendors){
     assert.ok(registry.includes('["'+id+'", "'+manufacturer+'"]'),manufacturer);
@@ -96,4 +101,24 @@ test('wildcard model entries are metadata-only and never add CWMP enrollment cha
   assert.ok(worker.includes('value === "*" || value.toLowerCase() === model.toLowerCase()'));
   assert.ok(worker.includes('const channel = integration?.managementChannels?.find'));
   assert.ok(worker.includes('if (!integration || !channel'));
+});
+
+
+test('every wildcard vendor integration stays metadata-only with no management channel',()=>{
+  const helper=registry.slice(registry.indexOf('function unverifiedVendorIntegration'),registry.indexOf('export const ROUTER_INTEGRATIONS'));
+  assert.ok(helper.includes('verificationStatus: "not_verified"'));
+  assert.ok(helper.includes('managementChannels: []'));
+  assert.ok(helper.includes('state: "unknown"'));
+  assert.ok(helper.includes('automaticDetection: "not_implemented"'));
+  assert.doesNotMatch(helper,/state:\\s*"available"|protocol:\\s*"cwmp_tr069"|protocol:\\s*"usp_tr369"|protocol:\\s*"vendor_api"/);
+});
+
+test('frontend registry keeps every non-generic family unverified until confidence is verified',()=>{
+  const start=adapter.indexOf('const vendorAdapters:Adapter[]');
+  const end=adapter.indexOf('const generic:Adapter');
+  const vendorSource=adapter.slice(start,end);
+  assert.ok(vendorSource.length>0);
+  assert.doesNotMatch(vendorSource,/state:\\s*'available'/);
+  assert.ok(adapter.includes("if(r.confidence==='verified')return capabilities;"));
+  assert.ok(adapter.includes("state:'unknown'"));
 });
