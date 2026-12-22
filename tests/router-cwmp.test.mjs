@@ -335,13 +335,13 @@ test('CWMP XML numeric character references accept XML whitespace and reject for
     'Huawei Technologies Co., Ltd',
     'Huawei&#x9;Technologies Co., Ltd'
   );
-  assert.equal(parseCwmpInform(tabReference).manufacturer, 'Huawei\\tTechnologies Co., Ltd');
+  assert.equal(parseCwmpInform(tabReference).manufacturer, 'Huawei\tTechnologies Co., Ltd');
 
   const lineFeedReference = inform.replace(
     'Huawei Technologies Co., Ltd',
     'Huawei&#10;Technologies Co., Ltd'
   );
-  assert.equal(parseCwmpInform(lineFeedReference).manufacturer, 'Huawei\\nTechnologies Co., Ltd');
+  assert.equal(parseCwmpInform(lineFeedReference).manufacturer, 'Huawei\nTechnologies Co., Ltd');
 
   const nullReference = inform.replace(
     'Huawei Technologies Co., Ltd',
