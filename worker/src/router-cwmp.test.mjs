@@ -73,7 +73,7 @@ test("identity matching requires manufacturer and product class and checks enrol
 });
 
 test("parameter parser returns only allowlisted read-only fields", () => {
-  const xml = `<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse><ParameterList>
+  const xml = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList>
     <ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG-Example</Value></ParameterValueStruct>
     <ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.UpTime</Name><Value>12345</Value></ParameterValueStruct>
     <ParameterValueStruct><Name>InternetGatewayDevice.Users.User.1.Password</Name><Value>secret</Value></ParameterValueStruct>
@@ -85,7 +85,7 @@ test("parameter parser rejects invalid envelopes, declarations and excessive par
   assert.throws(() => parseCwmpParameterValuesResponse("<Envelope/>"), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse("<!DOCTYPE x><Envelope/>"), /unsupported_cwmp_xml_declaration/);
   const entries = Array.from({ length: 101 }, () => "<ParameterValueStruct><Name>Unknown</Name><Value>x</Value></ParameterValueStruct>").join("");
-  assert.throws(() => parseCwmpParameterValuesResponse("<Envelope xmlns=\"http://schemas.xmlsoap.org/soap/envelope/\"><Body><GetParameterValuesResponse>" + entries + "</GetParameterValuesResponse></Body></Envelope>"), /cwmp_parameter_count_exceeded/);
+  assert.throws(() => parseCwmpParameterValuesResponse("<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><cwmp:GetParameterValuesResponse xmlns:cwmp=\"urn:dslforum-org:cwmp-1-0\">" + entries + "</cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>"), /cwmp_parameter_count_exceeded/);
 });
 
 test("response builders validate headers and escape response IDs", () => {
