@@ -21,7 +21,8 @@ test('preflight reports backend denial and never claims to execute a router comm
   assert.ok(assistant.includes('Policy passed — router not connected'));
 });
 
-test('only the exact registered Huawei HG8546M model maps to the Huawei integration',()=>{
-  assert.ok(assistant.includes("router.manufacturer.trim().toLowerCase()==='huawei'"));
-  assert.ok(assistant.includes("router.model.trim().toLowerCase()==='hg8546m'?'huawei-hg8546m':''"));
+test('router assistant delegates integration matching to the shared adapter registry',()=>{
+  assert.ok(assistant.includes("import {identifyAdapter} from './adapters/registry'"));
+  assert.ok(assistant.includes("identifyAdapter(router).id==='huawei-hg8546m'?'huawei-hg8546m':''"));
+  assert.ok(!assistant.includes("router.manufacturer.trim().toLowerCase()==='huawei'"));
 });
