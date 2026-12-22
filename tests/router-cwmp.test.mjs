@@ -125,3 +125,22 @@ test('CWMP queued RPC polling and response writes stop after enrollment revocati
   assert.ok(response.includes("status IN ('pending','connected')"));
   assert.ok(response.includes('expires_at>?'));
 });
+
+
+test('CWMP Inform parser rejects SOAP and CWMP namespace spoofing', () => {
+  const wrongBody = inform.replace('<soap-env:Body>', '<fake:Body xmlns:fake="urn:attacker">').replace('</soap-env:Body>', '</fake:Body>');
+  assert.throws(() => parseCwmpInform(wrongBody), /invalid_cwmp_envelope/);
+
+  const wrongInform = inform
+    .replace('<cwmp:Inform>', '<fake:Inform xmlns:fake="urn:attacker">')
+    .replace('</cwmp:Inform>', '</fake:Inform>');
+  assert.throws(() => parseCwmpInform(wrongInform), /invalid_cwmp_inform_operation/);
+});
+
+test('CWMP parameter response rejects SOAP and CWMP namespace spoofing', () => {
+  const response = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  const wrongBody = response.replace('<soap:Body>', '<fake:Body xmlns:fake="urn:attacker">').replace('</soap:Body>', '</fake:Body>');
+  assert.throws(() => parseCwmpParameterValuesResponse(wrongBody), /invalid_cwmp_parameter_values_response/);
+  const wrongOperation = response.replace('<cwmp:GetParameterValuesResponse>', '<fake:GetParameterValuesResponse xmlns:fake="urn:attacker">').replace('</cwmp:GetParameterValuesResponse>', '</fake:GetParameterValuesResponse>');
+  assert.throws(() => parseCwmpParameterValuesResponse(wrongOperation), /invalid_cwmp_parameter_values_response/);
+});
