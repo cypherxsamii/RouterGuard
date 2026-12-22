@@ -9,6 +9,9 @@ The identity registry recognizes these manufacturer/platform families as startin
 - Consumer Wi-Fi/router brands: TP-Link, ASUS, NETGEAR, D-Link, Tenda, Mercusys, Linksys, Xiaomi, Zyxel, Cudy, TOTOLINK, Keenetic, AVM FRITZ!Box, Synology Router, GL.iNet.
 - ISP gateways and ONTs: Huawei, ZTE, Nokia, FiberHome, Sercomm, Arcadyan, ARRIS, Technicolor, Sagemcom, Calix, Adtran.
 - Prosumer, enterprise and network platforms: MikroTik RouterOS, OpenWrt, OPNsense, Ubiquiti UniFi/EdgeRouter, Cisco, Aruba, Juniper, DrayTek, Ruijie/Reyee.
+- Additional mesh and consumer platforms: Google Nest Wifi, Amazon eero, Belkin, Buffalo and Firewalla.
+- Additional security and enterprise gateways: Fortinet FortiGate, Sophos Firewall, SonicWall, Palo Alto Networks, Netgate/pfSense, WatchGuard, Ruckus, Cambium Networks, Extreme Networks, EnGenius and Peplink.
+- Additional ISP/OEM gateway families: Comtrend, MitraStar and Vantiva.
 
 This is a manufacturer-family recognition list, not a claim that every model or firmware is already supported. New brands and OEM/rebranded devices must be added as evidence is collected. Unknown devices must remain visible as Generic/Unknown rather than being silently misidentified.
 
