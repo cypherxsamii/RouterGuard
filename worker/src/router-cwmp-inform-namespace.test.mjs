@@ -31,3 +31,12 @@ test("ignores declaration-like text inside valid XML comments", () => {
   );
   assert.deepEqual(parseCwmpInform(withComments), parseCwmpInform(xml));
 });
+
+
+test("rejects identity child elements whose namespace differs from DeviceId", () => {
+  const mixed = xml.replace(
+    '<dev:Manufacturer>Example Networks</dev:Manufacturer>',
+    '<attacker:Manufacturer xmlns:attacker="urn:attacker">Example Networks</attacker:Manufacturer>'
+  );
+  assert.throws(() => parseCwmpInform(mixed), /cwmp_device_identity_invalid/);
+});
