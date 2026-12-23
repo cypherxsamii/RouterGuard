@@ -43,7 +43,7 @@ npm test
 npm run build
 ```
 
-The account API is in `worker/`; see [secure auth backend](docs/SECURE_AUTH_BACKEND.md) and [Worker instructions](worker/README.md). See [architecture](docs/ARCHITECTURE.md), [router local access](docs/LOCAL_ROUTER_ACCESS.md), [adapter development](docs/ROUTER_ADAPTERS.md), [privacy](docs/PRIVACY.md), and [Cloudflare Pages deployment](docs/DEPLOY_CLOUDFLARE_PAGES.md).
+The account API is in `worker/`; see [secure auth backend](docs/SECURE_AUTH_BACKEND.md) and [Worker instructions](worker/README.md). See [architecture](docs/ARCHITECTURE.md), [router local access](docs/LOCAL_ROUTER_ACCESS.md), [adapter development](docs/ROUTER_ADAPTERS.md), [Huawei HG8546M validation](docs/HUAWEI_HG8546M_VALIDATION.md), [privacy](docs/PRIVACY.md), and [Cloudflare Pages deployment](docs/DEPLOY_CLOUDFLARE_PAGES.md).
 
 ## Account access and releases
 

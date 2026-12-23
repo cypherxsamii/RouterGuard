@@ -55,6 +55,10 @@ The reported HG8546M hardware revision 180F.A and firmware V5R020C00S255 remain 
 
 Start read-only. Verify device information and connected-client data first. Configuration backup/restore must validate exact model/firmware and preserve a user-downloadable original backup. Reboot requires an explicit confirmation and a tested local action. Factory reset must remain separately guarded because it can erase ISP/ONT provisioning.
 
+## Huawei HG8546M validation checklist
+
+The exact-firmware evidence matrix, read-only capability acceptance criteria, fixture rules and fail-closed promotion requirements are documented in [Huawei HG8546M read-only capability validation](HUAWEI_HG8546M_VALIDATION.md). Do not mark a feature available until its exact model/hardware/firmware tuple passes those checks.
+
 ## Authenticated identity evidence contract
 
 The shared identity evidence gate is implemented in `src/routerIdentityEvidence.ts`. It fails closed unless all of the following are supplied by a trusted, firmware-specific integration: an authenticated router management channel, a verified router-side identity challenge, verified manufacturer + exact model + hardware revision + firmware, and a fresh observation with a future expiry. Evidence older than five minutes is stale. Manual profile values, registry text matches, a readable gateway HTTP page, and RouterGuard account/profile attestation are explicitly non-authoritative sources and can never verify router identity.
