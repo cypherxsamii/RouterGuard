@@ -81,3 +81,10 @@ test('invalid or missing trusted plan evidence fails closed',()=>{
   assert.equal(authorizeRouterCommand(base,{}).code,'plan_required');
   assert.equal(authorizeRouterCommand(base,{...trusted,plan:'enterprise'}).code,'plan_required');
 });
+
+test('command requests reject inherited fields and custom prototypes',()=>{
+  const inherited=Object.create(base);
+  assert.equal(authorizeRouterCommand(inherited,trusted).code,'invalid_request');
+  const custom=Object.assign(Object.create({extra:true}),base);
+  assert.equal(authorizeRouterCommand(custom,trusted).code,'invalid_request');
+});
