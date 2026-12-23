@@ -507,6 +507,11 @@ export default {
       if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
       let body: { routerProfileId?: unknown; gateway?: unknown; integrationId?: unknown; manufacturer?: unknown; model?: unknown };
       try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body." }, 400, origin ?? undefined); }      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "A JSON object is required." }, 400, origin ?? undefined);
+      const allowedProfileFields = ["routerProfileId", "gateway", "integrationId", "manufacturer", "model"];
+      const suppliedProfileFields = Object.keys(body).sort();
+      if (suppliedProfileFields.length !== allowedProfileFields.length || suppliedProfileFields.some((field, index) => field !== [...allowedProfileFields].sort()[index])) {
+        return json({ error: "Only routerProfileId, gateway, integrationId, manufacturer and model are accepted." }, 400, origin ?? undefined);
+      }
       const profileId = typeof body.routerProfileId === "string" ? body.routerProfileId : "";
       const gateway = typeof body.gateway === "string" ? body.gateway.trim() : "";
       const integrationId = typeof body.integrationId === "string" ? body.integrationId : "";
