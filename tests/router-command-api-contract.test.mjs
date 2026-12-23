@@ -7,7 +7,7 @@ const registrySource = await readFile(new URL('../worker/src/router-integrations
 
 test('router command preflight is session-authenticated and checks account access', () => {
   const route = workerSource.split('if (url.pathname === "/api/router/commands/authorize"')[1]?.split('if (url.pathname === "/api/security/events")')[0] ?? '';
-  assert.match(route, /auth\.api\.getSession/);
+  assert.match(route, /auth\\.api\\.getSession/);
   assert.match(route, /emailVerified/);
   assert.match(route, /account_access_controls/);
   assert.match(route, /authorizeRouterCommand/);
@@ -16,26 +16,26 @@ test('router command preflight is session-authenticated and checks account acces
 test('router command plan comes from active server-side entitlement, not request input', () => {
   const route = workerSource.split('if (url.pathname === "/api/router/commands/authorize"')[1]?.split('if (url.pathname === "/api/security/events")')[0] ?? '';
   assert.match(route, /FROM activation_key_activations a JOIN activation_keys k/);
-  assert.match(route, /entitlement\?\.plan/);
-  assert.doesNotMatch(route, /body\.plan/);
+  assert.match(route, /entitlement\\?\\.plan/);
+  assert.doesNotMatch(route, /body\\.plan/);
 });
 
 test('router preflight never proxies a router request and reports unverified adapters', () => {
   const route = workerSource.split('if (url.pathname === "/api/router/commands/authorize"')[1]?.split('if (url.pathname === "/api/security/events")')[0] ?? '';
-  assert.match(route, /integration\.verificationStatus === "verified"/);
+  assert.match(route, /integration\\.verificationStatus === "verified"/);
   assert.match(route, /featureStatus/);
   assert.match(route, /No router request was made/);
-  assert.doesNotMatch(route, /fetch\s*\(/);
+  assert.doesNotMatch(route, /fetch\\s*\\(/);
 });
 
 test('Huawei HG8546M remains explicitly unverified until tested', () => {
-  assert.match(registrySource, /id: "huawei-hg8546m"[\s\S]*?verificationStatus: "not_verified"/);
-  assert.match(registrySource, /testedVersions: \[\]/);
+  assert.match(registrySource, /id: "huawei-hg8546m"[\\s\\S]*?verificationStatus: "not_verified"/);
+  assert.match(registrySource, /testedVersions: \\[\\]/);
 });
 
 test('router command policy receives the server-resolved integration identity', () => {
   const route = workerSource.split('if (url.pathname === "/api/router/commands/authorize"')[1]?.split('if (url.pathname === "/api/security/events")')[0] ?? '';
-  assert.match(route, /integrationId: integration\.id/);
+  assert.match(route, /integrationId: integration\\.id/);
   assert.match(route, /item\\.id === body\\.integrationId/);
-  assert.doesNotMatch(route, /integrationId:\s*body\.integrationId\s*,\s*adapterVerified/);
+  assert.doesNotMatch(route, /integrationId:\\s*body\\.integrationId\\s*,\\s*adapterVerified/);
 });
