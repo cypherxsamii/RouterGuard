@@ -70,7 +70,7 @@ test('read-only operations do not require write confirmation or recovery evidenc
 });
 
 test('account-profile attestation alone cannot authorize a router command',()=>{
-  const profileOnly={plan:'basic',adapterVerified:true,capabilityVerified:true,profileAttestationValid:true};
+  const profileOnly={plan:'basic',adapterVerified:true,capabilityVerified:true,routerIdentityVerified:false,routerSideAuthorizationVerified:true,profileAttestationValid:true};
   assert.equal(authorizeRouterCommand(base,profileOnly).code,'router_identity_unverified');
 });
 test('verified router identity still requires router-side authorization',()=>{
