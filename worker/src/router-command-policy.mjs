@@ -26,6 +26,8 @@ export function authorizeRouterCommand(input, trustedEvidence = {}) {
   const inputPrototype = Object.getPrototypeOf(input);
   if (inputPrototype !== Object.prototype && inputPrototype !== null) return { allowed: false, code: "invalid_request", reason: "Command requests must contain their own plain-object fields." };
   if (Object.keys(input).some((key) => !ALLOWED_FIELDS.has(key))) return { allowed: false, code: "unexpected_field", reason: "Unknown fields are not accepted. Router credentials, cookies and tokens must never be submitted." };
+  const requiredInputFields = ["routerProfileId", "gateway", "integrationId", "action"];
+  if (requiredInputFields.some((field) => !Object.hasOwn(input, field))) return { allowed: false, code: "invalid_request", reason: "Required command fields must be explicitly supplied by the caller." };
   if (typeof input.routerProfileId !== "string" || !/^[a-zA-Z0-9_-]{8,100}$/.test(input.routerProfileId)) return { allowed: false, code: "invalid_profile", reason: "A valid saved router profile ID is required." };
   if (!isPrivateIPv4(input.gateway)) return { allowed: false, code: "invalid_gateway", reason: "Only an explicitly selected RFC1918 private IPv4 gateway is allowed." };
   if (typeof input.integrationId !== "string" || !/^[a-z0-9-]{3,80}$/.test(input.integrationId)) return { allowed: false, code: "invalid_integration", reason: "A registered router integration is required." };
