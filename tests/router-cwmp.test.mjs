@@ -402,6 +402,18 @@ test('CWMP SOAP Fault responses require one namespace-valid direct SOAP Body Fau
   assert.throws(() => parseCwmpFaultResponse(headerFault), /invalid_cwmp_fault_response/);
   const duplicateFault = valid.replace('</soap:Fault>', '</soap:Fault><soap:Fault/>');
   assert.throws(() => parseCwmpFaultResponse(duplicateFault), /invalid_cwmp_fault_response/);
+  const missingFaultString = valid.replace('<faultstring>Internal error</faultstring>', '');
+  assert.throws(() => parseCwmpFaultResponse(missingFaultString), /invalid_cwmp_fault_response/);
+  const duplicateFaultCode = valid.replace('<faultstring>', '<faultcode>soap:Server</faultcode><faultstring>');
+  assert.throws(() => parseCwmpFaultResponse(duplicateFaultCode), /invalid_cwmp_fault_response/);
+  const emptyFaultString = valid.replace('Internal error', '  ');
+  assert.throws(() => parseCwmpFaultResponse(emptyFaultString), /invalid_cwmp_fault_response/);
+  const nestedFaultCode = valid.replace('<faultcode>soap:Server</faultcode>', '<faultcode><soap:Server/></faultcode>');
+  assert.throws(() => parseCwmpFaultResponse(nestedFaultCode), /invalid_cwmp_fault_response/);
+  const namespacedFaultString = valid.replace('<faultstring>', '<evil:faultstring xmlns:evil="urn:attacker">').replace('</faultstring>', '</evil:faultstring>');
+  assert.throws(() => parseCwmpFaultResponse(namespacedFaultString), /invalid_cwmp_fault_response/);
+  const invalidFaultCode = valid.replace('soap:Server', 'not a QName');
+  assert.throws(() => parseCwmpFaultResponse(invalidFaultCode), /invalid_cwmp_fault_response/);
 });
 
 test('CWMP parameter parser only reads direct ParameterList and ParameterValueStruct children', () => {
