@@ -538,7 +538,15 @@ export function parseCwmpFaultResponse(xml) {
   if (envelopeNamespaces.length !== 1 || envelopeNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
   const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
   if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_fault_response");
-  const bodies = readDirectXmlChildren(envelopeRoots[0].content).filter((child) => xmlLocalName(child.name) === "Body");
+  const envelopeChildren = readDirectXmlChildren(envelopeRoots[0].content);
+  if (!hasValidSoapEnvelopeChildOrder(envelopeChildren)) throw new Error("invalid_cwmp_fault_response");
+  const headers = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Header");
+  const headerNamespaces = directChildNamespaceUris(safeXml, ["Envelope"], "Header");
+  if (headers.length > 1 || (headers.length === 1 &&
+      (headerNamespaces.length !== 1 || headerNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE))) {
+    throw new Error("invalid_cwmp_fault_response");
+  }
+  const bodies = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Body");
   const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
   const faults = readDirectXmlChildren(bodies[0].content).filter((child) => xmlLocalName(child.name) === "Fault");
