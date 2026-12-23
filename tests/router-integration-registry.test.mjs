@@ -35,7 +35,6 @@ test('Worker exposes only a read-only registry metadata endpoint',()=>{
   assert.ok(worker.includes('url.pathname === "/api/router-integrations"'));
   assert.ok(worker.includes('ROUTER_INTEGRATIONS'));
   assert.ok(worker.includes('request.method !== "GET"'));
-  // Check for actual sensitive object keys, not explanatory prose mentioning cookies.
   assert.doesNotMatch(registry,/(?:^|[,{]\\s*)(?:password|cookies?|authorizationToken|privateIp)\\s*:/im);
 });
 
@@ -43,7 +42,6 @@ test('frontend Huawei placeholder is scoped to the exact HG8546M model',()=>{
   assert.ok(adapter.includes("matches:r=>hasBrand(r.manufacturer,'Huawei')&&hasBrand(r.model,'HG8546M')"));
   assert.ok(!adapter.includes('(hg|ont|gpon)'));
 });
-
 
 test('network context exposes transient public network metadata without persistence',()=>{
   assert.ok(worker.includes('url.pathname === "/api/network/context"'));
@@ -56,14 +54,12 @@ test('frontend requests network context automatically without sending account cr
   assert.ok(read('../src/App.tsx').includes('no password guessing or fabricated router details'));
 });
 
-
 test('unverified router identity cannot unlock adapter-specific capability states',()=>{
   const source=read('../src/adapters/registry.ts');
-  assert.ok(source.includes("if(r.confidence==='verified')return capabilities;"));
+  assert.ok(source.includes("if(valid&&identity.confidence==='verified')return capabilities;"));
   assert.ok(source.includes("state:'unknown'"));
   assert.ok(source.includes('Router identity is not verified.'));
 });
-
 
 test('backend registry recognizes vendor families without asserting model or firmware support',()=>{
   const vendors=[
@@ -97,7 +93,6 @@ test('wildcard model entries are metadata-only and never add CWMP enrollment cha
   assert.ok(worker.includes('const channel = integration?.managementChannels?.find'));
   assert.ok(worker.includes('if (!integration || !channel'));
 });
-
 
 test('profile attestation explicitly proves account-profile binding only, never router identity or ownership',()=>{
   assert.ok(worker.includes('attestationScope: "account_profile_binding"'));

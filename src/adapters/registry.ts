@@ -97,18 +97,47 @@ const generic:Adapter={
 
 const registry=[huaweiHg8546m,...vendorAdapters,generic];
 
-export function identifyAdapter(r:RouterIdentity):Pick<Adapter,'id'|'label'>{
-  const adapter=registry.find(a=>a.matches(r))??generic;
+function isUsableIdentity(value:unknown):value is RouterIdentity {
+  try {
+    if(value===null||typeof value!=='object'||Array.isArray(value))return false;
+    const prototype=Object.getPrototypeOf(value);
+    if(prototype!==Object.prototype&&prototype!==null)return false;
+    if(!Object.hasOwn(value,'manufacturer')||!Object.hasOwn(value,'model')||!Object.hasOwn(value,'confidence'))return false;
+    const candidate=value as Record<string,unknown>;
+    return typeof candidate.manufacturer==='string'&&
+      typeof candidate.model==='string'&&candidate.model.trim().length>0&&
+      (candidate.confidence==='verified'||candidate.confidence==='probable'||candidate.confidence==='unknown');
+  } catch {
+    return false;
+  }
+}
+
+function resolveAdapter(value:unknown):{identity:RouterIdentity;adapter:Adapter;valid:boolean} {
+  if(!isUsableIdentity(value))return {identity:{manufacturer:'',model:'',confidence:'unknown'},adapter:generic,valid:false};
+  try {
+    const adapter=registry.find(candidate=>candidate.matches(value))??generic;
+    return {identity:value,adapter,valid:true};
+  } catch {
+    return {identity:{manufacturer:'',model:'',confidence:'unknown'},adapter:generic,valid:false};
+  }
+}
+
+export function identifyAdapter(r:unknown):Pick<Adapter,'id'|'label'> {
+  const {adapter}=resolveAdapter(r);
   return {id:adapter.id,label:adapter.label};
 }
 
-export function assessCapabilities(r:RouterIdentity):Capability[]{
-  const adapter=registry.find(a=>a.matches(r))??generic;
-  const capabilities=adapter.assess(r);
-  if(r.confidence==='verified')return capabilities;
-  return capabilities.map(capability=>({
-    ...capability,
-    state:'unknown',
-    reason:'Router identity is not verified. '+capability.reason
-  }));
+export function assessCapabilities(r:unknown):Capability[] {
+  const {identity,adapter,valid}=resolveAdapter(r);
+  try {
+    const capabilities=adapter.assess(identity);
+    if(valid&&identity.confidence==='verified')return capabilities;
+    return capabilities.map(capability=>({
+      ...capability,
+      state:'unknown',
+      reason:'Router identity is not verified. '+capability.reason
+    }));
+  } catch {
+    return generic.assess(identity);
+  }
 }
