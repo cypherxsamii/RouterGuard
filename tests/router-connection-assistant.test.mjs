@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const assistant=readFileSync(new URL('../src/RouterConnectionAssistant.tsx',import.meta.url),'utf8');
+const managementUrl=readFileSync(new URL('../src/routerManagementUrl.ts',import.meta.url),'utf8');
 const policy=readFileSync(new URL('../src/routerAccessPolicy.ts',import.meta.url),'utf8');
 const compatibility=readFileSync(new URL('../src/WorkspaceFeaturePages.tsx',import.meta.url),'utf8');
 
@@ -17,7 +18,8 @@ test('automatic check only targets the owner-entered private gateway and sends n
   assert.ok(assistant.includes("credentials:'omit'"));
   assert.ok(assistant.includes("method:'GET'"));
   assert.ok(assistant.includes("portPreference&&/^\\d{1,5}$/.test(portPreference)"));
-  assert.ok(assistant.includes('candidate.hostname===gateway'));
+  assert.ok(assistant.includes('buildRouterManagementUrl(gateway,details.protocol,details.port,details.managementUrl)'));
+  assert.ok(managementUrl.includes('candidate.hostname!==gateway'));
   assert.ok(assistant.includes("protocols:('https'|'http')[]"));
   assert.ok(!assistant.includes('Authorization:'));
   assert.ok(!assistant.includes('password:'));

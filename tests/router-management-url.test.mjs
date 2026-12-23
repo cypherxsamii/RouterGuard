@@ -32,3 +32,11 @@ test('rejects non-private or malformed gateway addresses',()=>{
     assert.equal(urls.buildRouterManagementUrl(value,'http','',''),null,value);
   }
 });
+
+test('router login navigation uses the shared strict URL validator',async()=>{
+  const assistant=await readFile(new URL('../src/RouterConnectionAssistant.tsx',import.meta.url),'utf8');
+  assert.ok(assistant.includes("import {buildRouterManagementUrl,isValidRouterPort} from './routerManagementUrl';"));
+  assert.ok(assistant.includes('const pageUrl=buildRouterManagementUrl(gateway,details.protocol,details.port,details.managementUrl);'));
+  assert.ok(assistant.includes("if(pageUrl)window.open(pageUrl,'_blank','noopener,noreferrer')"));
+  assert.ok(!assistant.includes('const defaultPageUrl='));
+});
