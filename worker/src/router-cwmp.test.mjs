@@ -114,7 +114,7 @@ test("response builders validate headers and escape response IDs", () => {
   const soap = "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header><cwmp:ID xmlns:cwmp=\"urn:dslforum-org:cwmp-1-2\" soap:mustUnderstand=\"1\">rpc-12345678</cwmp:ID></soap:Header><soap:Body><ID>body-decoy-12345678</ID></soap:Body></soap:Envelope>";
   assert.equal(readCwmpHeaderId(soap), "rpc-12345678");
   assert.throws(() => readCwmpHeaderId(soap.replace("<soap:Header>", "<soap:Header><ID>second-12345678</ID>")), /invalid_cwmp_xml/);
-  assert.throws(() => readCwmpHeaderId(soap.replace("<cwmp:ID xmlns:cwmp=\"urn:dslforum-org:cwmp-1-2\">rpc-12345678</cwmp:ID>", "")), /invalid_cwmp_xml/);
+  assert.throws(() => readCwmpHeaderId(soap.replace("<cwmp:ID xmlns:cwmp=\"urn:dslforum-org:cwmp-1-2\" soap:mustUnderstand=\"1\">rpc-12345678</cwmp:ID>", "")), /invalid_cwmp_xml/);
   assert.throws(() => readCwmpHeaderId("<Envelope xmlns=\"http://schemas.xmlsoap.org/soap/envelope/\"><ID>rpc-12345678</ID></Envelope>"), /invalid_cwmp_xml/);
 });
 
