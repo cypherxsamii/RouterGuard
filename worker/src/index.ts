@@ -194,6 +194,12 @@ export default {
     ctx.waitUntil((async () => {
       const now = new Date();
       const nowIso = now.toISOString();
+      // Retire expired CWMP credentials during the scheduled maintenance pass so
+      // stale enrollments stop occupying the active-profile unique index even
+      // when the account does not attempt another enrollment.
+      await env.DB.prepare(
+        "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),updated_at=? WHERE status IN ('pending','connected') AND expires_at<=?"
+      ).bind(nowIso, nowIso, nowIso).run();
       const today = nowIso.slice(0, 10);
       const rows = await env.DB.prepare(
         "SELECT DISTINCT a.id AS activationId, u.email, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id JOIN user u ON u.id=a.account_id WHERE a.deactivated_at IS NULL AND k.status='active' AND ((date(k.expires_at)=date(?,'+10 days')) OR (date(k.expires_at)>date(?) AND date(k.expires_at)<=date(?,'+3 days')) OR k.expires_at<=?)"

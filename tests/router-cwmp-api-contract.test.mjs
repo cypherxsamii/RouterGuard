@@ -18,6 +18,18 @@ test('CWMP enrollment requires verified account session, MFA and explicit owner 
   assert.ok(route.includes('serialNumber.length < 1'));
   assert.ok(route.includes('exact router serial number are required'));
 });
+test('scheduled maintenance retires expired CWMP credentials without deleting enrollment evidence', () => {
+  const scheduled = worker.split('async scheduled(')[1]?.split('async fetch(')[0] ?? '';
+  const cleanupAt = scheduled.indexOf("UPDATE router_cwmp_enrollments SET status='revoked'");
+  const planNotificationsAt = scheduled.indexOf('activation_expiry_notifications');
+  assert.ok(cleanupAt >= 0 && planNotificationsAt > cleanupAt);
+  const cleanup = scheduled.slice(cleanupAt, planNotificationsAt);
+  assert.ok(cleanup.includes("status IN ('pending','connected')"));
+  assert.ok(cleanup.includes('expires_at<=?'));
+  assert.ok(cleanup.includes('revoked_at=COALESCE(revoked_at,?)'));
+  assert.equal(cleanup.includes('DELETE FROM router_cwmp_enrollments'), false);
+});
+
 test('expired CWMP enrollments are retired before a replacement uses the unique active-profile index', () => {
   const route = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke"')[0] ?? '';
   const cleanupAt = route.indexOf("UPDATE router_cwmp_enrollments SET status='revoked'");
