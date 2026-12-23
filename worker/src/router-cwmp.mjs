@@ -42,9 +42,9 @@ export function parseBasicAuthorization(header) {
     return { username, password };
   } catch { return null; }
 }
-function decodeXmlText(value) {
+function decodeXmlText(value, trim = true) {
   if (/<[^>]*>/.test(value)) throw new Error("invalid_cwmp_xml_value");
-  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, code) => {
+  const decoded = value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, code) => {
     if (code === "amp") return "&";
     if (code === "lt") return "<";
     if (code === "gt") return ">";
@@ -54,7 +54,8 @@ function decodeXmlText(value) {
     const number = isHex ? Number.parseInt(code.slice(2), 16) : Number.parseInt(code.slice(1), 10);
     if (!Number.isInteger(number) || !isValidXmlCharacter(number)) throw new Error("invalid_cwmp_xml_character");
     return String.fromCodePoint(number);
-  }).replace(/&[^;\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); }).trim();
+  }).replace(/&[^;\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); });
+  return trim ? decoded.trim() : decoded;
 }
 function readElement(xml, localName) {
   const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
@@ -212,13 +213,13 @@ function validateXmlStructure(xml) {
     }
     for (const attribute of attributes) {
       if (attribute.name === "xmlns") {
-        const namespaceValue = decodeXmlText(attribute.value);
+        const namespaceValue = decodeXmlText(attribute.value, false);
         if (namespaceValue === "http://www.w3.org/XML/1998/namespace" ||
           namespaceValue === "http://www.w3.org/2000/xmlns/") throw new Error("invalid_cwmp_xml_structure");
         namespaces.set("", namespaceValue);
       } else if (attribute.name.startsWith("xmlns:")) {
         const prefix = attribute.name.slice(6);
-        const namespaceValue = decodeXmlText(attribute.value);
+        const namespaceValue = decodeXmlText(attribute.value, false);
         if (!prefix || prefix === "xmlns" ||
           (prefix === "xml" && namespaceValue !== "http://www.w3.org/XML/1998/namespace") ||
           (prefix !== "xml" && namespaceValue === "http://www.w3.org/XML/1998/namespace") ||
@@ -259,8 +260,8 @@ function elementNamespaceUris(xml, localName) {
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
     const attributes = token.slice(name.length + 1).replace(/\s*\/?>(?:)$/, "");
     for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)) {
-      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3]));
-      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3]));
+      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3], false));
+      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3], false));
     }
     const parts = name.split(":");
     if ((parts.at(-1) || "").toLowerCase() === localName.toLowerCase()) matches.push(namespaces.get(parts.length > 1 ? parts[0] : "") || "");
@@ -282,8 +283,8 @@ function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
     const attributes = token.slice(name.length + 1).replace(/\s*\/>$/, "");
     for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)) {
-      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3]));
-      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3]));
+      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3], false));
+      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3], false));
     }
     const ancestors = stack.map((item) => item.name.split(":").at(-1).toLowerCase());
     const expected = parentPath.map((part) => part.toLowerCase());
@@ -310,8 +311,8 @@ function directChildNamespaceUris(xml, parentPath, childLocalName) {
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
     const attributes = token.slice(name.length + 1).replace(/\s*\/?>(?:)$/, "");
     for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)) {
-      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3]));
-      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3]));
+      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3], false));
+      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3], false));
     }
     const ancestorNames = stack.map((item) => item.name.split(":").at(-1).toLowerCase());
     const expectedPath = parentPath.map((part) => part.toLowerCase());
@@ -608,7 +609,7 @@ export function readCwmpHeaderId(xml) {
   const namespaceMap = new Map();
   const collectNamespaces = (attributes) => {
     for (const match of attributes.matchAll(/(?:^|\s)(xmlns(?::([A-Za-z0-9_.-]+))?)\s*=\s*(["'])(.*?)\3/gi)) {
-      namespaceMap.set(match[2] || "", decodeXmlText(match[4]));
+      namespaceMap.set(match[2] || "", decodeXmlText(match[4], false));
     }
   };
   collectNamespaces(rootAttributes);
@@ -641,7 +642,7 @@ export function readCwmpHeaderId(xml) {
     if (separator < 0 || attribute[1].slice(separator + 1) !== "mustUnderstand") return false;
     return namespaceMap.get(attribute[1].slice(0, separator)) === "http://schemas.xmlsoap.org/soap/envelope/";
   });
-  if (mustUnderstandAttributes.length !== 1 || decodeXmlText(mustUnderstandAttributes[0][3]) !== "1") {
+  if (mustUnderstandAttributes.length !== 1 || decodeXmlText(mustUnderstandAttributes[0][3], false) !== "1") {
     throw new Error("invalid_cwmp_xml");
   }
   const id = decodeXmlText(idMatch[3]);
