@@ -391,6 +391,19 @@ test('CWMP XML parsers reject non-whitespace text outside the document element',
 });
 
 
+test('CWMP SOAP Fault responses require one namespace-valid direct SOAP Body Fault', () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Internal error</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.equal(parseCwmpFaultResponse(valid), true);
+  const wrongNamespace = valid.replace('<soap:Fault>', '<evil:Fault xmlns:evil="urn:attacker">').replace('</soap:Fault>', '</evil:Fault>');
+  assert.throws(() => parseCwmpFaultResponse(wrongNamespace), /invalid_cwmp_fault_response/);
+  const nestedFault = valid.replace('<soap:Fault>', '<soap:Wrapper><soap:Fault>').replace('</soap:Fault>', '</soap:Fault></soap:Wrapper>');
+  assert.throws(() => parseCwmpFaultResponse(nestedFault), /invalid_cwmp_fault_response/);
+  const headerFault = valid.replace('<soap:Body>', '<soap:Header><soap:Fault/></soap:Header><soap:Body>');
+  assert.throws(() => parseCwmpFaultResponse(headerFault), /invalid_cwmp_fault_response/);
+  const duplicateFault = valid.replace('</soap:Fault>', '</soap:Fault><soap:Fault/>');
+  assert.throws(() => parseCwmpFaultResponse(duplicateFault), /invalid_cwmp_fault_response/);
+});
+
 test('CWMP parameter parser only reads direct ParameterList and ParameterValueStruct children', () => {
   const response = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList>' +
     '<Wrapper><ParameterValueStruct><Name>Device.DeviceInfo.ModelName</Name><Value>spoofed-nested-model</Value></ParameterValueStruct></Wrapper>' +
