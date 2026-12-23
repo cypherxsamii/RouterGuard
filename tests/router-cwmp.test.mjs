@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCwmpParameterValuesResponse, buildGetParameterValuesRequest, buildInformResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, verifyCwmpSecret } from '../worker/src/router-cwmp.mjs';
+import { parseCwmpParameterValuesResponse, parseCwmpFaultResponse, buildGetParameterValuesRequest, buildInformResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, verifyCwmpSecret } from '../worker/src/router-cwmp.mjs';
 
 const inform = '<?xml version="1.0" encoding="UTF-8"?>' +
   '<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0">' +
@@ -390,6 +390,19 @@ test('CWMP XML parsers reject non-whitespace text outside the document element',
   assert.throws(() => parseCwmpParameterValuesResponse(response + 'unexpected-suffix'), /invalid_cwmp_parameter_values_response/);
 });
 
+
+test('CWMP SOAP Fault responses require one namespace-valid direct SOAP Body Fault', () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Internal error</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.equal(parseCwmpFaultResponse(valid), true);
+  const wrongNamespace = valid.replace('<soap:Fault>', '<evil:Fault xmlns:evil="urn:attacker">').replace('</soap:Fault>', '</evil:Fault>');
+  assert.throws(() => parseCwmpFaultResponse(wrongNamespace), /invalid_cwmp_fault_response/);
+  const nestedFault = valid.replace('<soap:Fault>', '<soap:Wrapper><soap:Fault>').replace('</soap:Fault>', '</soap:Fault></soap:Wrapper>');
+  assert.throws(() => parseCwmpFaultResponse(nestedFault), /invalid_cwmp_fault_response/);
+  const headerFault = valid.replace('<soap:Body>', '<soap:Header><soap:Fault/></soap:Header><soap:Body>');
+  assert.throws(() => parseCwmpFaultResponse(headerFault), /invalid_cwmp_fault_response/);
+  const duplicateFault = valid.replace('</soap:Fault>', '</soap:Fault><soap:Fault/>');
+  assert.throws(() => parseCwmpFaultResponse(duplicateFault), /invalid_cwmp_fault_response/);
+});
 
 test('CWMP parameter parser only reads direct ParameterList and ParameterValueStruct children', () => {
   const response = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList>' +

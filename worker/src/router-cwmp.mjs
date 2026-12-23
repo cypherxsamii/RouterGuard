@@ -482,6 +482,27 @@ export function parseCwmpParameterValuesResponse(xml) {
 }
 
 
+export function parseCwmpFaultResponse(xml) {
+  if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
+  const safeXml = stripAndValidateXmlComments(xml);
+  if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
+  let rootName;
+  try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_fault_response"); }
+  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_fault_response");
+  const envelopeNamespaces = elementNamespaceUris(safeXml, "Envelope");
+  if (envelopeNamespaces.length !== 1 || envelopeNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
+  const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
+  if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_fault_response");
+  const bodies = readDirectXmlChildren(envelopeRoots[0].content).filter((child) => xmlLocalName(child.name) === "Body");
+  const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
+  if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
+  const faults = readDirectXmlChildren(bodies[0].content).filter((child) => xmlLocalName(child.name) === "Fault");
+  const faultNamespaces = elementNamespaceUris(safeXml, "Fault");
+  if (faults.length !== 1 || faultNamespaces.length !== 1 || faultNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
+  return true;
+}
+
+
 export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace) {
  if(typeof cwmpId!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(cwmpId)||!/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace))throw new Error("invalid_cwmp_request_header");
  const paths=["InternetGatewayDevice.DeviceInfo.Manufacturer","InternetGatewayDevice.DeviceInfo.ModelName","InternetGatewayDevice.DeviceInfo.HardwareVersion","InternetGatewayDevice.DeviceInfo.SoftwareVersion","InternetGatewayDevice.DeviceInfo.UpTime"];
