@@ -36,7 +36,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
    for(const path of paths){
     const controller=new AbortController();const timer=window.setTimeout(()=>controller.abort(),4500);
     try{
-     const port=portPreference&&/^\d{1,5}$/.test(portPreference)?':'+portPreference:'';const target=protocol+'://'+gateway+port+path;const response=await fetch(target,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'manual',signal:controller.signal});
+     const target=buildRouterManagementUrl(gateway,protocol,portPreference,path);if(!target)continue;const response=await fetch(target,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'manual',signal:controller.signal});
      window.clearTimeout(timer);
      if(response.type==='opaqueredirect'||response.status===0){lastError='The '+protocol.toUpperCase()+' '+path+' endpoint redirected or returned an unreadable response.';continue;}
      setState('reachable');
