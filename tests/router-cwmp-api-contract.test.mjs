@@ -224,4 +224,6 @@ test('CWMP parameter response parser enforces CWMP namespaces and exact paramete
   assert.throws(() => parseCwmpParameterValuesResponse(valid.replace('<cwmp:Name>', '<evil:Name>').replace('</cwmp:Name>', '</evil:Name>')), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse(valid.replace('<cwmp:Value>', '<evil:Value>').replace('</cwmp:Value>', '</evil:Value>')), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse(valid.replace('</cwmp:ParameterValueStruct>', '<cwmp:Name>Device.DeviceInfo.ModelName</cwmp:Name></cwmp:ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
+  const nestedDecoys = valid.replace('<cwmp:GetParameterValuesResponse>', '<cwmp:GetParameterValuesResponse><evil:Wrapper><evil:ParameterList><evil:ParameterValueStruct><evil:Name>Device.DeviceInfo.ModelName</evil:Name><evil:Value>decoy</evil:Value></evil:ParameterValueStruct></evil:ParameterList></evil:Wrapper>');
+  assert.deepEqual(parseCwmpParameterValuesResponse(nestedDecoys), { model: 'HG8546M' });
 });
