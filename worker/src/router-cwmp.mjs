@@ -21,9 +21,19 @@ export async function verifyCwmpSecret(secret, expectedHash) {
   try { return constantTimeEqual(await hashCwmpSecret(secret), expectedHash); } catch { return false; }
 }
 export function parseBasicAuthorization(header) {
-  if (typeof header !== "string" || !/^Basic\s+/i.test(header)) return null;
+  // A RouterGuard username (max 87 chars), separator, and secret (max 128 chars)
+  // fit within 216 decoded bytes / 288 canonical Base64 characters.
+  if (typeof header !== "string" || header.length > 294) return null;
+  const match = header.match(/^Basic ([A-Za-z0-9+/]+={0,2})$/i);
+  if (!match) return null;
+  const encoded = match[1];
+  if (encoded.length > 288 || encoded.length % 4 !== 0) return null;
   try {
-    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(header.replace(/^Basic\s+/i, "").trim()), c => c.charCodeAt(0)));
+    const binary = atob(encoded);
+    if (btoa(binary) !== encoded) return null;
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(
+      Uint8Array.from(binary, character => character.charCodeAt(0))
+    );
     const separator = decoded.indexOf(":");
     if (separator < 1) return null;
     const username = decoded.slice(0, separator);
