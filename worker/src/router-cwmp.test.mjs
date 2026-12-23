@@ -244,3 +244,11 @@ test("SOAP Fault parser validates Envelope child order and optional Header names
   const secondFault = valid.replace("</soap:Fault>", "</soap:Fault><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Second fault</faultstring></soap:Fault>");
   assert.throws(() => parseCwmpFaultResponse(secondFault), /invalid_cwmp_fault_response/);
 });
+
+
+test("SOAP Fault parser accepts an equivalent alternate SOAP Header prefix", () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><env:Header xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"/><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.equal(parseCwmpFaultResponse(valid), true);
+  const foreignHeader = valid.replace('xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"', 'xmlns:env="urn:attacker:namespace"');
+  assert.throws(() => parseCwmpFaultResponse(foreignHeader), /invalid_cwmp_fault_response/);
+});
