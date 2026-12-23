@@ -247,8 +247,7 @@ export default {
     }
 
     if (url.pathname === "/api/router-integrations") {
-      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, origin ?? undefined);
-      return json({
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, origin ?? undefined);      return json({
         registryVersion: "2026-12-20.1",
         integrations: ROUTER_INTEGRATIONS
       }, 200, origin ?? undefined);
@@ -497,15 +496,14 @@ export default {
         .bind(session.user.id).first<{ status: string }>();
       if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
       let body: { routerProfileId?: unknown; gateway?: unknown; integrationId?: unknown; manufacturer?: unknown; model?: unknown };
-      try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body." }, 400, origin ?? undefined); }
-      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "A JSON object is required." }, 400, origin ?? undefined);
+      try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body." }, 400, origin ?? undefined); }      if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "A JSON object is required." }, 400, origin ?? undefined);
       const profileId = typeof body.routerProfileId === "string" ? body.routerProfileId : "";
       const gateway = typeof body.gateway === "string" ? body.gateway.trim() : "";
       const integrationId = typeof body.integrationId === "string" ? body.integrationId : "";
       const manufacturer = typeof body.manufacturer === "string" ? body.manufacturer.trim() : "";
       const model = typeof body.model === "string" ? body.model.trim() : "";
       const octets = gateway.split(".");
-      const validPrivateGateway = octets.length === 4 && octets.every((part) => /^[0-9]{1,3}$/.test(part) && Number(part) <= 255) &&
+      const validPrivateGateway = octets.length === 4 && octets.every((part) => /^(0|[1-9][0-9]{0,2})$/.test(part) && Number(part) <= 255) &&
         (Number(octets[0]) === 10 || (Number(octets[0]) === 172 && Number(octets[1]) >= 16 && Number(octets[1]) <= 31) || (Number(octets[0]) === 192 && Number(octets[1]) === 168));
       if (!/^[a-zA-Z0-9_-]{8,100}$/.test(profileId) || !validPrivateGateway || manufacturer.length < 2 || manufacturer.length > 80 || model.length < 2 || model.length > 100) {
         return json({ error: "A valid local profile ID, private IPv4 gateway, manufacturer and model are required." }, 400, origin ?? undefined);
@@ -514,9 +512,14 @@ export default {
       if (!integration || integration.manufacturer.toLowerCase() !== manufacturer.toLowerCase() || !integration.models.some((value) => value === "*" || value.toLowerCase() === model.toLowerCase())) {
         return json({ error: "The declared router identity does not match a registered integration. No router request was made." }, 409, origin ?? undefined);
       }
-      const profileAttestation = await issueRouterProfileAttestation({
-        uid: session.user.id, pid: profileId, gateway, integrationId
-      }, env.BETTER_AUTH_SECRET);
+      let profileAttestation: string;
+      try {
+        profileAttestation = await issueRouterProfileAttestation({
+          uid: session.user.id, pid: profileId, gateway, integrationId
+        }, env.BETTER_AUTH_SECRET);
+      } catch {
+        return json({ error: "The router profile details could not be safely attested. Check the private gateway and profile fields, then retry." }, 400, origin ?? undefined);
+      }
       return json({ profileAttestation, expiresIn: 900, storage: "browser_local_signed_attestation", attestationScope: "account_profile_binding", routerIdentity: "not_verified", routerOwnership: "not_verified", routerControl: "not_authorized" }, 200, origin ?? undefined);
     }
 
@@ -747,8 +750,7 @@ export default {
       if (loginPath && loginAccountEmail) {
         const access = await env.DB.prepare("SELECT c.status FROM account_access_controls c JOIN user u ON u.id=c.account_id WHERE lower(u.email)=? LIMIT 1").bind(loginAccountEmail).first<{status:string}>();
         if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
-      } else if (url.pathname !== "/api/auth/sign-out") {
-        const current = await auth.api.getSession({ headers: request.headers });
+      } else if (url.pathname !== "/api/auth/sign-out") {        const current = await auth.api.getSession({ headers: request.headers });
         if (current?.user) {
           const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(current.user.id).first<{status:string}>();
           if (access?.status === "disabled") return json({ error: "This account is currently disabled. Contact support." }, 403, origin ?? undefined);
@@ -997,8 +999,7 @@ export default {
               { email, status: "failed", error: result.reason instanceof Error ? result.reason.message.slice(0, 180) : "Delivery failed." });
           });
         }
-        const sent = results.filter((result) => result.status === "sent").length;
-        const failed = results.length - sent;
+        const sent = results.filter((result) => result.status === "sent").length;        const failed = results.length - sent;
         if (failed) console.error("Admin campaign delivery partially failed.", { sent, failed });
         return json({ status: failed ? "partial" : "accepted", sent, failed, results }, 200, origin ?? undefined);
       }
