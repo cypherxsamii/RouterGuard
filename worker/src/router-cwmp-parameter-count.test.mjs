@@ -34,7 +34,7 @@ test("rejects responses containing more than 100 parameter structs", () => {
 
 test("accepts exactly 100 parameter structs while retaining only allowlisted data", () => {
   const entries = Array.from({ length: 100 }, (_, index) =>
-    entry("Device.DeviceInfo.ModelName", "Model-" + index)
+    entry("Device.DeviceInfo.UnknownField", "Model-" + index)
   ).join("");
   assert.deepEqual(
     parseCwmpParameterValuesResponse(response(entries)),
