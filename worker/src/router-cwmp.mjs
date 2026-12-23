@@ -259,8 +259,8 @@ function elementNamespaceUris(xml, localName) {
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
     const attributes = token.slice(name.length + 1).replace(/\s*\/?>(?:)$/, "");
     for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)) {
-      if (attribute[1] === "xmlns") namespaces.set("", attribute[3]);
-      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), attribute[3]);
+      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3]));
+      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3]));
     }
     const parts = name.split(":");
     if ((parts.at(-1) || "").toLowerCase() === localName.toLowerCase()) matches.push(namespaces.get(parts.length > 1 ? parts[0] : "") || "");
@@ -342,15 +342,8 @@ export function parseCwmpInform(xml) {
   if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
   const rootName = validateXmlStructure(safeXml);
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_envelope");
-  const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
-  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
-  const rootAttributes = rootTagMatch?.[1] || "";
-  const namespaceAttributes = [...rootAttributes.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=\s*(["'])(.*?)\2/gi)];
-  const expectedNamespaceName = rootPrefix ? "xmlns:" + rootPrefix : "xmlns";
-  const hasSoapNamespace = namespaceAttributes.some((match) =>
-    match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/"
-  );
-  if (!hasSoapNamespace || elementNamespaceUris(safeXml, "Envelope").length !== 1 || elementNamespaceUris(safeXml, "Envelope")[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
+  const envelopeNamespaces = elementNamespaceUris(safeXml, "Envelope");
+  if (envelopeNamespaces.length !== 1 || envelopeNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
   const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
   if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_envelope");
   const envelopeChildren = readDirectXmlChildren(envelopeRoots[0].content);
@@ -458,13 +451,8 @@ export function parseCwmpParameterValuesResponse(xml) {
     throw new Error("invalid_cwmp_parameter_values_response");
   }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_parameter_values_response");
-  const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
-  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
-  const rootAttributes = rootTagMatch?.[1] || "";
-  const expectedNamespaceName = rootPrefix ? "xmlns:" + rootPrefix : "xmlns";
-  const hasSoapNamespace = [...rootAttributes.matchAll(/(?:^|\s)(xmlns(?::[A-Za-z0-9_.-]+)?)\s*=\s*(["'])(.*?)\2/gi)]
-    .some((match) => match[1] === expectedNamespaceName && match[3] === "http://schemas.xmlsoap.org/soap/envelope/");
-  if (!hasSoapNamespace || elementNamespaceUris(safeXml, "Envelope").length !== 1 || elementNamespaceUris(safeXml, "Envelope")[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");
+  const envelopeNamespaces = elementNamespaceUris(safeXml, "Envelope");
+  if (envelopeNamespaces.length !== 1 || envelopeNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");
   const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
   if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
   const envelopeChildren = readDirectXmlChildren(envelopeRoots[0].content);
@@ -620,7 +608,7 @@ export function readCwmpHeaderId(xml) {
   const namespaceMap = new Map();
   const collectNamespaces = (attributes) => {
     for (const match of attributes.matchAll(/(?:^|\s)(xmlns(?::([A-Za-z0-9_.-]+))?)\s*=\s*(["'])(.*?)\3/gi)) {
-      namespaceMap.set(match[2] || "", match[4]);
+      namespaceMap.set(match[2] || "", decodeXmlText(match[4]));
     }
   };
   collectNamespaces(rootAttributes);
