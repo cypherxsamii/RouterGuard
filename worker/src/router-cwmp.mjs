@@ -479,7 +479,7 @@ export function parseCwmpParameterValuesResponse(xml) {
   const responseChildren = readDirectXmlChildren(responseOperations[0].content);
   const parameterLists = responseChildren.filter((child) => xmlLocalName(child.name) === "ParameterList");
   const parameterListNamespaces = directChildNamespaceUris(safeXml, ["Envelope", "Body", "GetParameterValuesResponse"], "ParameterList");
-  if (parameterLists.length > 1 || responseChildren.length !== parameterLists.length ||
+  if (parameterLists.length > 1 ||
     parameterListNamespaces.some((namespace) => namespace !== "" && namespace !== responseNamespaces[0])) {
     throw new Error("invalid_cwmp_parameter_values_response");
   }
