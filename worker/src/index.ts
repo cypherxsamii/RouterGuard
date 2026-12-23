@@ -371,8 +371,8 @@ export default {
   const contentTypeHeader=request.headers.get("content-type")||"";
   const contentType=contentTypeHeader.split(";",1)[0].trim().toLowerCase();
   const contentTypeParameters=contentTypeHeader.split(";").slice(1).map(value=>value.trim());
-  const charsetParameters=contentTypeParameters.filter(value=>/^charset\\s*=/i.test(value));
-  const validCharset=charsetParameters.length===0||(charsetParameters.length===1&&/^charset\\s*=\\s*(?:"utf-8"|'utf-8'|utf-8)$/i.test(charsetParameters[0]));
+  const charsetParameters=contentTypeParameters.filter(value=>/^charset\s*=/i.test(value));
+  const validCharset=charsetParameters.length===0||(charsetParameters.length===1&&/^charset\s*=\s*(?:"utf-8"|'utf-8'|utf-8)$/i.test(charsetParameters[0]));
   const contentEncoding=(request.headers.get("content-encoding")||"identity").trim().toLowerCase();
   if(contentType!=="text/xml"&&contentType!=="application/xml")return new Response("Unsupported CWMP content type",{status:415,headers:{"cache-control":"no-store"}});
   if(!validCharset)return new Response("Unsupported CWMP character encoding",{status:415,headers:{"cache-control":"no-store"}});
@@ -403,7 +403,7 @@ export default {
   if((result.meta?.changes??0)!==1)return new Response("Router identity changed; re-enrollment is required.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(buildInformResponse(identity.cwmpId,identity.cwmpNamespace),{status:200,headers:{"content-type":"text/xml; charset=utf-8","cache-control":"no-store"}});
  }
- if(/<(?:[A-Za-z0-9_.-]+:)?Fault(?:\\s|>)/i.test(xml)){
+ if(/<(?:[A-Za-z0-9_.-]+:)?Fault(?:\s|>)/i.test(xml)){
   if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP fault.",{status:409,headers:{"cache-control":"no-store"}});
   try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");}catch{return new Response("Mismatched CWMP fault response.",{status:400,headers:{"cache-control":"no-store"}});}
   const completedAt=new Date().toISOString();
