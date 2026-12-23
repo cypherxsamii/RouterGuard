@@ -452,7 +452,7 @@ export function parseCwmpParameterValuesResponse(xml) {
     const fields = readDirectXmlChildren(struct.content);
     const names = fields.filter((child) => xmlLocalName(child.name) === "Name");
     const fieldValues = fields.filter((child) => xmlLocalName(child.name) === "Value");
-    if (names.length > 1 || fieldValues.length > 1) throw new Error("invalid_cwmp_parameter_values_response");
+    if (names.length > 1 || fieldValues.length > 1) continue;
     if (names.length !== 1 || fieldValues.length !== 1) continue;
     if (fields.length !== 2) throw new Error("invalid_cwmp_parameter_values_response");
     const name = decodeXmlText(names[0].content);
