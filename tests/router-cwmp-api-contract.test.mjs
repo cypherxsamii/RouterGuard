@@ -141,3 +141,15 @@ test('scheduled maintenance removes only stale CWMP auth throttle buckets', () =
   assert.ok(scheduled.includes('Date.now()-86400000'));
   assert.ok(scheduled.indexOf('DELETE FROM router_cwmp_auth_attempts') < scheduled.indexOf('activation_expiry_notifications'));
 });
+
+
+test('CWMP enrollment status and revocation require authenticator MFA', () => {
+  const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
+  const revokeRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/profiles/attest"')[0] ?? '';
+  assert.ok(getRoute.includes('session.user.twoFactorEnabled !== true'));
+  assert.ok(getRoute.includes('authenticator-based two-factor authentication'));
+  assert.ok(revokeRoute.includes('session.user.twoFactorEnabled !== true'));
+  assert.ok(revokeRoute.includes('authenticator-based two-factor authentication'));
+  assert.ok(getRoute.indexOf('session.user.twoFactorEnabled !== true') < getRoute.indexOf('FROM router_cwmp_enrollments'));
+  assert.ok(revokeRoute.indexOf('session.user.twoFactorEnabled !== true') < revokeRoute.indexOf('UPDATE router_cwmp_enrollments'));
+});
