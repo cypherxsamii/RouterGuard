@@ -549,9 +549,10 @@ export function parseCwmpFaultResponse(xml) {
   const bodies = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Body");
   const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
-  const faults = readDirectXmlChildren(bodies[0].content).filter((child) => xmlLocalName(child.name) === "Fault");
+  const bodyChildren = readDirectXmlChildren(bodies[0].content);
+  const faults = bodyChildren.filter((child) => xmlLocalName(child.name) === "Fault");
   const faultNamespaces = elementNamespaceUris(safeXml, "Fault");
-  if (faults.length !== 1 || faultNamespaces.length !== 1 || faultNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
+  if (bodyChildren.length !== 1 || faults.length !== 1 || faultNamespaces.length !== 1 || faultNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
   const faultFields = readDirectXmlChildren(faults[0].content);
   const fieldNames = faultFields.map((child) => xmlLocalName(child.name));
   const faultCodeFields = faultFields.filter((child) => child.name === "faultcode");
