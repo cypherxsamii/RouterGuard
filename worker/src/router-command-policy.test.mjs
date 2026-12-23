@@ -12,6 +12,9 @@ test('only explicitly allowlisted router actions are recognized',()=>{
   assert.ok(names.includes('block_device'));
   assert.equal(authorizeRouterCommand({...base,action:'shell_exec'},trusted).code,'unsupported_action');
   assert.equal(authorizeRouterCommand({...base,action:'factory_reset'},trusted).code,'unsupported_action');
+  for (const action of ['constructor','toString','valueOf','hasOwnProperty','__proto__']) {
+    assert.equal(authorizeRouterCommand({...base,action},trusted).code,'unsupported_action',action);
+  }
 });
 
 test('rejects malformed profile IDs, public gateways and non-private addresses',()=>{
