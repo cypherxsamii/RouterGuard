@@ -332,8 +332,25 @@ export default {
  let enrollment:CwmpEnrollmentRow|null=null;
  try{enrollment=await env.DB.prepare("SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
  if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return cwmpUnauthorizedResponse();
- let xml="";try{xml=await request.text();}catch{return new Response("Invalid CWMP body",{status:400,headers:{"cache-control":"no-store"}});}
- if(xml.length>65536)return new Response("CWMP body too large",{status:413,headers:{"cache-control":"no-store"}});
+ const maxCwmpBodyBytes=65536;
+ const declaredLength=Number(request.headers.get("content-length"));
+ if(Number.isFinite(declaredLength)&&declaredLength>maxCwmpBodyBytes)return new Response("CWMP body too large",{status:413,headers:{"cache-control":"no-store"}});
+ let xml="";
+ if(request.body){
+  const reader=request.body.getReader(),decoder=new TextDecoder();let totalBytes=0;
+  try{
+   while(true){
+    const chunk=await reader.read();if(chunk.done)break;
+    totalBytes+=chunk.value.byteLength;
+    if(totalBytes>maxCwmpBodyBytes){await reader.cancel();return new Response("CWMP body too large",{status:413,headers:{"cache-control":"no-store"}});}
+    xml+=decoder.decode(chunk.value,{stream:true});
+   }
+   xml+=decoder.decode();
+  }catch{
+   try{await reader.cancel();}catch{}
+   return new Response("Invalid CWMP body",{status:400,headers:{"cache-control":"no-store"}});
+  }
+ }
  const rpcStartedAt=Date.parse(enrollment.rpc_started_at||"");
  const rpcExpired=enrollment.rpc_state!=="idle"&&(!Number.isFinite(rpcStartedAt)||rpcStartedAt>Date.now()||Date.now()-rpcStartedAt>5*60*1000);
  if(rpcExpired){
