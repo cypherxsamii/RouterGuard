@@ -30,6 +30,18 @@ export interface RouterIdentityEvidenceAssessment {
   verifiedAt: string | null;
 }
 
+const parseRfc3339Timestamp = (value: unknown): number => {
+  if (typeof value !== 'string') return Number.NaN;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+  if (!match) return Number.NaN;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const calendar = new Date(Date.UTC(year, month - 1, day));
+  if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) return Number.NaN;
+  return Date.parse(value);
+};
+
 const unverified = (reason: string): RouterIdentityEvidenceAssessment => ({
   status: 'unverified',
   reasons: [reason],
@@ -84,8 +96,8 @@ export function assessRouterIdentityEvidence(
       if (typeof value !== 'string' || value.trim().length === 0) reasons.push('Missing verified ' + label + '.');
     }
 
-    const observedAt = typeof evidence.observedAt === 'string' ? Date.parse(evidence.observedAt) : Number.NaN;
-    const expiresAt = typeof evidence.expiresAt === 'string' ? Date.parse(evidence.expiresAt) : Number.NaN;
+    const observedAt = parseRfc3339Timestamp(evidence.observedAt);
+    const expiresAt = parseRfc3339Timestamp(evidence.expiresAt);
     if (!Number.isFinite(observedAt)) {
       reasons.push('Evidence observation timestamp is missing or invalid.');
     } else if (observedAt > now) {
