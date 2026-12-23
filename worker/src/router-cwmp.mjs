@@ -553,7 +553,10 @@ export function parseCwmpFaultResponse(xml) {
       !faultString || faultActorFields.length === 1 && !faultActor) {
     throw new Error("invalid_cwmp_fault_response");
   }
-  if (!isDirectChildQNamePrefixBound(safeXml, ["Envelope", "Body", "Fault"], "faultcode", faultCode)) {\n    throw new Error("invalid_cwmp_fault_response");\n  }\n  const fieldNamespaces = ["faultcode", "faultstring", "faultactor", "detail"]
+  if (!isDirectChildQNamePrefixBound(safeXml, ["Envelope", "Body", "Fault"], "faultcode", faultCode)) {
+    throw new Error("invalid_cwmp_fault_response");
+  }
+  const fieldNamespaces = ["faultcode", "faultstring", "faultactor", "detail"]
     .flatMap((name) => directChildNamespaceUris(safeXml, ["Envelope", "Body", "Fault"], name));
   if (fieldNamespaces.some((namespace) => namespace !== "")) throw new Error("invalid_cwmp_fault_response");
   return true;
