@@ -630,7 +630,7 @@ export function readCwmpHeaderId(xml) {
   const headerPrefix = headerName.includes(":") ? headerName.slice(0, headerName.indexOf(":")) : "";
   const headerAttributes = allHeaders[0][2] || "";
   collectNamespaces(headerAttributes);
-  if (headerPrefix !== rootPrefix || namespaceMap.get(headerPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
+  if (namespaceMap.get(headerPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
   const allIdTags = [...directHeaders[0].content.matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?(?:\/>|>)/gi)];
   const directIds = readDirectXmlChildren(directHeaders[0].content)
     .filter((child) => xmlLocalName(child.name) === "ID");
