@@ -4,7 +4,7 @@ import { parseCwmpInform } from "./router-cwmp.mjs";
 
 const xml = `<?xml version="1.0"?>
 <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-2" xmlns:dev="urn:example:device">
-  <soap:Header><cwmp:ID>inform-namespace-123</cwmp:ID></soap:Header>
+  <soap:Header><cwmp:ID soap:mustUnderstand="1">inform-namespace-123</cwmp:ID></soap:Header>
   <soap:Body><cwmp:Inform><dev:DeviceId>
     <dev:Manufacturer>Example Networks</dev:Manufacturer>
     <dev:OUI>A1B2C3</dev:OUI>

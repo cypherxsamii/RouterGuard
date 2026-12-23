@@ -19,7 +19,7 @@ test("rejects non-string, oversized, and declaration-bearing XML", () => {
 });
 
 test("decodes supported XML entities in the header ID", () => {
-  const xml = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><cwmp:ID xmlns:cwmp="urn:dslforum-org:cwmp-1-2">request&amp;one</cwmp:ID></soap:Header><soap:Body /></soap:Envelope>';
+  const xml = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><cwmp:ID xmlns:cwmp="urn:dslforum-org:cwmp-1-2" soap:mustUnderstand="1">request&amp;one</cwmp:ID></soap:Header><soap:Body /></soap:Envelope>';
   assert.equal(readCwmpHeaderId(xml), "request&one");
 });
 
@@ -36,4 +36,16 @@ test("rejects a CWMP ID hidden inside a nested Header wrapper", () => {
 test("rejects a direct Header ID when another nested ID is present", () => {
   const xml = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><cwmp:ID xmlns:cwmp="urn:dslforum-org:cwmp-1-2">direct-id-123</cwmp:ID><soap:Metadata><cwmp:ID xmlns:cwmp="urn:dslforum-org:cwmp-1-2">nested-id-123</cwmp:ID></soap:Metadata></soap:Header><soap:Body /></soap:Envelope>';
   assert.throws(() => readCwmpHeaderId(xml), /invalid_cwmp_xml/);
+});
+
+test("rejects a CWMP ID without SOAP mustUnderstand", () => {
+  const xml = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><cwmp:ID xmlns:cwmp="urn:dslforum-org:cwmp-1-2">request-12345678</cwmp:ID></soap:Header><soap:Body /></soap:Envelope>';
+  assert.throws(() => readCwmpHeaderId(xml), /invalid_cwmp_xml/);
+});
+
+test("rejects a CWMP ID with mustUnderstand disabled or in a foreign namespace", () => {
+  const disabled = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><cwmp:ID xmlns:cwmp="urn:dslforum-org:cwmp-1-2" soap:mustUnderstand="0">request-12345678</cwmp:ID></soap:Header><soap:Body /></soap:Envelope>';
+  const foreign = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><cwmp:ID xmlns:cwmp="urn:dslforum-org:cwmp-1-2" xmlns:other="urn:example" other:mustUnderstand="1">request-12345678</cwmp:ID></soap:Header><soap:Body /></soap:Envelope>';
+  assert.throws(() => readCwmpHeaderId(disabled), /invalid_cwmp_xml/);
+  assert.throws(() => readCwmpHeaderId(foreign), /invalid_cwmp_xml/);
 });

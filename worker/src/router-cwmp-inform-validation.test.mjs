@@ -5,7 +5,7 @@ import { parseCwmpInform } from "./router-cwmp.mjs";
 function inform(identity, headerId = "inform-12345678") {
   return `<?xml version="1.0"?>
   <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-2">
-    <soap:Header><cwmp:ID>${headerId}</cwmp:ID></soap:Header>
+    <soap:Header><cwmp:ID soap:mustUnderstand="1">${headerId}</cwmp:ID></soap:Header>
     <soap:Body><cwmp:Inform><DeviceId>
       <Manufacturer>${identity.manufacturer}</Manufacturer>
       <OUI>${identity.oui ?? "A1B2C3"}</OUI>

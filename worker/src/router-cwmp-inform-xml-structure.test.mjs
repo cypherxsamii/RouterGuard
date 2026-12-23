@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseCwmpInform } from "./router-cwmp.mjs";
 
 const validInform = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-2">
-  <soap:Header><cwmp:ID>inform-structure-123</cwmp:ID></soap:Header>
+  <soap:Header><cwmp:ID soap:mustUnderstand="1">inform-structure-123</cwmp:ID></soap:Header>
   <soap:Body><cwmp:Inform><DeviceId>
     <Manufacturer>Example Networks</Manufacturer>
     <OUI>A1B2C3</OUI>
