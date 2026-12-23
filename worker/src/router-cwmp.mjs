@@ -352,6 +352,11 @@ export function parseCwmpInform(xml) {
   if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_envelope");
   const envelopeChildren = readDirectXmlChildren(envelopeRoots[0].content);
   if (!hasValidSoapEnvelopeChildOrder(envelopeChildren)) throw new Error("invalid_cwmp_envelope");
+  const headers = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Header");
+  const headerNamespaces = directChildNamespaceUris(safeXml, ["Envelope"], "Header");
+  if (headers.length > 1 || (headers.length === 1 && (headerNamespaces.length !== 1 || headerNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE))) {
+    throw new Error("invalid_cwmp_parameter_values_response");
+  }
   const bodies = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Body");
   const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
