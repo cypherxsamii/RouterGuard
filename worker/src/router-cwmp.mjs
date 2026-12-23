@@ -57,12 +57,12 @@ function decodeXmlText(value) {
   }).replace(/&[^;\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); }).trim();
 }
 function readElement(xml, localName) {
-  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\s[^>]*)?>([\s\\S]*?)<\\/\\1\s*>", "i"));
+  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
   return match ? decodeXmlText(match[2]) : "";
 }
 function readUniqueIdentityElement(xml, localName, expectedNamespace) {
-  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\s[^>]*)?(?:\\/?>)", "gi");
-  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\s[^>]*)?>([\s\\S]*?)<\\/\\1\s*>", "gi");
+  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?(?:\\/?>)", "gi");
+  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "gi");
   const tags = [...xml.matchAll(tagPattern)];
   const elements = [...xml.matchAll(elementPattern)];
   const namespaces = elementNamespaceUris(xml, localName);
