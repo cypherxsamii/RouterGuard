@@ -128,3 +128,19 @@ test("CWMP evidence timestamps must be non-empty strings", () => {
     }
   }
 });
+
+test("CWMP timestamps require RFC3339 date-time values with explicit timezone", () => {
+  for (const invalidValue of [
+    "2026-12-23",
+    "2026-12-23T11:59:00",
+    "yesterday",
+    "2026-02-30T11:59:00Z",
+    "2026-12-23 11:59:00Z"
+  ]) {
+    const result = assessCwmpEnrollmentEvidence({
+      ...validEnrollment(),
+      lastInformAt: invalidValue
+    }, now);
+    assert.equal(result.channelStatus, "not_ready", invalidValue);
+  }
+});
