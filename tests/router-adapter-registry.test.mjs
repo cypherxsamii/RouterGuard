@@ -224,3 +224,18 @@ test('router registry accepts documented optional firmware as an own data proper
   const candidate = { manufacturer: 'Huawei', model: 'HG8546M', firmware: 'V3R017C10', confidence: 'verified' };
   assert.equal(registry.identifyAdapter(candidate).id, 'huawei-hg8546m');
 });
+
+
+test('connection assistant renders the registry capability assessment without overstating support', async () => {
+  const assistant = await readFile(new URL('../src/RouterConnectionAssistant.tsx', import.meta.url), 'utf8');
+  assert.ok(assistant.includes("import {assessCapabilities,identifyAdapter} from './adapters/registry';"));
+  assert.ok(assistant.includes('const capabilities=assessCapabilities(router);'));
+  assert.ok(assistant.includes('{capabilities.map(capability=>'));
+  assert.ok(assistant.includes("capability.state==='available'?'Available'"));
+  assert.ok(assistant.includes("capability.state==='requires_setup'?'Setup required'"));
+  assert.ok(assistant.includes("capability.state==='unsupported'?'Unsupported':'Not verified'"));
+  assert.ok(assistant.includes('Model matching is informational only.'));
+  assert.ok(assistant.includes('{capability.reason}'));
+  assert.ok(assistant.includes('Vendor API (not implemented)'));
+  assert.ok(assistant.includes('SNMP (not implemented)'));
+});
