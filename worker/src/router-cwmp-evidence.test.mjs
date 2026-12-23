@@ -74,6 +74,17 @@ test("stale, future-dated and expired CWMP evidence is rejected", () => {
   }
 });
 
+test("enrollment expiry cannot precede or equal the authenticated Inform observation", () => {
+  for (const expiresAt of [
+    "2026-12-23T11:58:59.999Z",
+    "2026-12-23T11:59:00.000Z"
+  ]) {
+    const result = assessCwmpEnrollmentEvidence({ ...validEnrollment(), expiresAt }, now);
+    assert.equal(result.channelStatus, "not_ready");
+    assert.ok(result.reasons.some(reason => reason.includes("expiry must be later than")));
+  }
+});
+
 test("malformed DeviceInfo JSON cannot authenticate enrollment evidence", () => {
   const result = assessCwmpEnrollmentEvidence({
     ...validEnrollment(),
