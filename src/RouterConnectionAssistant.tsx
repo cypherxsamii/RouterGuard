@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {AlertTriangle,CheckCircle2,ExternalLink,LockKeyhole,RefreshCw,Router,Save} from 'lucide-react';
 import type {RouterIdentity} from './types';
 import {getApiBase} from './apiBase';
-import {identifyAdapter} from './adapters/registry';
+import {assessCapabilities,identifyAdapter} from './adapters/registry';
 import {isPrivateGateway} from './routerGateway';
 import {buildRouterManagementUrl,isValidRouterPort} from './routerManagementUrl';
 import RouterCwmpEnrollment from './RouterCwmpEnrollment';
@@ -24,6 +24,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  const [preflightState,setPreflightState]=useState<'idle'|'checking'|'allowed'|'denied'>('idle');
  const [preflightMessage,setPreflightMessage]=useState('Backend authorization has not been checked. This check never sends router credentials or executes a router command.');
  const evidence=identityEvidence(router,details.hardwareRevision,details.firmware);
+ const capabilities=assessCapabilities(router);
  useEffect(()=>{if(!profileId){setDetails(emptyDetails);setState('idle');setMessage('Save a router profile to begin.');return;}try{const raw=localStorage.getItem(keyFor(profileId));setDetails(raw?{...emptyDetails,...JSON.parse(raw)}:emptyDetails);}catch{setDetails(emptyDetails);} },[profileId]);
  async function checkConnection(protocolPreference:ManualDetails['protocol']=details.protocol,portPreference=details.port){
   if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
@@ -83,6 +84,15 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
    <div><small>HARDWARE REVISION</small><p style={{margin:'4px 0',fontWeight:700}}>{evidence.hardwareRevision||'Not supplied'}</p><small>Manual profile value · unverified</small></div>
    <div><small>FIRMWARE</small><p style={{margin:'4px 0',fontWeight:700}}>{evidence.firmware||'Not supplied'}</p><small>Profile value · not independently verified</small></div>
   </div>
+  <div style={{display:'grid',gap:10,padding:12,border:'1px solid var(--border,#334155)',borderRadius:10,marginBottom:14}}>
+   <div><b>Router capability assessment</b><p style={{margin:'4px 0 0',fontSize:12,color:'var(--muted,#94a3b8)'}}>Model matching is informational only. A capability is not live or usable until the exact hardware, firmware, protocol and authorization are verified.</p></div>
+   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:8}}>
+    {capabilities.map(capability=><div key={capability.id} style={{padding:10,border:'1px solid var(--border,#334155)',borderRadius:8,background:'var(--surface-2,rgba(127,127,127,.05))'}}>
+     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}><b style={{fontSize:13}}>{capability.label}</b><span style={{fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.04em',color:capability.state==='available'?'#16a34a':capability.state==='unsupported'?'#dc2626':'var(--muted,#94a3b8)'}}>{capability.state==='available'?'Available':capability.state==='requires_setup'?'Setup required':capability.state==='unsupported'?'Unsupported':'Not verified'}</span></div>
+     <small style={{display:'block',marginTop:4,color:'var(--muted,#94a3b8)'}}>{capability.level==='basic'?'Basic':capability.level==='advanced'?'Advanced':'Gateway'} · {capability.reason}</small>
+    </div>)}
+   </div>
+  </div>
   <div style={{display:'flex',alignItems:'flex-start',gap:10,padding:12,borderRadius:10,marginBottom:14,background:state==='blocked'?'rgba(220,38,38,.10)':state==='reachable'?'rgba(22,163,74,.10)':'rgba(127,127,127,.08)',border:'1px solid '+(state==='blocked'?'rgba(220,38,38,.45)':state==='reachable'?'rgba(22,163,74,.4)':'var(--border,#334155)')}}>
    {state==='blocked'?<AlertTriangle color="#dc2626"/>:state==='reachable'?<CheckCircle2 color="#16a34a"/>:<LockKeyhole/>}
    <div><b style={{color:state==='blocked'?'#dc2626':state==='reachable'?'#16a34a':'inherit'}}>{state==='checking'?'Checking router connection…':state==='reachable'?'Management page responded — access not authenticated':state==='blocked'?'Router response not verified':'Connection check pending'}</b><p style={{margin:'5px 0 0',fontSize:13}}>{message}</p>{lastChecked&&<small>Last attempt: {lastChecked}</small>}</div>
@@ -96,7 +106,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
    <label style={labelStyle}>MANUFACTURER<input style={inputStyle} value={router.manufacturer} readOnly/></label>
    <label style={labelStyle}>MODEL<input style={inputStyle} value={router.model} readOnly/></label>
    <label style={labelStyle}>FIRMWARE<input style={inputStyle} value={details.firmware||router.firmware||''} onChange={e=>setDetails({...details,firmware:e.target.value})} placeholder="Firmware version"/></label>
-   <label style={labelStyle}>MANAGEMENT PROTOCOL<select style={inputStyle} value={details.protocol} onChange={e=>setDetails({...details,protocol:e.target.value as ManualDetails['protocol']})}><option value="auto">Auto (HTTPS then HTTP)</option><option value="https">HTTPS</option><option value="http">HTTP</option><option value="api">Vendor API (not tested)</option><option value="snmp">SNMP (not tested in browser)</option></select></label>
+   <label style={labelStyle}>MANAGEMENT PROTOCOL<select style={inputStyle} value={details.protocol} onChange={e=>setDetails({...details,protocol:e.target.value as ManualDetails['protocol']})}><option value="auto">Auto (HTTPS then HTTP)</option><option value="https">HTTPS</option><option value="http">HTTP</option><option value="api">Vendor API (not implemented)</option><option value="snmp">SNMP (not implemented)</option></select></label>
    <label style={labelStyle}>LOCAL GATEWAY<input style={inputStyle} value={gateway} readOnly/></label>
    <label style={labelStyle}>MANAGEMENT PORT<input style={inputStyle} inputMode="numeric" value={details.port} onChange={e=>setDetails({...details,port:e.target.value.replace(/[^0-9]/g,'').slice(0,5)})} placeholder="Default port"/></label>
    <label style={labelStyle}>MANAGEMENT PAGE URL<input style={inputStyle} value={details.managementUrl} onChange={e=>setDetails({...details,managementUrl:e.target.value})} placeholder="Optional router login URL"/></label>

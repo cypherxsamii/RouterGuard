@@ -92,7 +92,7 @@ test('saved router profile details never promote identity confidence to verified
 
 
 test('backend integration selection reuses normalized adapter identity matching',()=>{
-  assert.ok(assistant.includes("import {identifyAdapter} from './adapters/registry';"));
+  assert.ok(assistant.includes("import {assessCapabilities,identifyAdapter} from './adapters/registry';"));
   assert.ok(assistant.includes("const id=identifyAdapter(router).id;return id==='generic'?'':id;"));
   assert.ok(!assistant.includes("router.manufacturer.trim().toLowerCase()==='huawei'"));
   assert.ok(!assistant.includes("router.model.trim().toLowerCase()==='hg8546m'"));
