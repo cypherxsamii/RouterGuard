@@ -26,7 +26,11 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
   if (!Number.isFinite(lastInformAt) || lastInformAt > now || now - lastInformAt > 5 * 60 * 1000) {
     reasons.push("The last authenticated CWMP Inform is missing, future-dated, or older than five minutes.");
   }
-  if (!Number.isFinite(expiresAt) || expiresAt <= now) reasons.push("The CWMP enrollment is expired or has no valid expiry.");
+  if (!Number.isFinite(expiresAt) || expiresAt <= now) {
+    reasons.push("The CWMP enrollment is expired or has no valid expiry.");
+  } else if (Number.isFinite(lastInformAt) && expiresAt <= lastInformAt) {
+    reasons.push("The CWMP enrollment expiry must be later than its authenticated Inform observation.");
+  }
   const manufacturerMatches = observedManufacturer && expectedManufacturer &&
     (observedManufacturer === expectedManufacturer ||
       (expectedManufacturer.length >= 5 && observedManufacturer.startsWith(expectedManufacturer)) ||
