@@ -350,3 +350,31 @@ test("CWMP parsers honor namespace prefix shadowing at each element scope", () =
   const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault xmlns:soap="urn:attacker:namespace"><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
   assert.throws(() => parseCwmpFaultResponse(faultResponse), /invalid_cwmp_fault_response/);
 });
+
+
+test("CWMP parsers preserve whitespace in XML namespace and SOAP attribute values", () => {
+  const validInform = inform();
+  const paddedSoapNamespace = validInform.replace(
+    'xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"',
+    'xmlns:soap=" http://schemas.xmlsoap.org/soap/envelope/"'
+  );
+  assert.throws(() => parseCwmpInform(paddedSoapNamespace), /invalid_cwmp_envelope/);
+
+  const paddedCwmpNamespace = validInform.replace(
+    'xmlns:cwmp="urn:dslforum-org:cwmp-1-2"',
+    'xmlns:cwmp="urn:dslforum-org:cwmp-1-2 "'
+  );
+  assert.throws(() => parseCwmpInform(paddedCwmpNamespace), /namespace_invalid/);
+
+  const paddedMustUnderstand = validInform.replace(
+    'soap:mustUnderstand="1"',
+    'soap:mustUnderstand=" 1 "'
+  );
+  assert.throws(() => parseCwmpInform(paddedMustUnderstand), /cwmp_header_id_or_namespace_invalid/);
+
+  const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/ "><soap:Body><cwmp:GetParameterValuesResponse xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpParameterValuesResponse(parameterResponse), /invalid_cwmp_parameter_values_response/);
+
+  const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/ "><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpFaultResponse(faultResponse), /invalid_cwmp_fault_response/);
+});
