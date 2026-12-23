@@ -487,9 +487,6 @@ export function parseCwmpParameterValuesResponse(xml) {
   const parameterListChildren = readDirectXmlChildren(parameterLists[0].content);
   const structs = parameterListChildren
     .filter((child) => xmlLocalName(child.name) === "ParameterValueStruct");
-  if (structs.length !== parameterListChildren.length) {
-    throw new Error("invalid_cwmp_parameter_values_response");
-  }
   const structNamespaces = directChildNamespaceUris(safeXml, ["Envelope", "Body", "GetParameterValuesResponse", "ParameterList"], "ParameterValueStruct");
   if (structNamespaces.some((namespace) => namespace !== "" && namespace !== responseNamespaces[0])) {
     throw new Error("invalid_cwmp_parameter_values_response");
