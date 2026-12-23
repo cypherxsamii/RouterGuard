@@ -11,7 +11,7 @@ test('profile attestation endpoint is a POST-only authenticated account operatio
   assert.notEqual(route, '');
   assert.match(route, /request\.method === "POST"/);
   assert.match(route, /auth\.api\.getSession\(\{ headers: request\.headers \}\)/);
-  assert.match(route, /session\?\.user\.emailVerified/);
+  assert.match(route, /!session\?\.user \|\| !session\.user\.emailVerified/);
   assert.match(route, /account_access_controls/);
   assert.match(route, /access\?\.status === "disabled"/);
 });
