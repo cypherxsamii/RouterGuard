@@ -7,7 +7,7 @@ import { composeCampaign } from "./email/campaign";
 import { ROUTER_INTEGRATIONS } from "./router-integrations";
 import { authorizeRouterCommand } from "./router-command-policy.mjs";
 import { issueRouterProfileAttestation, verifyRouterProfileAttestation } from "./router-profile-attestation.mjs";
-import { buildGetParameterValuesRequest, buildInformResponse, cwmpUnauthorizedResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, parseCwmpParameterValuesResponse, readCwmpHeaderId, verifyCwmpSecret } from "./router-cwmp.mjs";
+import { buildGetParameterValuesRequest, buildInformResponse, cwmpUnauthorizedResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, parseCwmpParameterValuesResponse, parseCwmpFaultResponse, readCwmpHeaderId, verifyCwmpSecret } from "./router-cwmp.mjs";
 import { assessCwmpEnrollmentEvidence } from "./router-cwmp-evidence.mjs";
 
 interface Env extends GmailEnv {
@@ -410,7 +410,7 @@ export default {
  }
  if(/<(?:[A-Za-z0-9_.-]+:)?Fault(?:\s|>)/i.test(xml)){
   if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP fault.",{status:409,headers:{"cache-control":"no-store"}});
-  try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");}catch{return new Response("Mismatched CWMP fault response.",{status:400,headers:{"cache-control":"no-store"}});}
+  try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");parseCwmpFaultResponse(xml);}catch{return new Response("Mismatched or invalid CWMP fault response.",{status:400,headers:{"cache-control":"no-store"}});}
   const completedAt=new Date().toISOString();
   const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json='{}',device_info_updated_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?").bind(completedAt,completedAt,enrollment.id,enrollment.rpc_id,completedAt).run();
   if((completed.meta?.changes??0)!==1)return new Response("CWMP response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
