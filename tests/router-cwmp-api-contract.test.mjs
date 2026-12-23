@@ -60,6 +60,17 @@ test('ACS rejects oversized CWMP bodies while streaming instead of buffering the
   assert.ok(route.indexOf('totalBytes>maxCwmpBodyBytes') < route.indexOf('parseCwmpInform(xml)'));
 });
 
+test('ACS accepts only XML media types and identity content encoding for non-empty payloads', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  assert.ok(route.includes('request.headers.get("content-type")'));
+  assert.ok(route.includes('contentType!=="text/xml"&&contentType!=="application/xml"'));
+  assert.ok(route.includes('request.headers.get("content-encoding")'));
+  assert.ok(route.includes('contentEncoding!=="identity"'));
+  assert.ok(route.indexOf('if(xml.trim())') < route.indexOf('parseCwmpInform(xml)'));
+  assert.ok(route.includes('if(!xml.trim())'));
+  assert.ok(route.indexOf('if(xml.trim())') < route.indexOf('parseCwmpInform(xml)'));
+});
+
 test('migration stores a one-way credential hash and minimal identity evidence', () => {
   assert.ok(migration.includes('secret_hash TEXT NOT NULL'));
   assert.ok(migration.includes('observed_serial_number'));
