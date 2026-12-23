@@ -178,6 +178,20 @@ test('every registered vendor family has a conservative representative identity 
     ['WatchGuard', 'Firebox T40', 'watchguard']
   ];
   for (const [manufacturer, model, expected] of cases) {
-    assert.equal(registry.identifyAdapter(identity(manufacturer, model)).id, expected, manufacturer + ' ' + model);
+    const label = manufacturer + ' ' + model;
+    assert.equal(registry.identifyAdapter(identity(manufacturer, model)).id, expected, label);
+
+    const unverifiedCapabilities = registry.assessCapabilities(identity(manufacturer, model, 'probable'));
+    assert.ok(unverifiedCapabilities.length > 0, label + ' should expose a capability assessment');
+    assert.ok(
+      unverifiedCapabilities.every(capability => capability.state === 'unknown'),
+      label + ' must not expose capabilities before identity verification'
+    );
+
+    const verifiedCapabilities = registry.assessCapabilities(identity(manufacturer, model, 'verified'));
+    assert.ok(
+      verifiedCapabilities.every(capability => capability.state !== 'available'),
+      label + ' identity alone must not claim a live capability is available'
+    );
   }
 });
