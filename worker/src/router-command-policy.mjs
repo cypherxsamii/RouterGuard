@@ -34,8 +34,9 @@ export function authorizeRouterCommand(input, trustedEvidence = {}) {
   if (typeof input.action !== "string" || !Object.hasOwn(ACTIONS, input.action)) return { allowed: false, code: "unsupported_action", reason: "This router operation is not in the approved action allowlist." };
   const action = ACTIONS[input.action];
   if (!trustedEvidence || typeof trustedEvidence !== "object" || Array.isArray(trustedEvidence)) return { allowed: false, code: "plan_required", reason: "Trusted server policy evidence is missing or malformed." };
-  const requiredEvidenceFields = ["plan", "adapterVerified", "capabilityVerified", "routerIdentityVerified", "routerSideAuthorizationVerified"];
+  const requiredEvidenceFields = ["plan", "integrationId", "adapterVerified", "capabilityVerified", "routerIdentityVerified", "routerSideAuthorizationVerified"];
   if (requiredEvidenceFields.some((field) => !Object.hasOwn(trustedEvidence, field))) return { allowed: false, code: "plan_required", reason: "Required trusted server policy evidence must be explicitly supplied." };
+  if (trustedEvidence.integrationId !== input.integrationId) return { allowed: false, code: "integration_mismatch", reason: "The verified router adapter must match the integration selected in this command." };
   if (!Object.hasOwn(PLAN_RANK, trustedEvidence.plan) || PLAN_RANK[trustedEvidence.plan] < PLAN_RANK[action.minimumPlan]) return { allowed: false, code: "plan_required", reason: "The account plan does not include this operation." };
   if (trustedEvidence.adapterVerified !== true || trustedEvidence.capabilityVerified !== true) return { allowed: false, code: "capability_unverified", reason: "The exact router adapter and requested capability must be verified by the server before execution." };
   if (trustedEvidence.routerIdentityVerified !== true) return { allowed: false, code: "router_identity_unverified", reason: "The router identity must be verified through an authenticated router management channel before execution." };
