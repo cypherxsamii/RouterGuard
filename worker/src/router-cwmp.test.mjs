@@ -178,6 +178,12 @@ test("parameter response ignores unknown extension elements outside and inside P
 test("SOAP Fault parser validates Envelope child order and optional Header namespace", () => {
   const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
   assert.equal(parseCwmpFaultResponse(valid), true);
+  const alternateSoapPrefix = valid.replace("xmlns:soap=", "xmlns:env=").replaceAll("soap:", "env:");
+  assert.equal(parseCwmpFaultResponse(alternateSoapPrefix), true);
+  const foreignFaultCode = valid.replace("<soap:Body>", '<soap:Body xmlns:evil="urn:attacker:namespace">').replace("soap:Server", "evil:Server");
+  assert.throws(() => parseCwmpFaultResponse(foreignFaultCode), /invalid_cwmp_fault_response/);
+  const unqualifiedFaultCode = valid.replace("soap:Server", "Server");
+  assert.throws(() => parseCwmpFaultResponse(unqualifiedFaultCode), /invalid_cwmp_fault_response/);
   const withHeader = valid.replace("<soap:Body>", "<soap:Header/><soap:Body>");
   assert.equal(parseCwmpFaultResponse(withHeader), true);
   const foreignHeader = valid.replace("<soap:Body>", '<fake:Header xmlns:fake="urn:attacker:namespace"/><soap:Body>');
