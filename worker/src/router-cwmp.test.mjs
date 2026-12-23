@@ -264,3 +264,10 @@ test("SOAP Fault parser accepts optional faultactor and structured detail fields
   const outOfOrder = valid.replace("<faultactor>", "<detail/><faultactor>").replace("</detail>", "</detail>");
   assert.throws(() => parseCwmpFaultResponse(outOfOrder), /invalid_cwmp_fault_response/);
 });
+
+test("SOAP Fault parser normalizes malformed XML comment failures", () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpFaultResponse(valid.replace("<soap:Fault>", "<soap:Fault><!-- unterminated")), /invalid_cwmp_fault_response/);
+  assert.throws(() => parseCwmpFaultResponse(valid.replace("<soap:Fault>", "<soap:Fault><!-- invalid -- comment -->")), /invalid_cwmp_fault_response/);
+  assert.throws(() => parseCwmpFaultResponse(valid.replace("<soap:Fault>", "<soap:Fault><!-- invalid \u0001 -->")), /invalid_cwmp_fault_response/);
+});
