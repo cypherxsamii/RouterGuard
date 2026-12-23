@@ -414,6 +414,13 @@ test('CWMP SOAP Fault responses require one namespace-valid direct SOAP Body Fau
   assert.throws(() => parseCwmpFaultResponse(namespacedFaultString), /invalid_cwmp_fault_response/);
   const invalidFaultCode = valid.replace('soap:Server', 'not a QName');
   assert.throws(() => parseCwmpFaultResponse(invalidFaultCode), /invalid_cwmp_fault_response/);
+  const unboundFaultCodePrefix = valid.replace('soap:Server', 'missing:Server');
+  assert.throws(() => parseCwmpFaultResponse(unboundFaultCodePrefix), /invalid_cwmp_fault_response/);
+  const locallyBoundFaultCodePrefix = valid.replace(
+    '<soap:Fault>',
+    '<soap:Fault xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">'
+  ).replace('soap:Server', 'soap:Server');
+  assert.equal(parseCwmpFaultResponse(locallyBoundFaultCodePrefix), true);
 });
 
 test('CWMP parameter parser only reads direct ParameterList and ParameterValueStruct children', () => {
