@@ -34,6 +34,12 @@ test("Inform Header ID must use the same CWMP namespace as the Inform operation"
   assert.throws(() => parseCwmpInform(mismatchedHeader), /cwmp_header_id_or_namespace_invalid/);
 });
 
+test("Inform parser accepts an equivalent SOAP Header namespace prefix end to end", () => {
+  const valid = inform().replace("<soap:Header>", '<env:Header xmlns:env="http://schemas.xmlsoap.org/soap/envelope/">')
+    .replace("</soap:Header>", "</env:Header>");
+  assert.equal(parseCwmpInform(valid).cwmpId, "inform-12345678");
+});
+
 test("rejects malformed, incomplete, unsupported and oversized Inform messages", () => {
   assert.throws(() => parseCwmpInform("<Envelope/>"), /invalid_cwmp_envelope/);
   assert.throws(() => parseCwmpInform(inform().replace("<SerialNumber>", "<SerialNo>").replace("</SerialNumber>", "</SerialNo>")), /device_identity_invalid/);
@@ -118,6 +124,15 @@ test("parameter response rejects a Header outside the SOAP Envelope namespace", 
   assert.deepEqual(parseCwmpParameterValuesResponse(valid), {});
   const foreignHeader = valid.replace("<soap:Header/>", '<fake:Header xmlns:fake="urn:attacker:namespace"/>');
   assert.throws(() => parseCwmpParameterValuesResponse(foreignHeader), /invalid_cwmp_parameter_values_response/);
+});
+
+test("parameter response accepts an equivalent SOAP Header namespace prefix", () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0" xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Header/><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(valid), {});
+  const locallyDeclared = valid
+    .replace(' xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"', '')
+    .replace('<env:Header/>', '<env:Header xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"/>');
+  assert.deepEqual(parseCwmpParameterValuesResponse(locallyDeclared), {});
 });
 
 test("parameter response rejects unexpected SOAP Envelope children and duplicate Body elements", () => {
