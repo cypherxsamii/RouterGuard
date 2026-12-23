@@ -50,9 +50,9 @@ test("CWMP Inform transaction ID must be unique and scoped to SOAP Header", () =
   const valid = inform();
   const bodyDecoy = valid.replace("</cwmp:Inform>", "<ID>decoy-12345678</ID></cwmp:Inform>");
   assert.equal(parseCwmpInform(bodyDecoy).cwmpId, "inform-12345678");
-  const duplicateHeaderId = valid.replace("</soap:Header>", "<cwmp:ID soap:mustUnderstand="1">second-12345678</cwmp:ID></soap:Header>");
+  const duplicateHeaderId = valid.replace("</soap:Header>", '<cwmp:ID soap:mustUnderstand="1">second-12345678</cwmp:ID></soap:Header>');
   assert.throws(() => parseCwmpInform(duplicateHeaderId), /cwmp_header_id_or_namespace_invalid/);
-  const missingHeaderId = valid.replace("<cwmp:ID soap:mustUnderstand="1">inform-12345678</cwmp:ID>", "");
+  const missingHeaderId = valid.replace('<cwmp:ID soap:mustUnderstand="1">inform-12345678</cwmp:ID>', "");
   assert.throws(() => parseCwmpInform(missingHeaderId), /cwmp_header_id_or_namespace_invalid/);
 });
 
@@ -111,7 +111,7 @@ test("response builders validate headers and escape response IDs", () => {
   assert.throws(() => buildGetParameterValuesRequest("bad id", "urn:dslforum-org:cwmp-1-0"), /invalid_cwmp_request_header/);
   assert.throws(() => buildGetParameterValuesRequest("valid-id-123", "urn:invalid"), /invalid_cwmp_request_header/);
   assert.match(buildInformResponse("id<&>", "urn:dslforum-org:cwmp-1-0"), /id&lt;&amp;&gt;/);
-  const soap = "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header><cwmp:ID xmlns:cwmp=\"urn:dslforum-org:cwmp-1-2\">rpc-12345678</cwmp:ID></soap:Header><soap:Body><ID>body-decoy-12345678</ID></soap:Body></soap:Envelope>";
+  const soap = "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header><cwmp:ID xmlns:cwmp=\"urn:dslforum-org:cwmp-1-2\" soap:mustUnderstand=\"1\">rpc-12345678</cwmp:ID></soap:Header><soap:Body><ID>body-decoy-12345678</ID></soap:Body></soap:Envelope>";
   assert.equal(readCwmpHeaderId(soap), "rpc-12345678");
   assert.throws(() => readCwmpHeaderId(soap.replace("<soap:Header>", "<soap:Header><ID>second-12345678</ID>")), /invalid_cwmp_xml/);
   assert.throws(() => readCwmpHeaderId(soap.replace("<cwmp:ID xmlns:cwmp=\"urn:dslforum-org:cwmp-1-2\">rpc-12345678</cwmp:ID>", "")), /invalid_cwmp_xml/);
@@ -127,7 +127,7 @@ test("CWMP RPC Header and ID must use their SOAP and CWMP namespaces", () => {
   assert.throws(() => readCwmpHeaderId(wrongHeaderPrefix), /invalid_cwmp_xml/);
   const wrongIdNamespace = valid.replace('xmlns:cwmp="urn:dslforum-org:cwmp-1-2"', 'xmlns:cwmp="urn:attacker:namespace"');
   assert.throws(() => readCwmpHeaderId(wrongIdNamespace), /invalid_cwmp_xml/);
-  const unqualifiedId = valid.replace("<cwmp:ID soap:mustUnderstand="1">", "<ID>").replace("</cwmp:ID>", "</ID>");
+  const unqualifiedId = valid.replace('<cwmp:ID soap:mustUnderstand="1">', '<ID soap:mustUnderstand="1">').replace("</cwmp:ID>", "</ID>");
   assert.throws(() => readCwmpHeaderId(unqualifiedId), /invalid_cwmp_xml/);
 });
 
