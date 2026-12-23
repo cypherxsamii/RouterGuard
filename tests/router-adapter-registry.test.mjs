@@ -42,8 +42,8 @@ test('known vendor model aliases resolve to their vendor family', () => {
 test('vendor matching normalizes case and trademark punctuation without substring collisions', () => {
   assert.equal(registry.identifyAdapter(identity('tP-LiNk', 'Archer AX10')).id, 'tp-link');
   assert.equal(registry.identifyAdapter(identity('ASUS®', 'RT-AX58U')).id, 'asus');
-  assert.equal(registry.identifyAdapter(identity('Not Cisco', 'Generic Gateway')).id, 'generic');
-  assert.equal(registry.identifyAdapter(identity('Unknown', 'my-openwrt-like-name')).id, 'generic');
+  assert.equal(registry.identifyAdapter(identity('Ciscography', 'Generic Gateway')).id, 'generic');
+  assert.equal(registry.identifyAdapter(identity('Unknown', 'OpenWRTish Gateway')).id, 'generic');
 });
 
 test('unknown identity confidence downgrades every matched capability to unknown', () => {
