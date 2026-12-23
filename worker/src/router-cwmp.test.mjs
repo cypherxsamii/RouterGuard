@@ -41,7 +41,7 @@ test("Inform parser accepts an equivalent SOAP Header namespace prefix end to en
 });
 
 test("rejects malformed, incomplete, unsupported and oversized Inform messages", () => {
-  assert.throws(() => parseCwmpInform("<Envelope/>"), /invalid_cwmp_envelope/);
+  assert.throws(() => parseCwmpInform("<Envelope/>"), /invalid_cwmp_xml_structure/);
   assert.throws(() => parseCwmpInform(inform().replace("<SerialNumber>", "<SerialNo>").replace("</SerialNumber>", "</SerialNo>")), /device_identity_invalid/);
   assert.throws(() => parseCwmpInform(inform().replace("cwmp-1-2", "cwmp-2-0")), /namespace_invalid/);
   assert.throws(() => parseCwmpInform("<!DOCTYPE x [<!ENTITY e SYSTEM 'file:///etc/passwd'>]>" + inform()), /unsupported_cwmp_xml_declaration/);
@@ -116,14 +116,14 @@ test("parameter parser rejects duplicate allowlisted values instead of choosing 
 
 test("parameter response must be a direct SOAP Body child", () => {
   const nested = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><Wrapper><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></Wrapper></soap:Body></soap:Envelope>';
-  assert.throws(() => parseCwmpParameterValuesResponse(nested), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(nested), /invalid_cwmp_xml_structure/);
 });
 
 test("parameter response rejects a Header outside the SOAP Envelope namespace", () => {
   const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Header/><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
   assert.deepEqual(parseCwmpParameterValuesResponse(valid), {});
   const foreignHeader = valid.replace("<soap:Header/>", '<fake:Header xmlns:fake="urn:attacker:namespace"/>');
-  assert.throws(() => parseCwmpParameterValuesResponse(foreignHeader), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(foreignHeader), /invalid_cwmp_xml_structure/);
 });
 
 test("parameter response accepts an equivalent SOAP Header namespace prefix", () => {
@@ -137,12 +137,12 @@ test("parameter response accepts an equivalent SOAP Header namespace prefix", ()
 
 test("parameter response rejects unexpected SOAP Envelope children and duplicate Body elements", () => {
   const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
-  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<soap:Body>", "<soap:Metadata/><soap:Body>")), /invalid_cwmp_parameter_values_response/);
-  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("</soap:Body>", "</soap:Body><soap:Body/>")), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<soap:Body>", "<soap:Metadata/><soap:Body>")), /invalid_cwmp_xml_structure/);
+  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("</soap:Body>", "</soap:Body><soap:Body/>")), /invalid_cwmp_xml_structure/);
 });
 
 test("parameter parser rejects invalid envelopes, declarations and excessive parameter counts", () => {
-  assert.throws(() => parseCwmpParameterValuesResponse("<Envelope/>"), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse("<Envelope/>"), /invalid_cwmp_xml_structure/);
   assert.throws(() => parseCwmpParameterValuesResponse("<!DOCTYPE x><Envelope/>"), /unsupported_cwmp_xml_declaration/);
   const entries = Array.from({ length: 101 }, () => "<ParameterValueStruct><Name>Unknown</Name><Value>x</Value></ParameterValueStruct>").join("");
   assert.throws(() => parseCwmpParameterValuesResponse("<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><cwmp:GetParameterValuesResponse xmlns:cwmp=\"urn:dslforum-org:cwmp-1-0\"><ParameterList>" + entries + "</ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>"), /cwmp_parameter_count_exceeded/);
@@ -197,10 +197,10 @@ test("parameter parser rejects malformed ParameterValueStruct records", () => {
   const envelope = (struct) => '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList>' + struct + '</ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
   const validName = '<Name>InternetGatewayDevice.DeviceInfo.ModelName</Name>';
   const validValue = '<Value>HG-Example</Value>';
-  assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validName + validValue + '</ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
-  assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validValue + validValue + '</ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validName + validValue + '</ParameterValueStruct>')), /invalid_cwmp_xml_structure/);
+  assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validValue + validValue + '</ParameterValueStruct>')), /invalid_cwmp_xml_structure/);
   assert.deepEqual(parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + '</ParameterValueStruct><ParameterValueStruct>' + validName + validValue + '</ParameterValueStruct>')), { model: 'HG-Example' });
-  assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validValue + '<Unexpected/></ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validValue + '<Unexpected/></ParameterValueStruct>')), /invalid_cwmp_xml_structure/);
 });
 
 
@@ -215,9 +215,9 @@ test("parameter response ignores unknown extension elements outside and inside P
   const validEmpty = valid.slice(0, listStart) + "<ParameterList/>" + valid.slice(listEnd);
   assert.deepEqual(parseCwmpParameterValuesResponse(validEmpty), {});
   const extraBodySibling = valid.replace("</cwmp:GetParameterValuesResponse>", "</cwmp:GetParameterValuesResponse><soap:Metadata/>");
-  assert.throws(() => parseCwmpParameterValuesResponse(extraBodySibling), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(extraBodySibling), /invalid_cwmp_xml_structure/);
   const duplicateResponse = valid.replace("</cwmp:GetParameterValuesResponse>", "</cwmp:GetParameterValuesResponse><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse>");
-  assert.throws(() => parseCwmpParameterValuesResponse(duplicateResponse), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(duplicateResponse), /invalid_cwmp_xml_structure/);
 });
 
 test("SOAP Fault parser validates Envelope child order and optional Header namespace", () => {
@@ -274,12 +274,12 @@ test("SOAP Fault parser normalizes malformed XML comment failures", () => {
 
 test("Inform parser normalizes malformed XML comment failures", () => {
   const valid = inform();
-  assert.throws(() => parseCwmpInform(valid.replace("<cwmp:Inform>", "<cwmp:Inform><!-- unterminated")), /invalid_cwmp_envelope/);
-  assert.throws(() => parseCwmpInform(valid.replace("<cwmp:Inform>", "<cwmp:Inform><!-- malformed -- comment -->")), /invalid_cwmp_envelope/);
+  assert.throws(() => parseCwmpInform(valid.replace("<cwmp:Inform>", "<cwmp:Inform><!-- unterminated")), /invalid_cwmp_xml_structure/);
+  assert.throws(() => parseCwmpInform(valid.replace("<cwmp:Inform>", "<cwmp:Inform><!-- malformed -- comment -->")), /invalid_cwmp_xml_structure/);
 });
 
 test("parameter response parser normalizes malformed XML comment failures", () => {
   const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
-  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<ParameterList/>", "<ParameterList><!-- unterminated")), /invalid_cwmp_parameter_values_response/);
-  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<ParameterList/>", "<ParameterList><!-- malformed -- comment -->")), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<ParameterList/>", "<ParameterList><!-- unterminated")), /invalid_cwmp_xml_structure/);
+  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<ParameterList/>", "<ParameterList><!-- malformed -- comment -->")), /invalid_cwmp_xml_structure/);
 });
