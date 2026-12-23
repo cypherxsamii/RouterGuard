@@ -58,6 +58,9 @@ test('write actions require explicit owner confirmation and a recovery path',()=
   const write={...base,action:'block_device'};
   assert.equal(authorizeRouterCommand(write,{...trusted,plan:'advanced'}).code,'owner_confirmation_required');
   assert.equal(authorizeRouterCommand({...write,ownerConfirmed:true},{...trusted,plan:'advanced'}).code,'recovery_required');
+  const inheritedRecovery = Object.create({ recoveryPrepared: true });
+  Object.assign(inheritedRecovery, { ...trusted, plan: 'advanced' });
+  assert.equal(authorizeRouterCommand({...write,ownerConfirmed:true}, inheritedRecovery).code, 'recovery_required');
   const allowed=authorizeRouterCommand({...write,ownerConfirmed:true},{...trusted,plan:'advanced',recoveryPrepared:true});
   assert.equal(allowed.allowed,true);
   assert.equal(allowed.write,true);

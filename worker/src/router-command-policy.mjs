@@ -39,7 +39,7 @@ export function authorizeRouterCommand(input, trustedEvidence = {}) {
   if (trustedEvidence.routerIdentityVerified !== true) return { allowed: false, code: "router_identity_unverified", reason: "The router identity must be verified through an authenticated router management channel before execution." };
   if (trustedEvidence.routerSideAuthorizationVerified !== true) return { allowed: false, code: "router_side_authorization_required", reason: "The router itself must verify and authorize this session before execution." };
   if (action.write && input.ownerConfirmed !== true) return { allowed: false, code: "owner_confirmation_required", reason: "The router owner must explicitly confirm this change in the portal." };
-  if (action.write && trustedEvidence.recoveryPrepared !== true) return { allowed: false, code: "recovery_required", reason: "A tested rollback or recovery path must be recorded by the server before this change." };
+  if (action.write && (!Object.hasOwn(trustedEvidence, "recoveryPrepared") || trustedEvidence.recoveryPrepared !== true)) return { allowed: false, code: "recovery_required", reason: "A tested rollback or recovery path must be explicitly recorded by the server before this change." };
   return { allowed: true, code: "authorized_for_browser_execution", reason: "Backend policy checks passed. The browser must still obtain router-side authorization and pass browser network security checks." , action: input.action, capability: action.capability, write: action.write };
 }
 export function routerCommandActionNames() {
