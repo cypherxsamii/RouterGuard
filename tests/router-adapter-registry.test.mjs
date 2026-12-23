@@ -118,3 +118,66 @@ test('valid plain router identities preserve exact adapter selection', () => {
   assert.equal(registry.identifyAdapter(identity('Huawei', 'HG8546M', 'verified')).id, 'huawei-hg8546m');
   assert.equal(registry.identifyAdapter(identity('TP-Link', 'Archer AX55', 'verified')).id, 'tp-link');
 });
+
+
+test('every registered vendor family has a conservative representative identity match', () => {
+  const cases = [
+    ['Huawei', 'EchoLife EG8145V5', 'huawei-family'],
+    ['OpenWrt', 'One', 'openwrt'],
+    ['MikroTik', 'hAP ax3', 'mikrotik-routeros'],
+    ['OPNsense', 'DEC740', 'opnsense'],
+    ['TP-Link', 'Archer AX55', 'tp-link'],
+    ['ASUS', 'RT-AX58U', 'asus'],
+    ['NETGEAR', 'RAX50', 'netgear'],
+    ['D-Link', 'DIR-825', 'd-link'],
+    ['Tenda', 'AC10', 'tenda'],
+    ['Mercusys', 'MR80X', 'mercusys'],
+    ['Nokia', 'Beacon 6', 'nokia'],
+    ['FiberHome', 'AN5506-04', 'fiberhome'],
+    ['ZTE', 'ZXHN F660', 'zte'],
+    ['Zyxel', 'Armor G5', 'zyxel'],
+    ['Linksys', 'Velop MX4200', 'linksys'],
+    ['Xiaomi', 'Mi Router AX9000', 'xiaomi'],
+    ['Ubiquiti', 'UniFi Dream Machine', 'ubiquiti'],
+    ['Cisco', 'RV340', 'cisco'],
+    ['Aruba', 'Instant On AP22', 'aruba'],
+    ['Juniper', 'SRX300', 'juniper'],
+    ['DrayTek', 'Vigor 2865', 'draytek'],
+    ['Ruijie', 'RG-EG105G', 'ruijie'],
+    ['Cudy', 'WR3000', 'cudy'],
+    ['GL.iNet', 'Beryl AX', 'gl-inet'],
+    ['Keenetic', 'Titan', 'keenetic'],
+    ['AVM', 'FRITZ!Box 7590', 'avm-fritz'],
+    ['ARRIS', 'TG3452', 'arris'],
+    ['Technicolor', 'CGM4331', 'technicolor'],
+    ['Sagemcom', 'F@st 3890', 'sagemcom'],
+    ['Sercomm', 'H500-s', 'sercomm'],
+    ['Arcadyan', 'VRV9506', 'arcadyan'],
+    ['TOTOLINK', 'A3002RU', 'totolink'],
+    ['Synology', 'RT6600ax', 'synology'],
+    ['Calix', 'GigaSpire', 'calix'],
+    ['Adtran', 'SDX 622v', 'adtran'],
+    ['Google', 'Nest Wifi Pro', 'google-nest'],
+    ['eero', 'eero 6+', 'eero'],
+    ['Belkin', 'RT3200', 'belkin'],
+    ['Buffalo', 'WXR-6000AX12S', 'buffalo'],
+    ['Fortinet', 'FortiGate 60F', 'fortinet'],
+    ['Sophos', 'Sophos Firewall XGS 87', 'sophos'],
+    ['SonicWall', 'TZ370', 'sonicwall'],
+    ['Palo Alto Networks', 'PA-440', 'palo-alto'],
+    ['Netgate', '6100', 'netgate-pfsense'],
+    ['Firewalla', 'Gold Plus', 'firewalla'],
+    ['Ruckus', 'R750', 'ruckus'],
+    ['Cambium', 'cnPilot e410', 'cambium'],
+    ['Extreme Networks', 'AP305C', 'extreme-networks'],
+    ['Comtrend', 'VR-3031u', 'comtrend'],
+    ['MitraStar', 'GPT-2741GNAC', 'mitrastar'],
+    ['Vantiva', 'CGM4981', 'vantiva'],
+    ['EnGenius', 'ESR580', 'engenius'],
+    ['Peplink', 'Balance 20X', 'peplink'],
+    ['WatchGuard', 'Firebox T40', 'watchguard']
+  ];
+  for (const [manufacturer, model, expected] of cases) {
+    assert.equal(registry.identifyAdapter(identity(manufacturer, model)).id, expected, manufacturer + ' ' + model);
+  }
+});
