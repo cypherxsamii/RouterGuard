@@ -169,6 +169,6 @@ test("parameter response rejects unexpected direct children in Response and Para
   assert.throws(() => parseCwmpParameterValuesResponse(responseDecoy), /invalid_cwmp_parameter_values_response/);
   const listDecoy = valid.replace("<ParameterList>", "<ParameterList><Unexpected/>");
   assert.throws(() => parseCwmpParameterValuesResponse(listDecoy), /invalid_cwmp_parameter_values_response/);
-  const validEmpty = valid.replace("<ParameterList><ParameterValueStruct>", "<ParameterList/>").replace("</ParameterValueStruct></ParameterList>", "");
+  const validEmpty = valid.replace(/<ParameterList>.*<\\/ParameterList>/, "<ParameterList/>");
   assert.deepEqual(parseCwmpParameterValuesResponse(validEmpty), {});
 });
