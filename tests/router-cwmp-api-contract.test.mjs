@@ -115,3 +115,25 @@ test('CWMP RPC migration adds session state and read-only cache fields',async()=
  const migration=await readFile(new URL('../worker/migrations/0010_router_cwmp_readonly_rpc.sql',import.meta.url),'utf8');
  for(const field of ['rpc_state','rpc_id','rpc_namespace','device_info_json','device_info_updated_at'])assert.ok(migration.includes(field));
 });
+
+
+test('CWMP ACS rate-limits failed credentials by hashed Cloudflare client IP', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  assert.ok(route.includes('CF-Connecting-IP'));
+  assert.ok(route.includes('crypto.subtle.digest("SHA-256"'));
+  assert.ok(route.includes('router_cwmp_auth_attempts'));
+  assert.ok(route.includes('attempts=attempts+1 RETURNING attempts'));
+  assert.ok(route.includes('(attempt?.attempts??0)>10'));
+  assert.ok(route.includes('status:429'));
+  assert.ok(route.indexOf('if(!credentials)') < route.indexOf('const maxCwmpBodyBytes'));
+  assert.ok(route.includes('return await rejectUnauthorized()'));
+  assert.equal(route.includes('X-Forwarded-For'), false);
+  assert.equal(route.includes('console.log(clientIp)'), false);
+});
+
+test('scheduled maintenance removes only stale CWMP auth throttle buckets', () => {
+  const scheduled = worker.split('async scheduled(')[1]?.split('async fetch(')[0] ?? '';
+  assert.ok(scheduled.includes('DELETE FROM router_cwmp_auth_attempts WHERE window_bucket<?'));
+  assert.ok(scheduled.includes('Date.now()-86400000'));
+  assert.ok(scheduled.indexOf('DELETE FROM router_cwmp_auth_attempts') < scheduled.indexOf('activation_expiry_notifications'));
+});
