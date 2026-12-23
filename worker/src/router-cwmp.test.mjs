@@ -21,6 +21,19 @@ test("parses a valid namespaced Inform identity and decodes XML text", () => {
   assert.equal(parsed.cwmpNamespace, "urn:dslforum-org:cwmp-1-2");
 });
 
+test("Inform Header ID must use the same CWMP namespace as the Inform operation", () => {
+  const valid = inform();
+  const alternatePrefix = valid
+    .replaceAll("cwmp:", "acs:")
+    .replace('xmlns:cwmp=', 'xmlns:acs=');
+  assert.equal(parseCwmpInform(alternatePrefix).cwmpNamespace, "urn:dslforum-org:cwmp-1-2");
+  const mismatchedHeader = valid
+    .replace('xmlns:cwmp="urn:dslforum-org:cwmp-1-2"', 'xmlns:cwmp="urn:dslforum-org:cwmp-1-1" xmlns:other="urn:dslforum-org:cwmp-1-2"')
+    .replace("<cwmp:ID ", "<other:ID ")
+    .replace("</cwmp:ID>", "</other:ID>");
+  assert.throws(() => parseCwmpInform(mismatchedHeader), /cwmp_header_id_or_namespace_invalid/);
+});
+
 test("rejects malformed, incomplete, unsupported and oversized Inform messages", () => {
   assert.throws(() => parseCwmpInform("<Envelope/>"), /invalid_cwmp_envelope/);
   assert.throws(() => parseCwmpInform(inform().replace("<SerialNumber>", "<SerialNo>").replace("</SerialNumber>", "</SerialNo>")), /device_identity_invalid/);

@@ -358,9 +358,13 @@ export function parseCwmpInform(xml) {
   const bodyChildren = readDirectXmlChildren(bodies[0].content);
   const informOperations = bodyChildren.filter((child) => xmlLocalName(child.name) === "Inform");
   if (informOperations.length === 0) return null;
-  const informNamespaces = elementNamespaceUris(safeXml, "Inform");
+  const informNamespaces = directChildNamespaceUris(safeXml, ["Envelope", "Body"], "Inform");
   if (informOperations.length !== 1 || informNamespaces.length !== 1) throw new Error("invalid_cwmp_inform_operation");
   if (!CWMP_NAMESPACE_PATTERN.test(informNamespaces[0])) throw new Error("namespace_invalid");
+  const headerIdNamespaces = directChildNamespaceUris(safeXml, ["Envelope", "Header"], "ID");
+  if (headerIdNamespaces.length !== 1 || headerIdNamespaces[0] !== informNamespaces[0]) {
+    throw new Error("cwmp_header_id_or_namespace_invalid");
+  }
   const informXml = informOperations[0].content;
   const directDeviceIds = readDirectXmlChildren(informXml)
     .filter((child) => xmlLocalName(child.name) === "DeviceId");
@@ -373,7 +377,6 @@ export function parseCwmpInform(xml) {
   }
   const deviceId = deviceIds[0];
   const deviceIdNamespace = deviceIdNamespaces[0];
-  const namespaceMatch = safeXml.match(/xmlns:[A-Za-z0-9_.-]+=["'](urn:dslforum-org:cwmp-1-[0-3])["']/i);
   const identity = {
     manufacturer: readUniqueIdentityElement(deviceId[0], "Manufacturer", deviceIdNamespace),
     oui: readUniqueIdentityElement(deviceId[0], "OUI", deviceIdNamespace),
@@ -383,7 +386,7 @@ export function parseCwmpInform(xml) {
       try { return readCwmpHeaderId(safeXml); }
       catch { throw new Error("cwmp_header_id_or_namespace_invalid"); }
     })(),
-    cwmpNamespace: namespaceMatch?.[1] || ""
+    cwmpNamespace: informNamespaces[0]
   };
   if (!identity.cwmpId || identity.cwmpId.length > 128 || !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(identity.cwmpNamespace)) throw new Error("cwmp_header_id_or_namespace_invalid");
   if (!identity.manufacturer || !identity.productClass || !identity.serialNumber || identity.manufacturer.length > 120 || identity.oui.length > 32 || identity.productClass.length > 120 || identity.serialNumber.length > 160) throw new Error("cwmp_device_identity_invalid");
