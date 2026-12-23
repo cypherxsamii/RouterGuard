@@ -299,7 +299,7 @@ test("CWMP parsers resolve XML character references in namespace URIs", () => {
   const escapedInform = inform()
     .replaceAll("http://schemas.xmlsoap.org/soap/envelope/", "http://schemas.xmlsoap.org/soap/envelope&#47;")
     .replaceAll("urn:dslforum-org:cwmp-1-2", "urn:dslforum-org&#58;cwmp-1-2");
-  assert.equal(parseCwmpInform(escapedInform).cwmpNamespace, "urn:dslforum-org-cwmp-1-2");
+  assert.equal(parseCwmpInform(escapedInform).cwmpNamespace, "urn:dslforum-org:cwmp-1-2");
 
   const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope&#47;" xmlns:cwmp="urn:dslforum-org&#58;cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
   assert.deepEqual(parseCwmpParameterValuesResponse(parameterResponse), {});
