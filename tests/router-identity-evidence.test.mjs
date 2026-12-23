@@ -65,3 +65,30 @@ test('untrusted identity confidence and missing authentication fail closed', () 
   assert.equal(evidenceModule.assessRouterIdentityEvidence(lowConfidence, now).status, 'unverified');
   assert.equal(evidenceModule.assessRouterIdentityEvidence(unauthenticated, now).status, 'unverified');
 });
+
+test('malformed runtime evidence fails closed without throwing', () => {
+  const malformed = [null, undefined, [], 'evidence', 42, {}, {...validEvidence(), identity:null}, {...validEvidence(), identity:[]}];
+  for (const evidence of malformed) {
+    assert.doesNotThrow(() => evidenceModule.assessRouterIdentityEvidence(evidence, now));
+    assert.equal(evidenceModule.assessRouterIdentityEvidence(evidence, now).status, 'unverified');
+  }
+});
+
+test('inherited evidence and identity fields cannot authorize identity verification', () => {
+  const inheritedEvidence = Object.assign(Object.create({source:'authenticated_router_api'}), validEvidence());
+  delete inheritedEvidence.source;
+  const inheritedIdentity = Object.assign(Object.create({manufacturer:'Huawei'}), validEvidence().identity);
+  delete inheritedIdentity.manufacturer;
+  const cases = [inheritedEvidence, {...validEvidence(), identity:inheritedIdentity}];
+  for (const evidence of cases) {
+    assert.doesNotThrow(() => evidenceModule.assessRouterIdentityEvidence(evidence, now));
+    assert.equal(evidenceModule.assessRouterIdentityEvidence(evidence, now).status, 'unverified');
+  }
+});
+
+test('throwing proxy evidence and invalid clocks fail closed', () => {
+  const hostile = new Proxy(validEvidence(), {getPrototypeOf(){throw new Error('blocked');}});
+  assert.doesNotThrow(() => evidenceModule.assessRouterIdentityEvidence(hostile, now));
+  assert.equal(evidenceModule.assessRouterIdentityEvidence(hostile, now).status, 'unverified');
+  assert.equal(evidenceModule.assessRouterIdentityEvidence(validEvidence(), Number.NaN).status, 'unverified');
+});
