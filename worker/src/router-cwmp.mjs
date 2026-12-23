@@ -608,7 +608,7 @@ export function readCwmpHeaderId(xml) {
   const idPrefix = idName.includes(":") ? idName.slice(0, idName.indexOf(":")) : "";
   collectNamespaces(idMatch[2] || "");
   if (!idPrefix || !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(namespaceMap.get(idPrefix) || "")) throw new Error("invalid_cwmp_xml");
-  const idAttributes = [...(idMatch[2] || "").matchAll(/(?:^|\s)([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\\2/g)];
+  const idAttributes = [...(idMatch[2] || "").matchAll(/(?:^|\s)([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)];
   const mustUnderstandAttributes = idAttributes.filter((attribute) => {
     const separator = attribute[1].indexOf(":");
     if (separator < 0 || attribute[1].slice(separator + 1) !== "mustUnderstand") return false;
