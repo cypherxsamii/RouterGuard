@@ -143,6 +143,24 @@ test('scheduled maintenance removes only stale CWMP auth throttle buckets', () =
 });
 
 
+test('scheduled maintenance releases abandoned CWMP RPC slots and expired credentials', () => {
+  const scheduled = worker.split('async scheduled(')[1]?.split('async fetch(')[0] ?? '';
+  assert.ok(scheduled.includes("rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL"));
+  assert.ok(scheduled.includes("rpc_state IN ('queued','awaiting_response')"));
+  assert.ok(scheduled.includes("julianday(rpc_started_at)<=julianday(?,'-5 minutes')"));
+  assert.ok(scheduled.includes('julianday(rpc_started_at)>julianday(?)'));
+  const expired = scheduled.split("UPDATE router_cwmp_enrollments SET status='revoked'")[1]?.split(';')[0] ?? '';
+  assert.ok(expired.includes("rpc_state='idle'"));
+});
+
+test('revoking a CWMP enrollment cancels pending RPC work and clears cached router data', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/profiles/attest"')[0] ?? '';
+  assert.ok(route.includes("status='revoked',revoked_at=?,rpc_state='idle'"));
+  assert.ok(route.includes('rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL'));
+  assert.ok(route.includes('device_info_json=NULL,device_info_updated_at=NULL'));
+  assert.ok(route.includes('WHERE id=? AND account_id=?'));
+});
+
 test('CWMP enrollment status and revocation require authenticator MFA', () => {
   const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
   const revokeRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/profiles/attest"')[0] ?? '';
