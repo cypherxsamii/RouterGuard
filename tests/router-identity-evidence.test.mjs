@@ -92,3 +92,35 @@ test('throwing proxy evidence and invalid clocks fail closed', () => {
   assert.equal(evidenceModule.assessRouterIdentityEvidence(hostile, now).status, 'unverified');
   assert.equal(evidenceModule.assessRouterIdentityEvidence(validEvidence(), Number.NaN).status, 'unverified');
 });
+
+test('identity evidence timestamps require strict timezone-qualified RFC3339 values', () => {
+  const invalid = [
+    '2026-12-22',
+    '2026-12-22T11:59:00',
+    '2026-12-22T11:59:00.000',
+    '2026-02-30T11:59:00Z',
+    '2026-13-01T11:59:00Z',
+    '2026-12-22T24:00:00Z',
+    '2026-12-22T11:60:00Z',
+    'not-a-date'
+  ];
+  for (const timestamp of invalid) {
+    assert.equal(
+      evidenceModule.assessRouterIdentityEvidence({...validEvidence(), observedAt:timestamp}, now).status,
+      'unverified',
+      timestamp
+    );
+    assert.equal(
+      evidenceModule.assessRouterIdentityEvidence({...validEvidence(), expiresAt:timestamp}, now).status,
+      'unverified',
+      timestamp
+    );
+  }
+  for (const timestamp of ['2026-12-22T11:59:00Z','2026-12-22T16:59:00+05:00','2026-12-22T06:59:00-05:00']) {
+    assert.equal(
+      evidenceModule.assessRouterIdentityEvidence({...validEvidence(), observedAt:timestamp}, now).status,
+      'verified',
+      timestamp
+    );
+  }
+});
