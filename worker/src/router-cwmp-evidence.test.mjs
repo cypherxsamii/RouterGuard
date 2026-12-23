@@ -118,7 +118,7 @@ test("DeviceInfo evidence must be a plain object with own required fields", () =
 });
 
 test("CWMP DeviceInfo identity fields reject oversized or control-character values", () => {
-  for (const invalidValue of ["x".repeat(257), "Huawei\\nInjected"]) {
+  for (const invalidValue of ["x".repeat(257), "Huawei\nInjected"]) {
     const deviceInfo = JSON.parse(validEnrollment().deviceInfoJson);
     deviceInfo.model = invalidValue;
     const result = assessCwmpEnrollmentEvidence({
