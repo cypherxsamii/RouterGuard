@@ -98,7 +98,8 @@ test('verified identity retains conservative capability states', () => {
     manufacturer:'Huawei',model:'HG8546M',confidence:'verified'
   });
   assert.equal(capabilities.find(capability => capability.id === 'pcap')?.state, 'unsupported');
-  assert.equal(capabilities.find(capability => capability.id === 'status')?.state, 'requires_setup');
+  assert.equal(capabilities.find(capability => capability.id === 'status')?.state, 'unknown');
+  assert.equal(capabilities.find(capability => capability.id === 'dns')?.state, 'unknown');
   assert.ok(capabilities.every(capability => capability.state !== 'available'));
 });
 
