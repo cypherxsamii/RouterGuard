@@ -124,3 +124,35 @@ test('identity evidence timestamps require strict timezone-qualified RFC3339 val
     );
   }
 });
+
+
+test('router identity evidence rejects extra, symbol and non-enumerable fields', () => {
+  const extraField = {...validEvidence(), credential: 'must-not-be-accepted'};
+  const symbolField = validEvidence();
+  symbolField[Symbol('hidden')] = true;
+  const nonEnumerable = validEvidence();
+  Object.defineProperty(nonEnumerable, 'hidden', {value: true});
+  const identityExtra = {...validEvidence(), identity:{...validEvidence().identity, serialNumber:'unexpected'}};
+  for (const evidence of [extraField, symbolField, nonEnumerable, identityExtra]) {
+    assert.equal(evidenceModule.assessRouterIdentityEvidence(evidence, now).status, 'unverified');
+  }
+});
+
+test('router identity evidence never invokes accessor properties', () => {
+  let evidenceGetterCalled = false;
+  const accessorEvidence = validEvidence();
+  Object.defineProperty(accessorEvidence, 'source', {
+    enumerable: true,
+    get() { evidenceGetterCalled = true; return 'authenticated_router_api'; }
+  });
+  let identityGetterCalled = false;
+  const accessorIdentity = validEvidence();
+  Object.defineProperty(accessorIdentity.identity, 'manufacturer', {
+    enumerable: true,
+    get() { identityGetterCalled = true; return 'Huawei'; }
+  });
+  assert.equal(evidenceModule.assessRouterIdentityEvidence(accessorEvidence, now).status, 'unverified');
+  assert.equal(evidenceModule.assessRouterIdentityEvidence(accessorIdentity, now).status, 'unverified');
+  assert.equal(evidenceGetterCalled, false);
+  assert.equal(identityGetterCalled, false);
+});
