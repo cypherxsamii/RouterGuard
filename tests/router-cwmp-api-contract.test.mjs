@@ -18,6 +18,18 @@ test('CWMP enrollment requires verified account session, MFA and explicit owner 
   assert.ok(route.includes('serialNumber.length < 1'));
   assert.ok(route.includes('exact router serial number are required'));
 });
+test('expired CWMP enrollments are retired before a replacement uses the unique active-profile index', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke"')[0] ?? '';
+  const cleanupAt = route.indexOf("UPDATE router_cwmp_enrollments SET status='revoked'");
+  const duplicateCheckAt = route.indexOf('const existing = await env.DB.prepare(');
+  const insertAt = route.indexOf('INSERT INTO router_cwmp_enrollments');
+  assert.ok(cleanupAt >= 0 && duplicateCheckAt > cleanupAt && insertAt > cleanupAt);
+  const cleanup = route.slice(cleanupAt, duplicateCheckAt);
+  assert.ok(cleanup.includes('revoked_at=COALESCE(revoked_at,?)'));
+  assert.ok(cleanup.includes("status IN ('pending','connected')"));
+  assert.ok(cleanup.includes('expires_at<=?'));
+});
+
 test('ACS endpoint authenticates one-time credentials and records minimal router identity only', () => {
   const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
   for (const required of ['parseBasicAuthorization', 'verifyCwmpSecret', 'parseCwmpInform', 'matchesCwmpIdentity', "status='connected'"]) assert.ok(route.includes(required));

@@ -417,6 +417,12 @@ export default {
       ).bind(session.user.id, new Date().toISOString()).first<{ maxRouters: number }>();
       if (entitlement?.maxRouters) maxRouters = Math.max(1, Math.min(100, entitlement.maxRouters));
       try {
+        // Expired rows still match the partial unique index while their status remains pending/connected.
+        // Retire this account's expired rows before checking profile uniqueness or inserting a replacement.
+        const cleanupAt = new Date().toISOString();
+        await env.DB.prepare(
+          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),updated_at=? WHERE account_id=? AND status IN ('pending','connected') AND expires_at<=?"
+        ).bind(cleanupAt, cleanupAt, session.user.id, cleanupAt).run();
         const existing = await env.DB.prepare(
           "SELECT id FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1"
         ).bind(session.user.id, routerProfileId, new Date().toISOString()).first<{ id: string }>();
