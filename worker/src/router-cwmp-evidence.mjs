@@ -44,8 +44,11 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
     reasons.push("Router serial identity is missing or does not exactly match the enrolled serial.");
   }
 
-  const deviceInfoComplete = ["manufacturer", "model", "hardwareVersion", "softwareVersion"]
-    .every((key) => typeof deviceInfo?.[key] === "string" && deviceInfo[key].trim().length > 0);
+  const deviceInfoIsObject = deviceInfo !== null && typeof deviceInfo === "object" && !Array.isArray(deviceInfo);
+  const deviceInfoComplete = deviceInfoIsObject &&
+    ["manufacturer", "model", "hardwareVersion", "softwareVersion"]
+      .every((key) => Object.hasOwn(deviceInfo, key) &&
+        typeof deviceInfo[key] === "string" && deviceInfo[key].trim().length > 0);
   if (!deviceInfoComplete) reasons.push("Read-only model, hardware revision, and firmware details are not all available yet.");
   const deviceInfoUpdatedAt = Date.parse(enrollment?.deviceInfoUpdatedAt || "");
   if (!Number.isFinite(deviceInfoUpdatedAt) || deviceInfoUpdatedAt > now || now - deviceInfoUpdatedAt > 5 * 60 * 1000) {
