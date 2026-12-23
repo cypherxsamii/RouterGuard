@@ -12,14 +12,33 @@ function validPrivateGateway(value) {
   const [a, b] = parts.map(Number);
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
 }
+function hasExactOwnDataFields(value, fields) {
+  try {
+    if (!isPlainRecord(value)) return false;
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== fields.length || keys.some((key) => typeof key !== "string" || !fields.includes(key))) return false;
+    return fields.every((field) => {
+      const descriptor = Object.getOwnPropertyDescriptor(value, field);
+      return Boolean(descriptor && descriptor.enumerable && Object.hasOwn(descriptor, "value"));
+    });
+  } catch {
+    return false;
+  }
+}
 function validProfileClaims(value) {
-  if (!isPlainRecord(value)) return false;
-  const keys = Object.keys(value).sort();
-  if (keys.length !== PROFILE_FIELDS.length || PROFILE_FIELDS.some((field) => !Object.hasOwn(value, field))) return false;
-  return typeof value.uid === "string" && value.uid.length >= 1 && value.uid.length <= 128 &&
-    typeof value.pid === "string" && /^[a-zA-Z0-9_-]{8,100}$/.test(value.pid) &&
-    validPrivateGateway(value.gateway) &&
-    typeof value.integrationId === "string" && /^[a-z0-9-]{3,80}$/.test(value.integrationId);
+  if (!hasExactOwnDataFields(value, PROFILE_FIELDS)) return false;
+  try {
+    const uid = Object.getOwnPropertyDescriptor(value, "uid").value;
+    const pid = Object.getOwnPropertyDescriptor(value, "pid").value;
+    const gateway = Object.getOwnPropertyDescriptor(value, "gateway").value;
+    const integrationId = Object.getOwnPropertyDescriptor(value, "integrationId").value;
+    return typeof uid === "string" && uid.length >= 1 && uid.length <= 128 &&
+      typeof pid === "string" && /^[a-zA-Z0-9_-]{8,100}$/.test(pid) &&
+      validPrivateGateway(gateway) &&
+      typeof integrationId === "string" && /^[a-z0-9-]{3,80}$/.test(integrationId);
+  } catch {
+    return false;
+  }
 }
 function toBase64Url(bytes) {
   let binary = "";
@@ -55,7 +74,8 @@ export async function verifyRouterProfileAttestation(token, secret, expected, no
     const verified = await crypto.subtle.verify("HMAC", key, signature, encoder.encode(parts[0]));
     if (!verified) return { valid: false };
     const claims = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[0])));
-    if (!isPlainRecord(claims) || Object.keys(claims).length !== PROFILE_FIELDS.length + 3 ||
+    const payloadFields = [...PROFILE_FIELDS, "iat", "exp", "v"];
+    if (!hasExactOwnDataFields(claims, payloadFields) ||
         !validProfileClaims(Object.fromEntries(PROFILE_FIELDS.map((field) => [field, claims[field]])))) return { valid: false };
     const nowSeconds = Math.floor(now / 1000);
     if (claims.v !== 1 || !Number.isInteger(claims.iat) || !Number.isInteger(claims.exp) ||
