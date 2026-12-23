@@ -26,73 +26,83 @@ export interface RouterIdentityEvidenceAssessment {
   verifiedAt: string | null;
 }
 
+const unverified = (reason: string): RouterIdentityEvidenceAssessment => ({
+  status: 'unverified',
+  reasons: [reason],
+  verifiedAt: null
+});
+
+const isPlainRecord = (value: unknown): value is Record<string, unknown> => {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+};
+
 /**
- * Conservative gate for identity evidence.
- *
- * A manufacturer/model text match, manually entered profile, reachable HTTP
- * page, or account/profile attestation is never sufficient. The caller must
- * provide evidence produced by a firmware-specific, authenticated router-side
- * challenge and a fresh observation. This helper does not perform that
- * challenge and must not be used to manufacture an attestation.
+ * Conservative gate for identity evidence. This validates evidence supplied by
+ * a trusted adapter; it does not perform a router challenge or create proof.
+ * Malformed runtime input always fails closed instead of throwing.
  */
 export function assessRouterIdentityEvidence(
   evidence: RouterIdentityEvidence,
   now: number = Date.now()
 ): RouterIdentityEvidenceAssessment {
-  const reasons: string[] = [];
-  const trustedSources: RouterEvidenceSource[] = [
-    'authenticated_router_api',
-    'cwmp',
-    'usp',
-    'snmp',
-    'controller_api'
-  ];
-  const identity = evidence.identity;
-  const requiredValues: Array<[string, string | undefined]> = [
-    ['manufacturer', identity.manufacturer],
-    ['exact model', identity.model],
-    ['hardware revision', evidence.hardwareRevision],
-    ['firmware version', identity.firmware]
-  ];
-
-  if (!trustedSources.includes(evidence.source)) {
-    reasons.push('Evidence source is not an authenticated router management channel.');
-  }
-  if (evidence.authenticated !== true) {
-    reasons.push('The router management session is not authenticated.');
-  }
-  if (evidence.challengeVerified !== true) {
-    reasons.push('A firmware-specific router-side identity challenge has not been verified.');
-  }
-  if (identity.confidence !== 'verified') {
-    reasons.push('Router identity confidence has not been verified by the trusted evidence provider.');
-  }
-  for (const [label, value] of requiredValues) {
-    if (typeof value !== 'string' || value.trim().length === 0) {
-      reasons.push('Missing verified ' + label + '.');
+  try {
+    if (!isPlainRecord(evidence)) return unverified('Router identity evidence must be a plain object.');
+    const evidenceFields = ['identity', 'source', 'authenticated', 'challengeVerified', 'hardwareRevision', 'observedAt', 'expiresAt'];
+    if (evidenceFields.some((field) => !Object.hasOwn(evidence, field))) {
+      return unverified('Router identity evidence must explicitly provide its own required fields.');
     }
-  }
+    if (!isPlainRecord(evidence.identity)) return unverified('Router identity must be a plain object.');
+    const identity = evidence.identity;
+    const identityFields = ['manufacturer', 'model', 'firmware', 'confidence'];
+    if (identityFields.some((field) => !Object.hasOwn(identity, field))) {
+      return unverified('Router identity fields must be explicitly supplied.');
+    }
+    if (!Number.isFinite(now)) return unverified('Evidence assessment clock is invalid.');
 
-  const observedAt = evidence.observedAt ? Date.parse(evidence.observedAt) : Number.NaN;
-  const expiresAt = evidence.expiresAt ? Date.parse(evidence.expiresAt) : Number.NaN;
-  if (!Number.isFinite(observedAt)) {
-    reasons.push('Evidence observation timestamp is missing or invalid.');
-  } else if (observedAt > now) {
-    reasons.push('Evidence observation timestamp is in the future.');
-  } else if (now - observedAt > 5 * 60 * 1000) {
-    reasons.push('Router identity evidence is older than five minutes.');
-  }
-  if (!Number.isFinite(expiresAt)) {
-    reasons.push('Evidence expiry timestamp is missing or invalid.');
-  } else if (expiresAt <= now) {
-    reasons.push('Router identity evidence has expired.');
-  } else if (Number.isFinite(observedAt) && expiresAt <= observedAt) {
-    reasons.push('Evidence expiry must be later than its observation time.');
-  }
+    const reasons: string[] = [];
+    const trustedSources = ['authenticated_router_api', 'cwmp', 'usp', 'snmp', 'controller_api'];
+    if (typeof evidence.source !== 'string' || !trustedSources.includes(evidence.source)) {
+      reasons.push('Evidence source is not an authenticated router management channel.');
+    }
+    if (evidence.authenticated !== true) reasons.push('The router management session is not authenticated.');
+    if (evidence.challengeVerified !== true) reasons.push('A firmware-specific router-side identity challenge has not been verified.');
+    if (identity.confidence !== 'verified') reasons.push('Router identity confidence has not been verified by the trusted evidence provider.');
 
-  return {
-    status: reasons.length === 0 ? 'verified' : 'unverified',
-    reasons,
-    verifiedAt: reasons.length === 0 ? new Date(observedAt).toISOString() : null
-  };
+    const requiredValues: Array<[string, unknown]> = [
+      ['manufacturer', identity.manufacturer],
+      ['exact model', identity.model],
+      ['hardware revision', evidence.hardwareRevision],
+      ['firmware version', identity.firmware]
+    ];
+    for (const [label, value] of requiredValues) {
+      if (typeof value !== 'string' || value.trim().length === 0) reasons.push('Missing verified ' + label + '.');
+    }
+
+    const observedAt = typeof evidence.observedAt === 'string' ? Date.parse(evidence.observedAt) : Number.NaN;
+    const expiresAt = typeof evidence.expiresAt === 'string' ? Date.parse(evidence.expiresAt) : Number.NaN;
+    if (!Number.isFinite(observedAt)) {
+      reasons.push('Evidence observation timestamp is missing or invalid.');
+    } else if (observedAt > now) {
+      reasons.push('Evidence observation timestamp is in the future.');
+    } else if (now - observedAt > 5 * 60 * 1000) {
+      reasons.push('Router identity evidence is older than five minutes.');
+    }
+    if (!Number.isFinite(expiresAt)) {
+      reasons.push('Evidence expiry timestamp is missing or invalid.');
+    } else if (expiresAt <= now) {
+      reasons.push('Router identity evidence has expired.');
+    } else if (Number.isFinite(observedAt) && expiresAt <= observedAt) {
+      reasons.push('Evidence expiry must be later than its observation time.');
+    }
+
+    return {
+      status: reasons.length === 0 ? 'verified' : 'unverified',
+      reasons,
+      verifiedAt: reasons.length === 0 ? new Date(observedAt).toISOString() : null
+    };
+  } catch {
+    return unverified('Router identity evidence is malformed or could not be safely inspected.');
+  }
 }
