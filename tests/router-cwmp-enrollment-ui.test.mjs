@@ -18,6 +18,12 @@ test('CWMP UI separates authenticated channel from verified router identity', ()
   assert.ok(component.includes('Router ownership: Not verified'));
 });
 
+test('CWMP enrollment requires exact router serial before issuing credentials', () => {
+  assert.ok(component.includes('Router serial number (required for exact device binding)'));
+  assert.ok(component.includes('required maxLength={160}'));
+  assert.ok(component.includes('!serialNumber.trim()'));
+});
+
 test('CWMP UI never presents router control as authorized', () => {
   assert.ok(component.includes('Router control: Not authorized'));
   assert.ok(component.includes('Read-only DeviceInfo complete'));

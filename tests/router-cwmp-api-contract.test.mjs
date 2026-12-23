@@ -15,6 +15,8 @@ test('CWMP enrollment requires verified account session, MFA and explicit owner 
   assert.ok(route.includes('twoFactorEnabled !== true'));
   assert.ok(route.includes('ownerConfirmed !== true'));
   assert.ok(route.includes('account_access_controls'));
+  assert.ok(route.includes('serialNumber.length < 1'));
+  assert.ok(route.includes('exact router serial number are required'));
 });
 test('ACS endpoint authenticates one-time credentials and records minimal router identity only', () => {
   const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
