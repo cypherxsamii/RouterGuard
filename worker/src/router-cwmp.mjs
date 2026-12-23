@@ -507,9 +507,16 @@ export function parseCwmpFaultResponse(xml) {
   const detailFields = faultFields.filter((child) => child.name === "detail");
   const allowedOrder = ["faultcode", "faultstring", "faultactor", "detail"];
   const orderIndexes = fieldNames.map((name) => allowedOrder.indexOf(name));
-  const faultCode = faultCodeFields.length === 1 ? decodeXmlText(faultCodeFields[0].content) : "";
-  const faultString = faultStringFields.length === 1 ? decodeXmlText(faultStringFields[0].content) : "";
-  const faultActor = faultActorFields.length === 1 ? decodeXmlText(faultActorFields[0].content) : "";
+  let faultCode = "";
+  let faultString = "";
+  let faultActor = "";
+  try {
+    faultCode = faultCodeFields.length === 1 ? decodeXmlText(faultCodeFields[0].content) : "";
+    faultString = faultStringFields.length === 1 ? decodeXmlText(faultStringFields[0].content) : "";
+    faultActor = faultActorFields.length === 1 ? decodeXmlText(faultActorFields[0].content) : "";
+  } catch {
+    throw new Error("invalid_cwmp_fault_response");
+  }
   if (faultCodeFields.length !== 1 || faultStringFields.length !== 1 ||
       faultActorFields.length > 1 || detailFields.length > 1 ||
       fieldNames.some((name) => !allowedOrder.includes(name)) ||
