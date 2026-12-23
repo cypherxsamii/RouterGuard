@@ -169,6 +169,8 @@ test("parameter response ignores unknown extension elements outside and inside P
   assert.deepEqual(parseCwmpParameterValuesResponse(responseExtension), { model: "HG-Example" });
   const listDecoy = valid.replace("<ParameterList>", "<ParameterList><Unexpected/>");
   assert.deepEqual(parseCwmpParameterValuesResponse(listDecoy), { model: "HG-Example" });
-  const validEmpty = valid.replace(/<ParameterList>.*<\\/ParameterList>/, "<ParameterList/>");
+  const listStart = valid.indexOf("<ParameterList>");
+  const listEnd = valid.indexOf("</ParameterList>") + "</ParameterList>".length;
+  const validEmpty = valid.slice(0, listStart) + "<ParameterList/>" + valid.slice(listEnd);
   assert.deepEqual(parseCwmpParameterValuesResponse(validEmpty), {});
 });
