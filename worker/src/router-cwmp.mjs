@@ -626,11 +626,11 @@ export function readCwmpHeaderId(xml) {
   const headerAttributes = allHeaders[0][2] || "";
   collectNamespaces(headerAttributes);
   if (namespaceMap.get(headerPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
-  const allIdTags = [...directHeaders[0].content.matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?(?:\/>|>)/gi)];
+  const allIdTags = [...directHeaders[0].content.matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?(?:\/>|>)/g)];
   const directIds = readDirectXmlChildren(directHeaders[0].content)
     .filter((child) => xmlLocalName(child.name) === "ID");
   if (allIdTags.length !== 1 || directIds.length !== 1) throw new Error("invalid_cwmp_xml");
-  const idMatch = directHeaders[0].content.match(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/i);
+  const idMatch = directHeaders[0].content.match(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/);
   if (!idMatch) throw new Error("invalid_cwmp_xml");
   const idName = directIds[0].name;
   const idPrefix = idName.includes(":") ? idName.slice(0, idName.indexOf(":")) : "";
