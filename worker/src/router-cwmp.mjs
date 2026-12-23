@@ -519,7 +519,7 @@ export function parseCwmpFaultResponse(xml) {
     throw new Error("invalid_cwmp_fault_response");
   }
   const fieldNamespaces = ["faultcode", "faultstring", "faultactor", "detail"]
-    .flatMap((name) => directChildNamespaceUris(faults[0].content, ["Fault"], name));
+    .flatMap((name) => directChildNamespaceUris(safeXml, ["Envelope", "Body", "Fault"], name));
   if (fieldNamespaces.some((namespace) => namespace !== "")) throw new Error("invalid_cwmp_fault_response");
   return true;
 }
