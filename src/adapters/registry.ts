@@ -21,10 +21,10 @@ const huaweiHg8546m:Adapter={
   label:'Huawei HG8546M',
   matches:r=>hasBrand(r.manufacturer,'Huawei')&&hasBrand(r.model,'HG8546M'),
   assess:()=>[
-    {id:'status',label:'Router status',level:'basic',state:'requires_setup',reason:'A safe read-only local interface must be identified and tested on the exact firmware.'},
+    {id:'status',label:'Router status',level:'basic',state:'unknown',reason:'No exact hardware-revision and firmware tuple has passed read-only browser validation; identify and test the owner-authorized local interface first.'},
     {id:'clients',label:'Connected devices',level:'basic',state:'unknown',reason:'Not verified on the exact hardware revision and firmware.'},
     {id:'counters',label:'Traffic counters',level:'basic',state:'unknown',reason:'A supported local API or read-only counter source must be confirmed.'},
-    {id:'dns',label:'DNS visibility',level:'advanced',state:'requires_setup',reason:'Requires a verified DNS log or local resolver integration.'},
+    {id:'dns',label:'DNS visibility',level:'advanced',state:'unknown',reason:'No exact-firmware DNS log or owner-authorized local resolver integration has been verified.'},
     {id:'controls',label:'Network access controls',level:'advanced',state:'unknown',reason:'No write action is enabled until a safe firmware-specific API is verified.'},
     {id:'pcap',label:'Packet capture',level:'gateway',state:'unsupported',reason:'The router web interface alone is not a verified packet-capture source.'}
   ]
