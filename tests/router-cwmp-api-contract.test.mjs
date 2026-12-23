@@ -161,6 +161,24 @@ test('revoking a CWMP enrollment cancels pending RPC work and clears cached rout
   assert.ok(route.includes('WHERE id=? AND account_id=?'));
 });
 
+test('expired and revoked CWMP enrollments never return cached device information', () => {
+  const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
+  assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson"));
+  assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt"));
+  assert.ok(getRoute.includes('.bind(new Date().toISOString(), new Date().toISOString(), session.user.id).all()'));
+});
+
+test('both scheduled and on-demand expiry cleanup erase cached router information and RPC state', () => {
+  const scheduled = worker.split('async scheduled(')[1]?.split('async fetch(')[0] ?? '';
+  const postRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke"')[0] ?? '';
+  for (const section of [scheduled, postRoute]) {
+    assert.ok(section.includes("device_info_json=NULL,device_info_updated_at=NULL"));
+    assert.ok(section.includes("rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL"));
+    assert.ok(section.includes("status='revoked'"));
+    assert.ok(section.includes('expires_at<=?'));
+  }
+});
+
 test('CWMP enrollment status and revocation require authenticator MFA', () => {
   const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
   const revokeRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/profiles/attest"')[0] ?? '';

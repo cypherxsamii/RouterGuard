@@ -198,7 +198,7 @@ export default {
       // stale enrollments stop occupying the active-profile unique index even
       // when the account does not attempt another enrollment.
       await env.DB.prepare(
-        "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,updated_at=? WHERE status IN ('pending','connected') AND expires_at<=?"
+        "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,device_info_json=NULL,device_info_updated_at=NULL,updated_at=? WHERE status IN ('pending','connected') AND expires_at<=?"
       ).bind(nowIso, nowIso, nowIso).run();
       // Release abandoned read-only RPC slots even if a router never polls again.
       // Five minutes is the same response window enforced by the ACS request path.
@@ -435,8 +435,8 @@ export default {
       if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
       try {
         const rows = await env.DB.prepare(
-          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_manufacturer AS observedManufacturer,observed_product_class AS observedProductClass,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt,device_info_json AS deviceInfoJson,device_info_updated_at AS deviceInfoUpdatedAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
-        ).bind(session.user.id).all();
+          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_manufacturer AS observedManufacturer,observed_product_class AS observedProductClass,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
+        ).bind(new Date().toISOString(), new Date().toISOString(), session.user.id).all();
         return json({ enrollments: (rows.results ?? []).map((row) => ({ ...row, evidence: assessCwmpEnrollmentEvidence(row) })) }, 200, origin ?? undefined);
       } catch {
         return json({ error: "CWMP enrollment is not enabled until the reviewed database migration is applied." }, 503, origin ?? undefined);
@@ -477,7 +477,7 @@ export default {
         // Retire this account's expired rows before checking profile uniqueness or inserting a replacement.
         const cleanupAt = new Date().toISOString();
         await env.DB.prepare(
-          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),updated_at=? WHERE account_id=? AND status IN ('pending','connected') AND expires_at<=?"
+          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,device_info_json=NULL,device_info_updated_at=NULL,updated_at=? WHERE account_id=? AND status IN ('pending','connected') AND expires_at<=?"
         ).bind(cleanupAt, cleanupAt, session.user.id, cleanupAt).run();
         const existing = await env.DB.prepare(
           "SELECT id FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1"
