@@ -474,7 +474,7 @@ export function parseCwmpParameterValuesResponse(xml) {
   const bodyChildren = readDirectXmlChildren(bodies[0].content);
   const responseOperations = bodyChildren.filter((child) => xmlLocalName(child.name) === "GetParameterValuesResponse");
   const responseNamespaces = elementNamespaceUris(safeXml, "GetParameterValuesResponse");
-  if (responseOperations.length !== 1 || responseNamespaces.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
+  if (bodyChildren.length !== 1 || responseOperations.length !== 1 || responseNamespaces.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
   if (!CWMP_NAMESPACE_PATTERN.test(responseNamespaces[0])) throw new Error("namespace_invalid");
   const responseChildren = readDirectXmlChildren(responseOperations[0].content);
   const parameterLists = responseChildren.filter((child) => xmlLocalName(child.name) === "ParameterList");
