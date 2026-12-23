@@ -16,7 +16,24 @@ test('only explicitly allowlisted router actions are recognized',()=>{
 
 test('rejects malformed profile IDs, public gateways and non-private addresses',()=>{
   assert.equal(authorizeRouterCommand({...base,routerProfileId:'short'},trusted).code,'invalid_profile');
-  for(const gateway of ['8.8.8.8','127.0.0.1','169.254.1.1','192.168.100.999','192.168.100.01','localhost']){
+  for(const gateway of [
+    '8.8.8.8',
+    '127.0.0.1',
+    '169.254.1.1',
+    '100.64.0.1',
+    '172.15.255.1',
+    '172.32.0.1',
+    '192.0.2.1',
+    '198.18.0.1',
+    '224.0.0.1',
+    '192.168.100.999',
+    '192.168.100.01',
+    '192.168.100.1.1',
+    '192.168.100',
+    'localhost',
+    '::1',
+    ''
+  ]){
     assert.equal(authorizeRouterCommand({...base,gateway},trusted).code,'invalid_gateway',gateway);
   }
 });
