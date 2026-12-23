@@ -40,3 +40,14 @@ test('router login navigation uses the shared strict URL validator',async()=>{
   assert.ok(assistant.includes("if(pageUrl)window.open(pageUrl,'_blank','noopener,noreferrer')"));
   assert.ok(!assistant.includes('const defaultPageUrl='));
 });
+
+test('rejects unsupported protocols rather than silently downgrading to HTTP',()=>{
+  for(const value of ['ftp','file','javascript:','snmp','api','AUTO','']) {
+    if(value==='') continue;
+    assert.equal(urls.buildRouterManagementUrl('192.168.1.1',value,'',''),null,value);
+  }
+});
+test('rejects non-string runtime values for ports and management URLs',()=>{
+  for(const value of [null,undefined,80,{},[]]) assert.equal(urls.isValidRouterPort(value),false);
+  for(const value of [null,undefined,{},[],80]) assert.equal(urls.buildRouterManagementUrl('192.168.1.1','http','',value),null);
+});
