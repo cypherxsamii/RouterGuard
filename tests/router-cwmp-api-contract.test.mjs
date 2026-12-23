@@ -64,6 +64,10 @@ test('ACS accepts only XML media types and identity content encoding for non-emp
   const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
   assert.ok(route.includes('request.headers.get("content-type")'));
   assert.ok(route.includes('contentType!=="text/xml"&&contentType!=="application/xml"'));
+  assert.ok(route.includes('charsetParameters.length===1'));
+  assert.ok(route.includes('validCharset'));
+  assert.ok(route.includes('Unsupported CWMP character encoding'));
+  assert.ok(route.includes('new TextDecoder("utf-8",{fatal:true})'));
   assert.ok(route.includes('request.headers.get("content-encoding")'));
   assert.ok(route.includes('contentEncoding!=="identity"'));
   assert.ok(route.indexOf('if(xml.trim())') < route.indexOf('parseCwmpInform(xml)'));
