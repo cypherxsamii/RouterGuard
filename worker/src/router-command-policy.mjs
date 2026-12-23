@@ -23,6 +23,8 @@ function isPrivateIPv4(value) {
 }
 export function authorizeRouterCommand(input, trustedEvidence = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { allowed: false, code: "invalid_request", reason: "A command request object is required." };
+  const inputPrototype = Object.getPrototypeOf(input);
+  if (inputPrototype !== Object.prototype && inputPrototype !== null) return { allowed: false, code: "invalid_request", reason: "Command requests must contain their own plain-object fields." };
   if (Object.keys(input).some((key) => !ALLOWED_FIELDS.has(key))) return { allowed: false, code: "unexpected_field", reason: "Unknown fields are not accepted. Router credentials, cookies and tokens must never be submitted." };
   if (typeof input.routerProfileId !== "string" || !/^[a-zA-Z0-9_-]{8,100}$/.test(input.routerProfileId)) return { allowed: false, code: "invalid_profile", reason: "A valid saved router profile ID is required." };
   if (!isPrivateIPv4(input.gateway)) return { allowed: false, code: "invalid_gateway", reason: "Only an explicitly selected RFC1918 private IPv4 gateway is allowed." };

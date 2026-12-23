@@ -89,3 +89,11 @@ test('malformed trusted policy evidence fails closed without throwing',()=>{
     assert.equal(result.code,'plan_required');
   }
 });
+
+
+test('command requests reject inherited fields and custom prototypes', () => {
+  const inherited = Object.create(base);
+  assert.equal(authorizeRouterCommand(inherited, trusted).code, 'invalid_request');
+  const custom = Object.assign(Object.create({ extra: true }), base);
+  assert.equal(authorizeRouterCommand(custom, trusted).code, 'invalid_request');
+});
