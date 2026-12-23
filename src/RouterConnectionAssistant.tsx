@@ -102,7 +102,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
    <label style={labelStyle}>ADMIN USERNAME (OPTIONAL)<input style={inputStyle} value={details.username} onChange={e=>setDetails({...details,username:e.target.value})} placeholder="Stored only in this browser" autoComplete="off"/></label>
   </div>
   <label style={{...labelStyle,marginTop:12}}>NETWORK / ACCESS NOTES<textarea style={{...inputStyle,minHeight:72,resize:'vertical'}} value={details.notes} onChange={e=>setDetails({...details,notes:e.target.value})} placeholder="ISP restrictions, VLAN, bridge mode, authorized access method…"/></label>
-  <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}><button type="button" className="outline" onClick={save} disabled={!profileId}><Save size={14}/> Save manual details</button><button type="button" className="outline" onClick={()=>window.open(pageUrl,'_blank','noopener,noreferrer')} disabled={!pageUrl}><ExternalLink size={14}/> Open router login page</button></div>
+  <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}><button type="button" className="outline" onClick={save} disabled={!profileId}><Save size={14}/> Save manual details</button><button type="button" className="outline" onClick={()=>{if(pageUrl)window.open(pageUrl,'_blank','noopener,noreferrer');}} disabled={!pageUrl}><ExternalLink size={14}/> Open router login page</button></div>
   <div className="safe" style={{marginTop:14}}><LockKeyhole size={15}/> Manual details stay in this browser. Do not enter router passwords into RouterGuard. Log in on the router's own page. Traffic controls remain disabled until an exact firmware adapter and owner-authorized control API are verified.</div>
  </section>;
 }
