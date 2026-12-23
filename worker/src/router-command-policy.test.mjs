@@ -81,3 +81,11 @@ test('invalid or missing trusted plan evidence fails closed',()=>{
   assert.equal(authorizeRouterCommand(base,{}).code,'plan_required');
   assert.equal(authorizeRouterCommand(base,{...trusted,plan:'enterprise'}).code,'plan_required');
 });
+
+test('malformed trusted policy evidence fails closed without throwing',()=>{
+  for (const evidence of [null, [], 'trusted', 42]) {
+    const result=authorizeRouterCommand(base,evidence);
+    assert.equal(result.allowed,false);
+    assert.equal(result.code,'plan_required');
+  }
+});
