@@ -272,13 +272,13 @@ test("SOAP Fault parser normalizes malformed XML comment failures", () => {
   assert.throws(() => parseCwmpFaultResponse(valid.replace("<soap:Fault>", "<soap:Fault><!-- invalid \u0001 -->")), /invalid_cwmp_fault_response/);
 });
 
-test("Inform parser normalizes malformed XML comment failures", () => {
+test("Inform parser preserves malformed XML comment error contract", () => {
   const valid = inform();
   assert.throws(() => parseCwmpInform(valid.replace("<cwmp:Inform>", "<cwmp:Inform><!-- unterminated")), /invalid_cwmp_xml_structure/);
   assert.throws(() => parseCwmpInform(valid.replace("<cwmp:Inform>", "<cwmp:Inform><!-- malformed -- comment -->")), /invalid_cwmp_xml_structure/);
 });
 
-test("parameter response parser normalizes malformed XML comment failures", () => {
+test("parameter response parser preserves malformed XML comment error contract", () => {
   const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
   assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<ParameterList/>", "<ParameterList><!-- unterminated")), /invalid_cwmp_xml_structure/);
   assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<ParameterList/>", "<ParameterList><!-- malformed -- comment -->")), /invalid_cwmp_xml_structure/);
