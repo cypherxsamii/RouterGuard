@@ -593,6 +593,7 @@ export default {
         ownerConfirmed: body.ownerConfirmed
       }, {
         plan: entitlement?.plan === "advanced" || entitlement?.plan === "pro" ? entitlement.plan : "basic",
+        integrationId: integration.id,
         adapterVerified,
         capabilityVerified,
         routerIdentityVerified: false,

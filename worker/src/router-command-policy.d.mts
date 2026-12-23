@@ -8,6 +8,7 @@ export interface RouterCommandRequest {
 }
 export interface TrustedRouterCommandEvidence {
   plan: "basic" | "advanced" | "pro";
+  integrationId: string;
   adapterVerified: boolean;
   capabilityVerified: boolean;
   routerIdentityVerified: boolean;
