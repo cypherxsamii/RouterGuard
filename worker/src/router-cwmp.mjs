@@ -423,6 +423,7 @@ export function parseCwmpParameterValuesResponse(xml) {
     const fields = readDirectXmlChildren(struct.content);
     const names = fields.filter((child) => xmlLocalName(child.name) === "Name");
     const fieldValues = fields.filter((child) => xmlLocalName(child.name) === "Value");
+    if (names.length > 1 || fieldValues.length > 1) throw new Error("invalid_cwmp_parameter_values_response");
     if (names.length !== 1 || fieldValues.length !== 1) continue;
     if (fields.length !== 2) throw new Error("invalid_cwmp_parameter_values_response");
     const name = decodeXmlText(names[0].content);
@@ -431,7 +432,7 @@ export function parseCwmpParameterValuesResponse(xml) {
     const value = decodeXmlText(fieldValues[0].content);
     if (Object.hasOwn(values, field)) throw new Error("duplicate_cwmp_parameter_value");
     if (value.length > 512) continue;
-    if (field === "uptime" && !/^\\d{1,12}$/.test(value)) continue;
+    if (field === "uptime" && /^\d{1,12}$/.test(value) === false) continue;
     values[field] = value;
   }
   const nameNamespaces = elementNamespaceUris(safeXml, "Name");
