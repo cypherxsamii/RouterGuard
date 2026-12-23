@@ -252,3 +252,15 @@ test("SOAP Fault parser accepts an equivalent alternate SOAP Header prefix", () 
   const foreignHeader = valid.replace('xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"', 'xmlns:env="urn:attacker:namespace"');
   assert.throws(() => parseCwmpFaultResponse(foreignHeader), /invalid_cwmp_fault_response/);
 });
+
+
+test("SOAP Fault parser accepts optional faultactor and structured detail fields", () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring><faultactor>https://acs.example.test/</faultactor><detail><cwmp:Fault xmlns:cwmp="urn:dslforum-org:cwmp-1-2"><FaultCode>9002</FaultCode><FaultString>Internal error</FaultString></cwmp:Fault></detail></soap:Fault></soap:Body></soap:Envelope>';
+  assert.equal(parseCwmpFaultResponse(valid), true);
+  const duplicateActor = valid.replace("</faultactor>", "</faultactor><faultactor>https://other.example.test/</faultactor>");
+  assert.throws(() => parseCwmpFaultResponse(duplicateActor), /invalid_cwmp_fault_response/);
+  const duplicateDetail = valid.replace("</detail>", "</detail><detail/>");
+  assert.throws(() => parseCwmpFaultResponse(duplicateDetail), /invalid_cwmp_fault_response/);
+  const outOfOrder = valid.replace("<faultactor>", "<detail/><faultactor>").replace("</detail>", "</detail>");
+  assert.throws(() => parseCwmpFaultResponse(outOfOrder), /invalid_cwmp_fault_response/);
+});
