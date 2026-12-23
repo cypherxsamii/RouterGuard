@@ -118,3 +118,16 @@ test('trusted policy evidence cannot inherit required authorization flags', () =
   delete missing.routerSideAuthorizationVerified;
   assert.equal(authorizeRouterCommand(base, missing).code, 'plan_required');
 });
+
+
+test('write confirmation must be an own request property', () => {
+  const write = { ...base, action: 'block_device' };
+  delete write.ownerConfirmed;
+  Object.prototype.ownerConfirmed = true;
+  try {
+    assert.equal(authorizeRouterCommand(write, { ...trusted, plan: 'advanced', recoveryPrepared: true }).code, 'owner_confirmation_required');
+  } finally {
+    delete Object.prototype.ownerConfirmed;
+  }
+  assert.equal(authorizeRouterCommand({ ...write, ownerConfirmed: true }, { ...trusted, plan: 'advanced', recoveryPrepared: true }).allowed, true);
+});
