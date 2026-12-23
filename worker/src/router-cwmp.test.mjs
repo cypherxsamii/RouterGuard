@@ -163,12 +163,12 @@ test("parameter parser rejects malformed ParameterValueStruct records", () => {
 });
 
 
-test("parameter response rejects unexpected direct children in Response and ParameterList", () => {
+test("parameter response ignores unknown response extensions but rejects unexpected ParameterList children", () => {
   const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList><ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG-Example</Value></ParameterValueStruct></ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
-  const responseDecoy = valid.replace("<ParameterList>", "<Unexpected/> <ParameterList>");
-  assert.throws(() => parseCwmpParameterValuesResponse(responseDecoy), /invalid_cwmp_parameter_values_response/);
+  const responseExtension = valid.replace("<ParameterList>", "<Unexpected/><ParameterList>");
+  assert.deepEqual(parseCwmpParameterValuesResponse(responseExtension), { model: "HG-Example" });
   const listDecoy = valid.replace("<ParameterList>", "<ParameterList><Unexpected/>");
   assert.throws(() => parseCwmpParameterValuesResponse(listDecoy), /invalid_cwmp_parameter_values_response/);
-  const validEmpty = valid.replace(/<ParameterList>.*<\/ParameterList>/, "<ParameterList/>");
+  const validEmpty = valid.replace(/<ParameterList>.*<\\/ParameterList>/, "<ParameterList/>");
   assert.deepEqual(parseCwmpParameterValuesResponse(validEmpty), {});
 });
