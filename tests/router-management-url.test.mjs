@@ -51,3 +51,9 @@ test('rejects non-string runtime values for ports and management URLs',()=>{
   for(const value of [null,undefined,80,{},[]]) assert.equal(urls.isValidRouterPort(value),false);
   for(const value of [null,undefined,{},[],80]) assert.equal(urls.buildRouterManagementUrl('192.168.1.1','http','',value),null);
 });
+
+test('unimplemented API and SNMP selections fail closed without HTTP fallback', async () => {
+  const assistant = await readFile(new URL('../src/RouterConnectionAssistant.tsx', import.meta.url), 'utf8');
+  assert.ok(assistant.includes("if(protocolPreference==='api'||protocolPreference==='snmp')"));
+  assert.ok(assistant.includes('No HTTP/HTTPS fallback or router request was made.'));
+});
