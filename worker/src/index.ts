@@ -353,7 +353,7 @@ export default {
  if(Number.isFinite(declaredLength)&&declaredLength>maxCwmpBodyBytes)return new Response("CWMP body too large",{status:413,headers:{"cache-control":"no-store"}});
  let xml="";
  if(request.body){
-  const reader=request.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let totalBytes=0;
+  const reader=request.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:false});let totalBytes=0;
   try{
    while(true){
     const chunk=await reader.read();if(chunk.done)break;
