@@ -77,3 +77,44 @@ test('generic fallback remains conservative for unknown manufacturers and models
   assert.equal(registry.identifyAdapter(candidate).id, 'generic');
   assert.ok(registry.assessCapabilities(candidate).every(capability => capability.state === 'unknown'));
 });
+
+
+test('malformed router identities safely use generic unknown fallback', () => {
+  const malformed = [
+    null,
+    undefined,
+    [],
+    'Huawei HG8546M',
+    42,
+    {},
+    { manufacturer: 'Huawei', model: 'HG8546M' },
+    { manufacturer: 42, model: 'HG8546M', confidence: 'verified' },
+    { manufacturer: 'Huawei', model: {}, confidence: 'verified' },
+    { manufacturer: 'Huawei', model: 'HG8546M', confidence: 'admin' },
+    Object.assign(Object.create({ manufacturer: 'Huawei' }), {
+      model: 'HG8546M', confidence: 'verified'
+    }),
+    new Date()
+  ];
+  for (const candidate of malformed) {
+    assert.equal(registry.identifyAdapter(candidate).id, 'generic');
+    const capabilities = registry.assessCapabilities(candidate);
+    assert.ok(capabilities.length > 0);
+    assert.ok(capabilities.every(capability => capability.state === 'unknown'));
+  }
+});
+
+test('throwing proxy identities fail closed without throwing', () => {
+  const candidate = new Proxy({}, {
+    getPrototypeOf() { throw new Error('blocked'); }
+  });
+  assert.doesNotThrow(() => registry.identifyAdapter(candidate));
+  assert.equal(registry.identifyAdapter(candidate).id, 'generic');
+  assert.doesNotThrow(() => registry.assessCapabilities(candidate));
+  assert.ok(registry.assessCapabilities(candidate).every(capability => capability.state === 'unknown'));
+});
+
+test('valid plain router identities preserve exact adapter selection', () => {
+  assert.equal(registry.identifyAdapter(identity('Huawei', 'HG8546M', 'verified')).id, 'huawei-hg8546m');
+  assert.equal(registry.identifyAdapter(identity('TP-Link', 'Archer AX55', 'verified')).id, 'tp-link');
+});
