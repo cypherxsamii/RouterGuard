@@ -324,6 +324,14 @@ function directChildNamespaceUris(xml, parentPath, childLocalName) {
 }
 const SOAP_ENVELOPE_NAMESPACE = "http://schemas.xmlsoap.org/soap/envelope/";
 const CWMP_NAMESPACE_PATTERN = /^urn:dslforum-org:cwmp-1-[0-3]$/;
+function hasValidSoapEnvelopeChildOrder(children) {
+  const names = children.map((child) => xmlLocalName(child.name).toLowerCase());
+  const bodyIndex = names.indexOf("body");
+  const headerIndices = names.flatMap((name, index) => name === "header" ? [index] : []);
+  return bodyIndex !== -1 && names.filter((name) => name === "body").length === 1 &&
+    names.every((name) => name === "header" || name === "body") &&
+    headerIndices.length <= 1 && (!headerIndices.length || headerIndices[0] < bodyIndex);
+}
 
 export function parseCwmpInform(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
@@ -343,6 +351,7 @@ export function parseCwmpInform(xml) {
   const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
   if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_envelope");
   const envelopeChildren = readDirectXmlChildren(envelopeRoots[0].content);
+  if (!hasValidSoapEnvelopeChildOrder(envelopeChildren)) throw new Error("invalid_cwmp_envelope");
   const bodies = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Body");
   const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
@@ -453,6 +462,7 @@ export function parseCwmpParameterValuesResponse(xml) {
   const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
   if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_parameter_values_response");
   const envelopeChildren = readDirectXmlChildren(envelopeRoots[0].content);
+  if (!hasValidSoapEnvelopeChildOrder(envelopeChildren)) throw new Error("invalid_cwmp_parameter_values_response");
   const bodies = envelopeChildren.filter((child) => xmlLocalName(child.name) === "Body");
   const bodyNamespaces = elementNamespaceUris(safeXml, "Body");
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");

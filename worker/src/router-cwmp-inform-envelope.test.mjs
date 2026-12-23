@@ -47,3 +47,14 @@ test("rejects a nested DeviceId even when a direct DeviceId is also present", ()
   );
   assert.throws(() => parseCwmpInform(duplicate), /cwmp_device_identity_missing/);
 });
+
+
+test("rejects SOAP Envelopes with duplicate, misplaced, or unknown direct children", () => {
+  const duplicateHeader = identity.replace("</soap:Header>", "</soap:Header><soap:Header/>");
+  const reversed = identity.replace("<soap:Header>", "<soap:Body>").replace("</soap:Header>", "</soap:Body>")
+    .replace("<soap:Body><cwmp:Inform>", "<soap:Header><cwmp:Inform>").replace("</cwmp:Inform></soap:Body>", "</cwmp:Inform></soap:Header>");
+  const unknown = identity.replace("<soap:Body>", "<soap:Metadata/><soap:Body>");
+  assert.throws(() => parseCwmpInform(duplicateHeader), /invalid_cwmp_envelope/);
+  assert.throws(() => parseCwmpInform(reversed), /invalid_cwmp_envelope/);
+  assert.throws(() => parseCwmpInform(unknown), /invalid_cwmp_envelope/);
+});

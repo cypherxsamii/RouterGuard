@@ -100,6 +100,12 @@ test("parameter response must be a direct SOAP Body child", () => {
   assert.throws(() => parseCwmpParameterValuesResponse(nested), /invalid_cwmp_parameter_values_response/);
 });
 
+test("parameter response rejects unexpected SOAP Envelope children and duplicate Body elements", () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<soap:Body>", "<soap:Metadata/><soap:Body>")), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("</soap:Body>", "</soap:Body><soap:Body/>")), /invalid_cwmp_parameter_values_response/);
+});
+
 test("parameter parser rejects invalid envelopes, declarations and excessive parameter counts", () => {
   assert.throws(() => parseCwmpParameterValuesResponse("<Envelope/>"), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse("<!DOCTYPE x><Envelope/>"), /unsupported_cwmp_xml_declaration/);
