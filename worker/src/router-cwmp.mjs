@@ -503,7 +503,7 @@ export function parseCwmpParameterValuesResponse(xml) {
       }
       continue;
     }
-    if (fieldValues.length > 1) continue;
+    if (fieldValues.length > 1) throw new Error("invalid_cwmp_parameter_values_response");
     if (names.length !== 1 || fieldValues.length !== 1) continue;
     if (fields.length !== 2) throw new Error("invalid_cwmp_parameter_values_response");
     const name = decodeXmlText(names[0].content);

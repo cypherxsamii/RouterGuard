@@ -151,3 +151,13 @@ test("Basic auth parser rejects malformed and weak credentials", () => {
   const username = "rgcwmp_" + "a".repeat(24), password = "p".repeat(40);
   assert.deepEqual(parseBasicAuthorization("Basic " + btoa(username + ":" + password)), { username, password });
 });
+
+test("parameter parser rejects malformed ParameterValueStruct records", () => {
+  const envelope = (struct) => '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList>' + struct + '</ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  const validName = '<Name>InternetGatewayDevice.DeviceInfo.ModelName</Name>';
+  const validValue = '<Value>HG-Example</Value>';
+  assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validName + validValue + '</ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validValue + validValue + '</ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
+  assert.deepEqual(parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + '</ParameterValueStruct><ParameterValueStruct>' + validName + validValue + '</ParameterValueStruct>')), { model: 'HG-Example' });
+  assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validValue + '<Unexpected/></ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
+});
