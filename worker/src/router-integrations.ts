@@ -106,8 +106,8 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
         id: "router_status",
         label: "Router status",
         minimumPlan: "basic",
-        state: "requires_setup",
-        notes: "A safe read-only local interface must be identified and tested."
+        state: "unknown",
+        notes: "No verified read-only setup path or exact firmware-specific integration is available yet."
       },
       {
         id: "connected_devices",
@@ -127,8 +127,8 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
         id: "dns_insights",
         label: "DNS insights",
         minimumPlan: "advanced",
-        state: "requires_setup",
-        notes: "Requires a verified DNS log or local resolver integration."
+        state: "unknown",
+        notes: "No verified DNS log or local resolver setup path is available for this exact firmware."
       },
       {
         id: "device_restrictions",
