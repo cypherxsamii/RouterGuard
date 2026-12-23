@@ -396,16 +396,6 @@ export default {
       let body: { routerProfileId?: unknown; integrationId?: unknown; manufacturer?: unknown; model?: unknown; serialNumber?: unknown; ownerConfirmed?: unknown };
       try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body." }, 400, origin ?? undefined); }
       if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "A JSON object is required." }, 400, origin ?? undefined);
-      const allowedProfileFields = ["routerProfileId", "gateway", "integrationId", "manufacturer", "model"];
-      const suppliedProfileFields = Object.keys(body).sort();
-      if (suppliedProfileFields.length !== allowedProfileFields.length || allowedProfileFields.some((field, index) => suppliedProfileFields[index] !== field)) {
-        return json({ error: "Only routerProfileId, gateway, integrationId, manufacturer and model are accepted." }, 400, origin ?? undefined);
-      }
-      const allowedProfileFields = ["routerProfileId", "gateway", "integrationId", "manufacturer", "model"];
-      const suppliedProfileFields = Object.keys(body).sort();
-      if (suppliedProfileFields.length !== allowedProfileFields.length || suppliedProfileFields.some((field, index) => field !== [...allowedProfileFields].sort()[index])) {
-        return json({ error: "Only routerProfileId, gateway, integrationId, manufacturer and model are accepted." }, 400, origin ?? undefined);
-      }
       const routerProfileId = typeof body.routerProfileId === "string" ? body.routerProfileId : "";
       const integrationId = typeof body.integrationId === "string" ? body.integrationId : "";
       const manufacturer = typeof body.manufacturer === "string" ? body.manufacturer.trim() : "";
