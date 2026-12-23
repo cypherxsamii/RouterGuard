@@ -353,7 +353,7 @@ export default {
  if(Number.isFinite(declaredLength)&&declaredLength>maxCwmpBodyBytes)return new Response("CWMP body too large",{status:413,headers:{"cache-control":"no-store"}});
  let xml="";
  if(request.body){
-  const reader=request.body.getReader(),decoder=new TextDecoder();let totalBytes=0;
+  const reader=request.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let totalBytes=0;
   try{
    while(true){
     const chunk=await reader.read();if(chunk.done)break;
@@ -368,9 +368,14 @@ export default {
   }
  }
  if(xml.trim()){
-  const contentType=(request.headers.get("content-type")||"").split(";",1)[0].trim().toLowerCase();
+  const contentTypeHeader=request.headers.get("content-type")||"";
+  const contentType=contentTypeHeader.split(";",1)[0].trim().toLowerCase();
+  const contentTypeParameters=contentTypeHeader.split(";").slice(1).map(value=>value.trim());
+  const charsetParameters=contentTypeParameters.filter(value=>/^charset\\s*=/i.test(value));
+  const validCharset=charsetParameters.length===0||(charsetParameters.length===1&&/^charset\\s*=\\s*(?:"utf-8"|'utf-8'|utf-8)$/i.test(charsetParameters[0]));
   const contentEncoding=(request.headers.get("content-encoding")||"identity").trim().toLowerCase();
   if(contentType!=="text/xml"&&contentType!=="application/xml")return new Response("Unsupported CWMP content type",{status:415,headers:{"cache-control":"no-store"}});
+  if(!validCharset)return new Response("Unsupported CWMP character encoding",{status:415,headers:{"cache-control":"no-store"}});
   if(contentEncoding!=="identity")return new Response("Unsupported CWMP content encoding",{status:415,headers:{"cache-control":"no-store"}});
  }
  const rpcStartedAt=Date.parse(enrollment.rpc_started_at||"");
