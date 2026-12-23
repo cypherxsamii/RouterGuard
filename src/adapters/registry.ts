@@ -97,26 +97,39 @@ const generic:Adapter={
 
 const registry=[huaweiHg8546m,...vendorAdapters,generic];
 
-function isUsableIdentity(value:unknown):value is RouterIdentity {
+function readUsableIdentity(value:unknown):RouterIdentity|null {
   try {
-    if(value===null||typeof value!=='object'||Array.isArray(value))return false;
+    if(value===null||typeof value!=='object'||Array.isArray(value))return null;
     const prototype=Object.getPrototypeOf(value);
-    if(prototype!==Object.prototype&&prototype!==null)return false;
-    if(!Object.hasOwn(value,'manufacturer')||!Object.hasOwn(value,'model')||!Object.hasOwn(value,'confidence'))return false;
-    const candidate=value as Record<string,unknown>;
-    return typeof candidate.manufacturer==='string'&&
-      typeof candidate.model==='string'&&candidate.model.trim().length>0&&
-      (candidate.confidence==='verified'||candidate.confidence==='probable'||candidate.confidence==='unknown');
+    if(prototype!==Object.prototype&&prototype!==null)return null;
+    const allowed=new Set(['manufacturer','model','firmware','confidence']);
+    const keys=Reflect.ownKeys(value);
+    if(keys.some(key=>typeof key!=='string'||!allowed.has(key)))return null;
+    for(const key of ['manufacturer','model','confidence'])if(!keys.includes(key))return null;
+    const descriptors=Object.getOwnPropertyDescriptors(value);
+    for(const key of keys) {
+      const descriptor=descriptors[key as string];
+      if(!descriptor||!descriptor.enumerable||!Object.hasOwn(descriptor,'value'))return null;
+    }
+    const manufacturer=descriptors.manufacturer.value;
+    const model=descriptors.model.value;
+    const confidence=descriptors.confidence.value;
+    const firmware=descriptors.firmware?.value;
+    if(typeof manufacturer!=='string'||typeof model!=='string'||model.trim().length===0)return null;
+    if(firmware!==undefined&&typeof firmware!=='string')return null;
+    if(confidence!=='verified'&&confidence!=='probable'&&confidence!=='unknown')return null;
+    return firmware===undefined?{manufacturer,model,confidence}:{manufacturer,model,firmware,confidence};
   } catch {
-    return false;
+    return null;
   }
 }
 
 function resolveAdapter(value:unknown):{identity:RouterIdentity;adapter:Adapter;valid:boolean} {
-  if(!isUsableIdentity(value))return {identity:{manufacturer:'',model:'',confidence:'unknown'},adapter:generic,valid:false};
+  const identity=readUsableIdentity(value);
+  if(!identity)return {identity:{manufacturer:'',model:'',confidence:'unknown'},adapter:generic,valid:false};
   try {
-    const adapter=registry.find(candidate=>candidate.matches(value))??generic;
-    return {identity:value,adapter,valid:true};
+    const adapter=registry.find(candidate=>candidate.matches(identity))??generic;
+    return {identity,adapter,valid:true};
   } catch {
     return {identity:{manufacturer:'',model:'',confidence:'unknown'},adapter:generic,valid:false};
   }
