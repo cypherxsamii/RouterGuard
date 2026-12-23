@@ -64,3 +64,10 @@ test('profile attestation is short-lived and intended for browser-local storage'
   assert.match(route, /expiresIn: 900/);
   assert.match(route, /storage: "browser_local_signed_attestation"/);
 });
+
+test('profile attestation rejects non-canonical IPv4 octets before issuing a token', () => {
+  assert.match(route, /\^\(0\|\[1-9\]\[0-9\]\{0,2\}\)\$/);
+  assert.match(route, /Number\(part\) <= 255/);
+  assert.match(route, /let profileAttestation: string/);
+  assert.match(route, /could not be safely attested/);
+});
