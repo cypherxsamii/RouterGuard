@@ -47,8 +47,14 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
   const deviceInfoIsObject = deviceInfo !== null && typeof deviceInfo === "object" && !Array.isArray(deviceInfo);
   const deviceInfoComplete = deviceInfoIsObject &&
     ["manufacturer", "model", "hardwareVersion", "softwareVersion"]
-      .every((key) => Object.hasOwn(deviceInfo, key) &&
-        typeof deviceInfo[key] === "string" && deviceInfo[key].trim().length > 0);
+      .every((key) => {
+        const value = deviceInfo[key];
+        return Object.hasOwn(deviceInfo, key) &&
+          typeof value === "string" &&
+          value.trim().length > 0 &&
+          value.length <= 256 &&
+          !/[\\u0000-\\u001F\\u007F]/.test(value);
+      });
   if (!deviceInfoComplete) reasons.push("Read-only model, hardware revision, and firmware details are not all available yet.");
   const deviceInfoUpdatedAt = Date.parse(enrollment?.deviceInfoUpdatedAt || "");
   if (!Number.isFinite(deviceInfoUpdatedAt) || deviceInfoUpdatedAt > now || now - deviceInfoUpdatedAt > 5 * 60 * 1000) {
