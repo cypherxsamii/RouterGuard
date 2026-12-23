@@ -28,6 +28,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  async function checkConnection(protocolPreference:ManualDetails['protocol']=details.protocol,portPreference=details.port){
   if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
   if(!isValidRouterPort(portPreference)){setState('blocked');setMessage('Management port must be a canonical number from 1 to 65535, or left blank for the default port.');return;}
+  if(protocolPreference==='api'||protocolPreference==='snmp'){setState('blocked');setMessage(protocolPreference.toUpperCase()+' probing is not implemented in this browser. No HTTP/HTTPS fallback or router request was made.');return;}
   setState('checking');setMessage('Trying the saved router gateway over HTTPS and HTTP, checking the standard router management page. No credentials are sent.');setLastChecked(new Date().toLocaleString());
   const protocols:('https'|'http')[]=protocolPreference==='http'?['http']:protocolPreference==='https'?['https']:['https','http'];
   let lastError='No response received.';
