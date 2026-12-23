@@ -53,7 +53,7 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
           typeof value === "string" &&
           value.trim().length > 0 &&
           value.length <= 256 &&
-          !/[\\u0000-\\u001F\\u007F]/.test(value);
+          /[\u0000-\u001F\u007F]/.test(value) === false;
       });
   if (!deviceInfoComplete) reasons.push("Read-only model, hardware revision, and firmware details are not all available yet.");
   const deviceInfoUpdatedAt = Date.parse(enrollment?.deviceInfoUpdatedAt || "");
