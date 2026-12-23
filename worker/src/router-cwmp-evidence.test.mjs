@@ -96,3 +96,23 @@ test("malformed DeviceInfo JSON cannot authenticate enrollment evidence", () => 
   assert.equal(result.channelStatus, "not_ready");
   assert.ok(result.reasons.some(reason => reason.includes("not valid JSON")));
 });
+
+test("DeviceInfo evidence must be a plain object with own required fields", () => {
+  const complete = JSON.parse(validEnrollment().deviceInfoJson);
+  const inherited = Object.create(complete);
+  const cases = [
+    null,
+    [],
+    inherited,
+    "Huawei",
+    42
+  ];
+  for (const deviceInfoJson of cases) {
+    const result = assessCwmpEnrollmentEvidence({
+      ...validEnrollment(),
+      deviceInfoJson
+    }, now);
+    assert.equal(result.channelStatus, "not_ready");
+    assert.equal(result.deviceInfoComplete, false);
+  }
+});
