@@ -65,9 +65,9 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}><button type="button" className="outline" onClick={()=>void loadStatus()} disabled={busy}><RefreshCw size={14}/> Refresh status</button><button type="button" className="outline" onClick={()=>void revoke(active.id)} disabled={busy}><Unplug size={14}/> Revoke</button></div>
   </div>}
   {!active&&<div style={{display:'grid',gap:8}}>
-   <label style={{display:'grid',gap:4,fontSize:12}}>Router serial number (optional; leave blank to bind the first authenticated device report)<input value={serialNumber} onChange={event=>setSerialNumber(event.target.value.slice(0,160))} autoComplete="off" placeholder="Enter only if visible in the original router portal" style={{padding:9,borderRadius:7,border:'1px solid var(--border,#64748b)',background:'transparent',color:'inherit'}}/></label>
+   <label style={{display:'grid',gap:4,fontSize:12}}>Router serial number (required for exact device binding)<input required maxLength={160} value={serialNumber} onChange={event=>setSerialNumber(event.target.value.slice(0,160))} autoComplete="off" placeholder="Enter the serial shown on the router label or admin portal" style={{padding:9,borderRadius:7,border:'1px solid var(--border,#64748b)',background:'transparent',color:'inherit'}}/></label>
    <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12}}><input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>I administer this router and am authorized to configure its TR-069 / ACS connection.</label>
-   <button type="button" className="outline" onClick={()=>void createEnrollment()} disabled={busy||!confirmed}>{busy?'Working…':'Generate RouterGuard ACS credentials'}</button>
+   <button type="button" className="outline" onClick={()=>void createEnrollment()} disabled={busy||!confirmed||!serialNumber.trim()}>{busy?'Working…':'Generate RouterGuard ACS credentials'}</button>
   </div>}
   {issued&&<div style={{display:'grid',gap:8,padding:10,border:'1px solid var(--border,#64748b)',borderRadius:8}}>
    <b>Unique RouterGuard credentials — copy now</b>
