@@ -24,7 +24,7 @@ export function parseBasicAuthorization(header) {
   // A RouterGuard username (max 87 chars), separator, and secret (max 128 chars)
   // fit within 216 decoded bytes / 288 canonical Base64 characters.
   if (typeof header !== "string" || header.length > 294) return null;
-  const match = header.match(/^Basic ([A-Za-z0-9+/]+={0,2})$);
+  const match = header.match(/^Basic ([A-Za-z0-9+/]+={0,2})$/i);
   if (!match) return null;
   const encoded = match[1];
   if (encoded.length > 288 || encoded.length % 4 !== 0) return null;
