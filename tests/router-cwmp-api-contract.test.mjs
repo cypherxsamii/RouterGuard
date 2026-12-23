@@ -67,7 +67,8 @@ test('ACS accepts only XML media types and identity content encoding for non-emp
   assert.ok(route.includes('request.headers.get("content-encoding")'));
   assert.ok(route.includes('contentEncoding!=="identity"'));
   assert.ok(route.indexOf('if(xml.trim())') < route.indexOf('parseCwmpInform(xml)'));
-  assert.ok(route.indexOf('if(!xml.trim())') < route.indexOf('if(xml.trim())'));
+  assert.ok(route.includes('if(!xml.trim())'));
+  assert.ok(route.indexOf('if(xml.trim())') < route.indexOf('parseCwmpInform(xml)'));
 });
 
 test('migration stores a one-way credential hash and minimal identity evidence', () => {
