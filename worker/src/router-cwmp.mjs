@@ -268,7 +268,7 @@ function elementNamespaceUris(xml, localName) {
 
 function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
   const prefix = qname.includes(":") ? qname.slice(0, qname.indexOf(":")) : "";
-  const tokens = /<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s+[^<>]*?)?\\s*\\/?>|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>|[^<]+|</g;
   const stack = [];
   for (const match of xml.matchAll(tokens)) {
     const token = match[0];
@@ -277,8 +277,8 @@ function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
     const name = token.match(/^<([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) continue;
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
-    const attributes = token.slice(name.length + 1).replace(/\\s*\\/>$/, "");
-    for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*(["'])(.*?)\\2/g)) {
+    const attributes = token.slice(name.length + 1).replace(/\s*\/>$/, "");
+    for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)) {
       if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3]));
       else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3]));
     }
@@ -290,7 +290,7 @@ function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
       if (prefix && !namespaces.has(prefix)) return null;
       return namespaces.get(prefix) || "";
     }
-    if (!/\\/>$/.test(token)) stack.push({ name, namespaces });
+    if (!/\/>$/.test(token)) stack.push({ name, namespaces });
   }
   return null;
 }
