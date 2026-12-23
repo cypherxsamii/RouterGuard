@@ -25,7 +25,7 @@ test('profile attestation rejects malformed request bodies and profile identifie
 });
 
 test('profile attestation is restricted to RFC1918 private IPv4 gateways', () => {
-  assert.match(route, /gateway\.split\("\\."\)/);
+  assert.match(route, /gateway\.split\("\."\)/);
   assert.match(route, /Number\(octets\[0\]\) === 10/);
   assert.match(route, /Number\(octets\[0\]\) === 172/);
   assert.match(route, /Number\(octets\[1\]\) >= 16/);
