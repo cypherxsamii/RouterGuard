@@ -608,7 +608,7 @@ export function readCwmpHeaderId(xml) {
   const namespaceMap = new Map();
   const collectNamespaces = (attributes) => {
     for (const match of attributes.matchAll(/(?:^|\s)(xmlns(?::([A-Za-z0-9_.-]+))?)\s*=\s*(["'])(.*?)\3/gi)) {
-      namespaceMap.set(match[2] || "", match[4]);
+      namespaceMap.set(match[2] || "", decodeXmlText(match[4]));
     }
   };
   collectNamespaces(rootAttributes);
