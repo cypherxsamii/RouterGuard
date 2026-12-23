@@ -110,6 +110,20 @@ test('CWMP credentials expire after 90 days and expired credentials cannot authe
   assert.ok(ui.includes('expires automatically after 90 days'));
 });
 
+test('CWMP RPC fault and parameter responses confirm their conditional database write before returning success', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  const faultAt = route.indexOf("const completed=await env.DB.prepare(\"UPDATE router_cwmp_enrollments SET device_info_json='{}'");
+  const valuesAt = route.indexOf('const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json=?');
+  assert.ok(faultAt >= 0 && valuesAt > faultAt);
+  for (const position of [faultAt, valuesAt]) {
+    const check = route.indexOf('if((completed.meta?.changes??0)!==1)', position);
+    const success = route.indexOf('return new Response(null,{status:204', position);
+    assert.ok(check > position && success > check);
+    assert.ok(route.slice(check, success).includes('status:409'));
+  }
+  assert.ok(route.includes("AND rpc_state='awaiting_response' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?"));
+});
+
 test('ACS queues a read-only GetParameterValues RPC and accepts only its matching response',()=>{
  const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
  for(const value of ["rpc_state='queued'","rpc_state='awaiting_response'","readCwmpHeaderId(xml)","parseCwmpParameterValuesResponse(xml)","device_info_json=?"])assert.ok(route.includes(value));
