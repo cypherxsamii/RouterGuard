@@ -36,6 +36,6 @@ test('Huawei HG8546M remains explicitly unverified until tested', () => {
 test('router command policy receives the server-resolved integration identity', () => {
   const route = workerSource.split('if (url.pathname === "/api/router/commands/authorize"')[1]?.split('if (url.pathname === "/api/security/events")')[0] ?? '';
   assert.match(route, /integrationId: integration\.id/);
-  assert.match(route, /integration\.id === body\.integrationId/);
+  assert.match(route, /item\\.id === body\\.integrationId/);
   assert.doesNotMatch(route, /integrationId:\s*body\.integrationId\s*,\s*adapterVerified/);
 });
