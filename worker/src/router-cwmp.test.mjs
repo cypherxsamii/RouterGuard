@@ -137,8 +137,8 @@ test("response builders validate headers and escape response IDs", () => {
   assert.throws(() => buildGetParameterValuesRequest("bad id", "urn:dslforum-org:cwmp-1-0"), /invalid_cwmp_request_header/);
   assert.throws(() => buildGetParameterValuesRequest("valid-id-123", "urn:invalid"), /invalid_cwmp_request_header/);
   assert.match(buildInformResponse("id<&>", "urn:dslforum-org:cwmp-1-0"), /id&lt;&amp;&gt;/);
-  assert.throws(() => buildInformResponse("id\\u0001", "urn:dslforum-org:cwmp-1-0"), /invalid_cwmp_response_header/);
-  assert.throws(() => buildInformResponse("id\\uD800", "urn:dslforum-org:cwmp-1-0"), /invalid_cwmp_response_header/);
+  assert.throws(() => buildInformResponse("id\u0001", "urn:dslforum-org:cwmp-1-0"), /invalid_cwmp_response_header/);
+  assert.throws(() => buildInformResponse("id\uD800", "urn:dslforum-org:cwmp-1-0"), /invalid_cwmp_response_header/);
   const soap = "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Header><cwmp:ID xmlns:cwmp=\"urn:dslforum-org:cwmp-1-2\" soap:mustUnderstand=\"1\">rpc-12345678</cwmp:ID></soap:Header><soap:Body><ID>body-decoy-12345678</ID></soap:Body></soap:Envelope>";
   assert.equal(readCwmpHeaderId(soap), "rpc-12345678");
   assert.throws(() => readCwmpHeaderId(soap.replace("<soap:Header>", "<soap:Header><ID>second-12345678</ID>")), /invalid_cwmp_xml/);
