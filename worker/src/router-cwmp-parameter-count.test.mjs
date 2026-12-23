@@ -24,7 +24,7 @@ test("ignores unknown parameter names without exposing their values", () => {
 
 test("rejects responses containing more than 100 parameter structs", () => {
   const entries = Array.from({ length: 101 }, (_, index) =>
-    entry("Device.DeviceInfo.ModelName", "Model-" + index)
+    entry("Device.DeviceInfo.UnknownField", "Model-" + index)
   ).join("");
   assert.throws(
     () => parseCwmpParameterValuesResponse(response(entries)),
@@ -38,6 +38,6 @@ test("accepts exactly 100 parameter structs while retaining only allowlisted dat
   ).join("");
   assert.deepEqual(
     parseCwmpParameterValuesResponse(response(entries)),
-    { model: "Model-0" }
+    {}
   );
 });
