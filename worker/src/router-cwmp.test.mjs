@@ -173,6 +173,10 @@ test("parameter response ignores unknown extension elements outside and inside P
   const listEnd = valid.indexOf("</ParameterList>") + "</ParameterList>".length;
   const validEmpty = valid.slice(0, listStart) + "<ParameterList/>" + valid.slice(listEnd);
   assert.deepEqual(parseCwmpParameterValuesResponse(validEmpty), {});
+  const extraBodySibling = valid.replace("</cwmp:GetParameterValuesResponse>", "</cwmp:GetParameterValuesResponse><soap:Metadata/>");
+  assert.throws(() => parseCwmpParameterValuesResponse(extraBodySibling), /invalid_cwmp_parameter_values_response/);
+  const duplicateResponse = valid.replace("</cwmp:GetParameterValuesResponse>", "</cwmp:GetParameterValuesResponse><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse>");
+  assert.throws(() => parseCwmpParameterValuesResponse(duplicateResponse), /invalid_cwmp_parameter_values_response/);
 });
 
 test("SOAP Fault parser validates Envelope child order and optional Header namespace", () => {
