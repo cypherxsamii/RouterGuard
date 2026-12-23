@@ -24,7 +24,7 @@ export function parseBasicAuthorization(header) {
   // A RouterGuard username (max 87 chars), separator, and secret (max 128 chars)
   // fit within 216 decoded bytes / 288 canonical Base64 characters.
   if (typeof header !== "string" || header.length > 294) return null;
-  const match = header.match(/^Basic ([A-Za-z0-9+/]+={0,2})$/i);
+  const match = header.match(/^Basic ([A-Za-z0-9+/]+={0,2})$);
   if (!match) return null;
   const encoded = match[1];
   if (encoded.length > 288 || encoded.length % 4 !== 0) return null;
@@ -604,17 +604,17 @@ export function readCwmpHeaderId(xml) {
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_xml"); }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/.test(rootName)) throw new Error("invalid_cwmp_xml");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
-  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
+  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>"));
   const rootAttributes = rootTagMatch?.[1] || "";
   const namespaceMap = new Map();
   const collectNamespaces = (attributes) => {
-    for (const match of attributes.matchAll(/(?:^|\s)(xmlns(?::([A-Za-z0-9_.-]+))?)\s*=\s*(["'])(.*?)\3/gi)) {
+    for (const match of attributes.matchAll(/(?:^|\s)(xmlns(?::([A-Za-z0-9_.-]+))?)\s*=\s*(["'])(.*?)\3/g)) {
       namespaceMap.set(match[2] || "", decodeXmlText(match[4], false));
     }
   };
   collectNamespaces(rootAttributes);
   if (namespaceMap.get(rootPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
-  const allHeaders = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
+  const allHeaders = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/g)];
   const envelopeRoots = readDirectXmlChildren(safeXml)
     .filter((child) => xmlLocalName(child.name) === "Envelope");
   if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_xml");
