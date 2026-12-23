@@ -96,8 +96,8 @@ export function assessRouterIdentityEvidence(
       if (typeof value !== 'string' || value.trim().length === 0) reasons.push('Missing verified ' + label + '.');
     }
 
-    const observedAt = typeof evidence.observedAt === 'string' ? Date.parse(evidence.observedAt) : Number.NaN;
-    const expiresAt = typeof evidence.expiresAt === 'string' ? Date.parse(evidence.expiresAt) : Number.NaN;
+    const observedAt = parseRfc3339Timestamp(evidence.observedAt);
+    const expiresAt = parseRfc3339Timestamp(evidence.expiresAt);
     if (!Number.isFinite(observedAt)) {
       reasons.push('Evidence observation timestamp is missing or invalid.');
     } else if (observedAt > now) {
