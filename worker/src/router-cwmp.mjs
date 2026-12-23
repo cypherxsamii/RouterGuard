@@ -335,8 +335,7 @@ function hasValidSoapEnvelopeChildOrder(children) {
 
 export function parseCwmpInform(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
-  let safeXml;
-  try { safeXml = stripAndValidateXmlComments(xml); } catch { throw new Error("invalid_cwmp_envelope"); }
+  const safeXml = stripAndValidateXmlComments(xml);
   if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
   const rootName = validateXmlStructure(safeXml);
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_envelope");
@@ -448,8 +447,7 @@ function xmlLocalName(qualifiedName) {
 
 export function parseCwmpParameterValuesResponse(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
-  let safeXml;
-  try { safeXml = stripAndValidateXmlComments(xml); } catch { throw new Error("invalid_cwmp_parameter_values_response"); }
+  const safeXml = stripAndValidateXmlComments(xml);
   if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch (error) {
