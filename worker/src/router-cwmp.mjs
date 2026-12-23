@@ -536,7 +536,8 @@ export function parseCwmpParameterValuesResponse(xml) {
 
 export function parseCwmpFaultResponse(xml) {
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
-  const safeXml = stripAndValidateXmlComments(xml);
+  let safeXml;
+  try { safeXml = stripAndValidateXmlComments(xml); } catch { throw new Error("invalid_cwmp_fault_response"); }
   if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_fault_response"); }
