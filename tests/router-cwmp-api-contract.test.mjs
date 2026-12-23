@@ -110,6 +110,18 @@ test('CWMP credentials expire after 90 days and expired credentials cannot authe
   assert.ok(ui.includes('expires automatically after 90 days'));
 });
 
+test('CWMP Inform cannot connect or queue work after enrollment expiry races with authentication', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  const informAt = route.indexOf("SET status='connected',observed_manufacturer");
+  const informEnd = route.indexOf('.run();', informAt);
+  assert.ok(informAt >= 0 && informEnd > informAt);
+  const informUpdate = route.slice(informAt, informEnd);
+  assert.ok(informUpdate.includes("AND expires_at>?"));
+  assert.ok(informUpdate.includes('.bind(identity.manufacturer'));
+  assert.ok(informUpdate.includes('enrollment.id,now,identity.serialNumber'));
+  assert.ok(route.indexOf('if((result.meta?.changes??0)!==1)') > informEnd);
+});
+
 test('CWMP RPC fault and parameter responses confirm their conditional database write before returning success', () => {
   const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
   const faultAt = route.indexOf("const completed=await env.DB.prepare(\"UPDATE router_cwmp_enrollments SET device_info_json='{}'");
