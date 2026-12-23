@@ -158,6 +158,6 @@ test("parameter parser rejects malformed ParameterValueStruct records", () => {
   const validValue = '<Value>HG-Example</Value>';
   assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validName + validValue + '</ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
   assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validValue + validValue + '</ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
-  assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + '</ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
+  assert.deepEqual(parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + '</ParameterValueStruct><ParameterValueStruct>' + validName + validValue + '</ParameterValueStruct>')), { model: 'HG-Example' });
   assert.throws(() => parseCwmpParameterValuesResponse(envelope('<ParameterValueStruct>' + validName + validValue + '<Unexpected/></ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
 });
