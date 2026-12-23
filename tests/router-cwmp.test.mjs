@@ -275,6 +275,7 @@ test('CWMP XML accepts only one leading XML 1.0 declaration and rejects other pr
   assert.equal(parseCwmpInform(inform.replace('<?xml version="1.0" encoding="UTF-8"?>', '')).serialNumber, 'RG-ONT-12345');
   assert.throws(() => parseCwmpInform('<?xml version="1.0"?>' + inform));
   assert.throws(() => parseCwmpInform('<?xml version="1.1"?>' + inform.slice(inform.indexOf('<soap-env:Envelope'))));
+  assert.throws(() => parseCwmpInform(inform.replace('encoding="UTF-8"', 'encoding="ISO-8859-1"')));
   assert.throws(() => parseCwmpInform('<?xml version="1.0"?><?custom value?><soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap-env:Body/></soap-env:Envelope>'));
   assert.throws(() => parseCwmpInform('<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><?custom value?><soap-env:Body/></soap-env:Envelope>'));
 });
