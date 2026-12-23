@@ -499,6 +499,28 @@ export function parseCwmpFaultResponse(xml) {
   const faults = readDirectXmlChildren(bodies[0].content).filter((child) => xmlLocalName(child.name) === "Fault");
   const faultNamespaces = elementNamespaceUris(safeXml, "Fault");
   if (faults.length !== 1 || faultNamespaces.length !== 1 || faultNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
+  const faultFields = readDirectXmlChildren(faults[0].content);
+  const fieldNames = faultFields.map((child) => xmlLocalName(child.name));
+  const faultCodeFields = faultFields.filter((child) => child.name === "faultcode");
+  const faultStringFields = faultFields.filter((child) => child.name === "faultstring");
+  const faultActorFields = faultFields.filter((child) => child.name === "faultactor");
+  const detailFields = faultFields.filter((child) => child.name === "detail");
+  const allowedOrder = ["faultcode", "faultstring", "faultactor", "detail"];
+  const orderIndexes = fieldNames.map((name) => allowedOrder.indexOf(name));
+  const faultCode = faultCodeFields.length === 1 ? decodeXmlText(faultCodeFields[0].content) : "";
+  const faultString = faultStringFields.length === 1 ? decodeXmlText(faultStringFields[0].content) : "";
+  const faultActor = faultActorFields.length === 1 ? decodeXmlText(faultActorFields[0].content) : "";
+  if (faultCodeFields.length !== 1 || faultStringFields.length !== 1 ||
+      faultActorFields.length > 1 || detailFields.length > 1 ||
+      fieldNames.some((name) => !allowedOrder.includes(name)) ||
+      orderIndexes.some((value, index) => value < 0 || (index > 0 && value <= orderIndexes[index - 1])) ||
+      !/^(?:[A-Za-z_][A-Za-z0-9_.-]*:)?[A-Za-z_][A-Za-z0-9_.-]*$/.test(faultCode) ||
+      !faultString || faultActorFields.length === 1 && !faultActor) {
+    throw new Error("invalid_cwmp_fault_response");
+  }
+  const fieldNamespaces = ["faultcode", "faultstring", "faultactor", "detail"]
+    .flatMap((name) => directChildNamespaceUris(faults[0].content, ["Fault"], name));
+  if (fieldNamespaces.some((namespace) => namespace !== "")) throw new Error("invalid_cwmp_fault_response");
   return true;
 }
 
