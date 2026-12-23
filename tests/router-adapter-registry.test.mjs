@@ -195,3 +195,32 @@ test('every registered vendor family has a conservative representative identity 
     );
   }
 });
+
+
+test('router registry rejects accessor fields without invoking getters', () => {
+  let getterCalls = 0;
+  const candidate = { manufacturer: 'Huawei', model: 'HG8546M', confidence: 'verified' };
+  Object.defineProperty(candidate, 'model', {
+    enumerable: true,
+    get() { getterCalls += 1; return 'HG8546M'; }
+  });
+  assert.equal(registry.identifyAdapter(candidate).id, 'generic');
+  assert.ok(registry.assessCapabilities(candidate).every(capability => capability.state === 'unknown'));
+  assert.equal(getterCalls, 0);
+});
+
+test('router registry rejects symbol, hidden and unexpected identity fields', () => {
+  const symbolField = { manufacturer: 'Huawei', model: 'HG8546M', confidence: 'verified', [Symbol('extra')]: true };
+  const hiddenField = { manufacturer: 'Huawei', model: 'HG8546M', confidence: 'verified' };
+  Object.defineProperty(hiddenField, 'internal', { value: true, enumerable: false });
+  const unexpectedField = { manufacturer: 'Huawei', model: 'HG8546M', confidence: 'verified', password: 'not-allowed' };
+  for (const candidate of [symbolField, hiddenField, unexpectedField]) {
+    assert.equal(registry.identifyAdapter(candidate).id, 'generic');
+    assert.ok(registry.assessCapabilities(candidate).every(capability => capability.state === 'unknown'));
+  }
+});
+
+test('router registry accepts documented optional firmware as an own data property', () => {
+  const candidate = { manufacturer: 'Huawei', model: 'HG8546M', firmware: 'V3R017C10', confidence: 'verified' };
+  assert.equal(registry.identifyAdapter(candidate).id, 'huawei-hg8546m');
+});
