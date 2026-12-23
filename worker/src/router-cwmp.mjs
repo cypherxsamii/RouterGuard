@@ -266,7 +266,7 @@ function elementNamespaceUris(xml, localName) {
   return matches;
 }
 
-function directChildNamespaceUris(xml, parentLocalName, childLocalName) {
+function directChildNamespaceUris(xml, parentPath, childLocalName) {
   const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   const matches = [];
@@ -282,10 +282,12 @@ function directChildNamespaceUris(xml, parentLocalName, childLocalName) {
       if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3]));
       else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3]));
     }
-    const parent = stack.at(-1)?.name?.split(":").at(-1) || "";
+    const ancestorNames = stack.map((item) => item.name.split(":").at(-1).toLowerCase());
+    const expectedPath = parentPath.map((part) => part.toLowerCase());
+    const pathMatches = ancestorNames.length >= expectedPath.length &&
+      expectedPath.every((part, index) => ancestorNames[ancestorNames.length - expectedPath.length + index] === part);
     const parts = name.split(":");
-    if (parent.toLowerCase() === parentLocalName.toLowerCase() &&
-      (parts.at(-1) || "").toLowerCase() === childLocalName.toLowerCase()) {
+    if (pathMatches && (parts.at(-1) || "").toLowerCase() === childLocalName.toLowerCase()) {
       matches.push(namespaces.get(parts.length > 1 ? parts[0] : "") || "");
     }
     if (!/\/>$/.test(token)) stack.push({ name, namespaces });
@@ -433,14 +435,14 @@ export function parseCwmpParameterValuesResponse(xml) {
   if (!CWMP_NAMESPACE_PATTERN.test(responseNamespaces[0])) throw new Error("namespace_invalid");
   const responseChildren = readDirectXmlChildren(responseOperations[0].content);
   const parameterLists = responseChildren.filter((child) => xmlLocalName(child.name) === "ParameterList");
-  const parameterListNamespaces = directChildNamespaceUris(safeXml, "GetParameterValuesResponse", "ParameterList");
+  const parameterListNamespaces = directChildNamespaceUris(safeXml, ["GetParameterValuesResponse"], "ParameterList");
   if (parameterLists.length > 1 || parameterListNamespaces.some((namespace) => namespace !== "" && namespace !== responseNamespaces[0])) {
     throw new Error("invalid_cwmp_parameter_values_response");
   }
   if (parameterLists.length === 0) return {};
   const structs = readDirectXmlChildren(parameterLists[0].content)
     .filter((child) => xmlLocalName(child.name) === "ParameterValueStruct");
-  const structNamespaces = directChildNamespaceUris(safeXml, "ParameterList", "ParameterValueStruct");
+  const structNamespaces = directChildNamespaceUris(safeXml, ["GetParameterValuesResponse", "ParameterList"], "ParameterValueStruct");
   if (structNamespaces.some((namespace) => namespace !== "" && namespace !== responseNamespaces[0])) {
     throw new Error("invalid_cwmp_parameter_values_response");
   }
@@ -462,8 +464,8 @@ export function parseCwmpParameterValuesResponse(xml) {
     if (field === "uptime" && /^\d{1,12}$/.test(value) === false) continue;
     values[field] = value;
   }
-  const nameNamespaces = directChildNamespaceUris(safeXml, "ParameterValueStruct", "Name");
-  const valueNamespaces = directChildNamespaceUris(safeXml, "ParameterValueStruct", "Value");
+  const nameNamespaces = directChildNamespaceUris(safeXml, ["GetParameterValuesResponse", "ParameterList", "ParameterValueStruct"], "Name");
+  const valueNamespaces = directChildNamespaceUris(safeXml, ["GetParameterValuesResponse", "ParameterList", "ParameterValueStruct"], "Value");
   if (nameNamespaces.some((namespace) => namespace !== "" && namespace !== responseNamespaces[0]) ||
     valueNamespaces.some((namespace) => namespace !== "" && namespace !== responseNamespaces[0])) {
     throw new Error("invalid_cwmp_parameter_values_response");
