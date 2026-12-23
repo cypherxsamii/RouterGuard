@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {authorizeRouterCommand,routerCommandActionNames} from './router-command-policy.mjs';
 
 const base={routerProfileId:'profile_123',gateway:'192.168.100.1',integrationId:'huawei-hg8546m',action:'read_status',ownerConfirmed:false};
-const trusted={plan:'basic',adapterVerified:true,capabilityVerified:true,routerIdentityVerified:true,routerSideAuthorizationVerified:true};
+const trusted={plan:'basic',integrationId:'huawei-hg8546m',adapterVerified:true,capabilityVerified:true,routerIdentityVerified:true,routerSideAuthorizationVerified:true};
 
 test('only explicitly allowlisted router actions are recognized',()=>{
   const names=routerCommandActionNames();
@@ -81,7 +81,7 @@ test('read-only operations do not require write confirmation or recovery evidenc
 });
 
 test('account-profile attestation alone cannot authorize a router command',()=>{
-  const profileOnly={plan:'basic',adapterVerified:true,capabilityVerified:true,routerIdentityVerified:false,routerSideAuthorizationVerified:true,profileAttestationValid:true};
+  const profileOnly={plan:'basic',integrationId:'huawei-hg8546m',adapterVerified:true,capabilityVerified:true,routerIdentityVerified:false,routerSideAuthorizationVerified:true,profileAttestationValid:true};
   assert.equal(authorizeRouterCommand(base,profileOnly).code,'router_identity_unverified');
 });
 test('verified router identity still requires router-side authorization',()=>{
@@ -130,4 +130,11 @@ test('write confirmation must be an own request property', () => {
     delete Object.prototype.ownerConfirmed;
   }
   assert.equal(authorizeRouterCommand({ ...write, ownerConfirmed: true }, { ...trusted, plan: 'advanced', recoveryPrepared: true }).allowed, true);
+});
+
+
+test('verified adapter evidence must match the selected router integration', () => {
+  assert.equal(authorizeRouterCommand(base, { ...trusted, integrationId: 'tp-link-archer' }).code, 'integration_mismatch');
+  assert.equal(authorizeRouterCommand({ ...base, integrationId: 'tp-link-archer' }, trusted).code, 'integration_mismatch');
+  assert.equal(authorizeRouterCommand(base, trusted).allowed, true);
 });
