@@ -283,3 +283,13 @@ test("parameter response parser preserves malformed XML comment error contract",
   assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<ParameterList/>", "<ParameterList><!-- unterminated")), /invalid_cwmp_xml_structure/);
   assert.throws(() => parseCwmpParameterValuesResponse(valid.replace("<ParameterList/>", "<ParameterList><!-- malformed -- comment -->")), /invalid_cwmp_xml_structure/);
 });
+
+
+test("CWMP XML comments are rejected inside markup but allowed between elements", () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><!-- valid comment --><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(valid), {});
+  const commentInAttribute = valid.replace('<soap:Envelope ', '<soap:Envelope note="<!-- hidden -->" ');
+  assert.throws(() => parseCwmpParameterValuesResponse(commentInAttribute), /invalid_cwmp_xml_structure/);
+  const commentInTag = valid.replace('<soap:Envelope ', '<soap:Envelope <!-- hidden --> ');
+  assert.throws(() => parseCwmpParameterValuesResponse(commentInTag), /invalid_cwmp_xml_structure/);
+});
