@@ -292,7 +292,6 @@ function directChildNamespaceUris(xml, parentLocalName, childLocalName) {
   }
   return matches;
 }
-
 const SOAP_ENVELOPE_NAMESPACE = "http://schemas.xmlsoap.org/soap/envelope/";
 const CWMP_NAMESPACE_PATTERN = /^urn:dslforum-org:cwmp-1-[0-3]$/;
 
