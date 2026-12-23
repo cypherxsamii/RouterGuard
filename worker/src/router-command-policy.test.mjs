@@ -89,3 +89,12 @@ test('malformed trusted policy evidence fails closed without throwing',()=>{
     assert.equal(result.code,'plan_required');
   }
 });
+
+test('trusted policy evidence cannot inherit required authorization flags',()=>{
+  const inherited=Object.create(trusted);
+  inherited.plan='basic';
+  assert.equal(authorizeRouterCommand(base,inherited).code,'plan_required');
+  const missing={...trusted};
+  delete missing.routerSideAuthorizationVerified;
+  assert.equal(authorizeRouterCommand(base,missing).code,'plan_required');
+});
