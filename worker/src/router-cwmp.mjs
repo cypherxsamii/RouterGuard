@@ -655,7 +655,9 @@ export function readCwmpHeaderId(xml) {
   return id;
 }
 export function buildInformResponse(cwmpId, cwmpNamespace) {
-  if (typeof cwmpId !== "string" || !cwmpId || cwmpId.length > 128 || !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)) throw new Error("invalid_cwmp_response_header");
+  if (typeof cwmpId !== "string" || !cwmpId || cwmpId.length > 128 ||
+    !Array.from(cwmpId).every((character) => isValidXmlCharacter(character.codePointAt(0))) ||
+    !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)) throw new Error("invalid_cwmp_response_header");
   const safeId = cwmpId.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return '<?xml version="1.0" encoding="UTF-8"?>' +
     '<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="' + cwmpNamespace + '">' +
