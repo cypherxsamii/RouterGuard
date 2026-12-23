@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildGetParameterValuesRequest, buildInformResponse, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, parseCwmpParameterValuesResponse, readCwmpHeaderId } from "./router-cwmp.mjs";
+import { buildGetParameterValuesRequest, buildInformResponse, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpFaultResponse, parseCwmpInform, parseCwmpParameterValuesResponse, readCwmpHeaderId } from "./router-cwmp.mjs";
 
 const inform = (overrides = {}) => {
   const fields = { Manufacturer: "Example Networks", OUI: "A1B2C3", ProductClass: "HG-Example", SerialNumber: "SN-12345", ...overrides };
@@ -173,4 +173,19 @@ test("parameter response ignores unknown extension elements outside and inside P
   const listEnd = valid.indexOf("</ParameterList>") + "</ParameterList>".length;
   const validEmpty = valid.slice(0, listStart) + "<ParameterList/>" + valid.slice(listEnd);
   assert.deepEqual(parseCwmpParameterValuesResponse(validEmpty), {});
+});
+
+test("SOAP Fault parser validates Envelope child order and optional Header namespace", () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.equal(parseCwmpFaultResponse(valid), true);
+  const withHeader = valid.replace("<soap:Body>", "<soap:Header/><soap:Body>");
+  assert.equal(parseCwmpFaultResponse(withHeader), true);
+  const foreignHeader = valid.replace("<soap:Body>", '<fake:Header xmlns:fake="urn:attacker:namespace"/><soap:Body>');
+  assert.throws(() => parseCwmpFaultResponse(foreignHeader), /invalid_cwmp_fault_response/);
+  const misplacedHeader = valid.replace("<soap:Body>", "<soap:Metadata/><soap:Header/><soap:Body>");
+  assert.throws(() => parseCwmpFaultResponse(misplacedHeader), /invalid_cwmp_fault_response/);
+  const duplicateBody = valid.replace("</soap:Body>", "</soap:Body><soap:Body/>");
+  assert.throws(() => parseCwmpFaultResponse(duplicateBody), /invalid_cwmp_fault_response/);
+  const unexpectedChild = valid.replace("<soap:Body>", "<soap:Metadata/><soap:Body>");
+  assert.throws(() => parseCwmpFaultResponse(unexpectedChild), /invalid_cwmp_fault_response/);
 });
