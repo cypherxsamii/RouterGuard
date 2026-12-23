@@ -398,6 +398,11 @@ export default {
       if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "A JSON object is required." }, 400, origin ?? undefined);
       const allowedProfileFields = ["routerProfileId", "gateway", "integrationId", "manufacturer", "model"];
       const suppliedProfileFields = Object.keys(body).sort();
+      if (suppliedProfileFields.length !== allowedProfileFields.length || allowedProfileFields.some((field, index) => suppliedProfileFields[index] !== field)) {
+        return json({ error: "Only routerProfileId, gateway, integrationId, manufacturer and model are accepted." }, 400, origin ?? undefined);
+      }
+      const allowedProfileFields = ["routerProfileId", "gateway", "integrationId", "manufacturer", "model"];
+      const suppliedProfileFields = Object.keys(body).sort();
       if (suppliedProfileFields.length !== allowedProfileFields.length || suppliedProfileFields.some((field, index) => field !== [...allowedProfileFields].sort()[index])) {
         return json({ error: "Only routerProfileId, gateway, integrationId, manufacturer and model are accepted." }, 400, origin ?? undefined);
       }
