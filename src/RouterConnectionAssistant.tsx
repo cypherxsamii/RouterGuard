@@ -73,7 +73,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  function save(){if(!profileId)return;localStorage.setItem(keyFor(profileId),JSON.stringify(details));setMessage('Manual connection details saved in this browser only. Router credentials and passwords are not stored.');}
  const inputStyle={width:'100%',boxSizing:'border-box' as const,padding:'10px 12px',borderRadius:9,border:'1px solid var(--border,#334155)',background:'var(--surface-2,rgba(127,127,127,.08))',color:'inherit',font:'inherit'};
  const labelStyle={display:'grid',gap:6,fontSize:11,fontWeight:700,letterSpacing:'.04em',color:'var(--muted,#94a3b8)'};
- const defaultPageUrl=(details.protocol==='https'?'https':'http')+'://'+gateway+(details.port?':'+details.port:'')+'/';let pageUrl=defaultPageUrl;try{if(details.managementUrl.trim()){const candidate=new URL(details.managementUrl.trim(),defaultPageUrl);if((candidate.protocol==='http:'||candidate.protocol==='https:')&&candidate.hostname===gateway)pageUrl=candidate.toString();}}catch{}
+ const pageUrl=buildRouterManagementUrl(gateway,details.protocol,details.port,details.managementUrl);
  return <section className="panel" aria-live="polite">
   <div className="paneltitle"><div><h2><Router size={17}/> Router discovery & authorized connection</h2><p>Automatic check first; manual identification and setup remain available.</p></div><button type="button" className="outline" onClick={()=>void checkConnection()} disabled={state==='checking'||!profileId}><RefreshCw size={14}/> Retry connection</button></div>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:10,padding:12,border:'1px solid var(--border,#334155)',borderRadius:10,marginBottom:14}} aria-label="Router identity evidence">
