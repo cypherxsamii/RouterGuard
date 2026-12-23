@@ -404,3 +404,15 @@ test('CWMP parameter parser only reads direct ParameterList and ParameterValueSt
   );
   assert.deepEqual(parseCwmpParameterValuesResponse(duplicateFields), {});
 });
+
+
+test('Basic authorization rejects oversized, malformed and non-canonical credentials before decoding', () => {
+  const valid = Buffer.from('rgcwmp_12345678901234567890123456789012:abcdefghijklmnopqrstuvwxyz1234567890').toString('base64');
+  assert.equal(parseBasicAuthorization('Basic ' + valid).password, 'abcdefghijklmnopqrstuvwxyz1234567890');
+  assert.equal(parseBasicAuthorization('Basic  ' + valid), null);
+  assert.equal(parseBasicAuthorization('Basic ' + valid.replace(/=$/, '')), null);
+  assert.equal(parseBasicAuthorization('Basic ' + valid.slice(0, -2) + '!!'), null);
+  assert.equal(parseBasicAuthorization('Basic ' + 'A'.repeat(289)), null);
+  assert.equal(parseBasicAuthorization('Basic ' + valid + ' '), null);
+  assert.equal(parseBasicAuthorization('Basic ' + Buffer.from('rgcwmp_12345678901234567890123456789012:' + 'x'.repeat(129)).toString('base64')), null);
+});
