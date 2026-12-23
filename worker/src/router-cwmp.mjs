@@ -267,7 +267,7 @@ function elementNamespaceUris(xml, localName) {
 }
 
 function directChildNamespaceUris(xml, parentLocalName, childLocalName) {
-  const tokens = /<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s+[^<>]*?)?\\s*\\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   const matches = [];
   for (const match of xml.matchAll(tokens)) {
@@ -277,8 +277,8 @@ function directChildNamespaceUris(xml, parentLocalName, childLocalName) {
     const name = token.match(/^<([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) continue;
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
-    const attributes = token.slice(name.length + 1).replace(/\\s*\\/?>(?:)$/, "");
-    for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*(["'])(.*?)\\2/g)) {
+    const attributes = token.slice(name.length + 1).replace(/\s*\/?>(?:)$/, "");
+    for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)) {
       if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3]));
       else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3]));
     }
@@ -288,7 +288,7 @@ function directChildNamespaceUris(xml, parentLocalName, childLocalName) {
       (parts.at(-1) || "").toLowerCase() === childLocalName.toLowerCase()) {
       matches.push(namespaces.get(parts.length > 1 ? parts[0] : "") || "");
     }
-    if (!/\\/>$/.test(token)) stack.push({ name, namespaces });
+    if (!/\/>$/.test(token)) stack.push({ name, namespaces });
   }
   return matches;
 }
