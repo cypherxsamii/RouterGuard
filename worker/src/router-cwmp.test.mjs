@@ -146,6 +146,17 @@ test("response builders validate headers and escape response IDs", () => {
   assert.throws(() => readCwmpHeaderId("<Envelope xmlns=\"http://schemas.xmlsoap.org/soap/envelope/\"><ID>rpc-12345678</ID></Envelope>"), /invalid_cwmp_xml/);
 });
 
+test("CWMP SOAP Header may use a different prefix when it resolves to the SOAP namespace", () => {
+  const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-2" xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Header><cwmp:ID soap:mustUnderstand="1">rpc-12345678</cwmp:ID></env:Header><soap:Body/></soap:Envelope>';
+  assert.equal(readCwmpHeaderId(valid), "rpc-12345678");
+  const localHeaderNamespace = valid
+    .replace(' xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"', '')
+    .replace('<env:Header>', '<env:Header xmlns:env="http://schemas.xmlsoap.org/soap/envelope/">');
+  assert.equal(readCwmpHeaderId(localHeaderNamespace), "rpc-12345678");
+  const foreignHeader = valid.replace('xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"', 'xmlns:env="urn:attacker:namespace"');
+  assert.throws(() => readCwmpHeaderId(foreignHeader), /invalid_cwmp_xml/);
+});
+
 test("CWMP RPC Header and ID must use their SOAP and CWMP namespaces", () => {
   const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-2"><soap:Header><cwmp:ID soap:mustUnderstand="1">rpc-12345678</cwmp:ID></soap:Header><soap:Body/></soap:Envelope>';
   assert.equal(readCwmpHeaderId(valid), "rpc-12345678");
