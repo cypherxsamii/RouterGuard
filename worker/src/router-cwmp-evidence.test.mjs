@@ -143,3 +143,17 @@ test("CWMP timestamps require RFC3339 date-time values with explicit timezone", 
     assert.equal(result.channelStatus, "not_ready", invalidValue);
   }
 });
+
+
+test("CWMP DeviceInfo rejects non-plain object instances", () => {
+  const complete = JSON.parse(validEnrollment().deviceInfoJson);
+  const customPrototype = Object.assign(Object.create({ inherited: true }), complete);
+  for (const deviceInfoJson of [new Date(), customPrototype]) {
+    const result = assessCwmpEnrollmentEvidence({
+      ...validEnrollment(),
+      deviceInfoJson
+    }, now);
+    assert.equal(result.channelStatus, "not_ready");
+    assert.equal(result.deviceInfoComplete, false);
+  }
+});
