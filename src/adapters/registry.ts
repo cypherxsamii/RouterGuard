@@ -104,7 +104,7 @@ function isUsableIdentity(value:unknown):value is RouterIdentity {
     if(prototype!==Object.prototype&&prototype!==null)return false;
     if(!Object.hasOwn(value,'manufacturer')||!Object.hasOwn(value,'model')||!Object.hasOwn(value,'confidence'))return false;
     const candidate=value as Record<string,unknown>;
-    return typeof candidate.manufacturer==='string'&&candidate.manufacturer.trim().length>0&&
+    return typeof candidate.manufacturer==='string'&&
       typeof candidate.model==='string'&&candidate.model.trim().length>0&&
       (candidate.confidence==='verified'||candidate.confidence==='probable'||candidate.confidence==='unknown');
   } catch {
