@@ -435,14 +435,14 @@ export function parseCwmpParameterValuesResponse(xml) {
   if (!CWMP_NAMESPACE_PATTERN.test(responseNamespaces[0])) throw new Error("namespace_invalid");
   const responseChildren = readDirectXmlChildren(responseOperations[0].content);
   const parameterLists = responseChildren.filter((child) => xmlLocalName(child.name) === "ParameterList");
-  const parameterListNamespaces = directChildNamespaceUris(safeXml, ["GetParameterValuesResponse"], "ParameterList");
+  const parameterListNamespaces = directChildNamespaceUris(safeXml, ["Envelope", "Body", "GetParameterValuesResponse"], "ParameterList");
   if (parameterLists.length > 1 || parameterListNamespaces.some((namespace) => namespace !== "" && namespace !== responseNamespaces[0])) {
     throw new Error("invalid_cwmp_parameter_values_response");
   }
   if (parameterLists.length === 0) return {};
   const structs = readDirectXmlChildren(parameterLists[0].content)
     .filter((child) => xmlLocalName(child.name) === "ParameterValueStruct");
-  const structNamespaces = directChildNamespaceUris(safeXml, ["GetParameterValuesResponse", "ParameterList"], "ParameterValueStruct");
+  const structNamespaces = directChildNamespaceUris(safeXml, ["Envelope", "Body", "GetParameterValuesResponse", "ParameterList"], "ParameterValueStruct");
   if (structNamespaces.some((namespace) => namespace !== "" && namespace !== responseNamespaces[0])) {
     throw new Error("invalid_cwmp_parameter_values_response");
   }
@@ -464,8 +464,8 @@ export function parseCwmpParameterValuesResponse(xml) {
     if (field === "uptime" && /^\d{1,12}$/.test(value) === false) continue;
     values[field] = value;
   }
-  const nameNamespaces = directChildNamespaceUris(safeXml, ["GetParameterValuesResponse", "ParameterList", "ParameterValueStruct"], "Name");
-  const valueNamespaces = directChildNamespaceUris(safeXml, ["GetParameterValuesResponse", "ParameterList", "ParameterValueStruct"], "Value");
+  const nameNamespaces = directChildNamespaceUris(safeXml, ["Envelope", "Body", "GetParameterValuesResponse", "ParameterList", "ParameterValueStruct"], "Name");
+  const valueNamespaces = directChildNamespaceUris(safeXml, ["Envelope", "Body", "GetParameterValuesResponse", "ParameterList", "ParameterValueStruct"], "Value");
   if (nameNamespaces.some((namespace) => namespace !== "" && namespace !== responseNamespaces[0]) ||
     valueNamespaces.some((namespace) => namespace !== "" && namespace !== responseNamespaces[0])) {
     throw new Error("invalid_cwmp_parameter_values_response");
