@@ -59,6 +59,21 @@ test('unknown identity confidence downgrades every matched capability to unknown
   }
 });
 
+test('Huawei HG8546M stays unverified until an exact firmware integration is validated', () => {
+  for (const candidate of [
+    identity('Huawei', 'HG8546M', 'verified'),
+    { manufacturer: 'Huawei', model: 'HG8546M', firmware: 'V5R020C00S255', confidence: 'verified' }
+  ]) {
+    const capabilities = registry.assessCapabilities(candidate);
+    assert.equal(capabilities.find(capability => capability.id === 'status').state, 'unknown');
+    assert.equal(capabilities.find(capability => capability.id === 'clients').state, 'unknown');
+    assert.equal(capabilities.find(capability => capability.id === 'counters').state, 'unknown');
+    assert.equal(capabilities.find(capability => capability.id === 'dns').state, 'unknown');
+    assert.equal(capabilities.find(capability => capability.id === 'controls').state, 'unknown');
+    assert.equal(capabilities.find(capability => capability.id === 'pcap').state, 'unsupported');
+  }
+});
+
 test('verified vendor identity never upgrades unverified capabilities to available', () => {
   for (const candidate of [
     identity('Huawei', 'HG8546M', 'verified'),
