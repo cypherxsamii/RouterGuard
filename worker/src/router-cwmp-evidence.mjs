@@ -2,11 +2,16 @@ function normalize(value) {
   return typeof value === "string" ? value.trim().toLowerCase().replace(/[^a-z0-9]/g, "") : "";
 }
 
+function parseTimestamp(value) {
+  if (typeof value !== "string" || value.trim() === "") return Number.NaN;
+  return Date.parse(value);
+}
+
 export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
   const reasons = [];
   const status = enrollment?.status;
-  const lastInformAt = Date.parse(enrollment?.lastInformAt || "");
-  const expiresAt = Date.parse(enrollment?.expiresAt || "");
+  const lastInformAt = parseTimestamp(enrollment?.lastInformAt);
+  const expiresAt = parseTimestamp(enrollment?.expiresAt);
   const observedManufacturer = normalize(enrollment?.observedManufacturer);
   const expectedManufacturer = normalize(enrollment?.manufacturer);
   const observedProductClass = normalize(enrollment?.observedProductClass);
@@ -50,7 +55,7 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
       .every((key) => Object.hasOwn(deviceInfo, key) &&
         typeof deviceInfo[key] === "string" && deviceInfo[key].trim().length > 0);
   if (!deviceInfoComplete) reasons.push("Read-only model, hardware revision, and firmware details are not all available yet.");
-  const deviceInfoUpdatedAt = Date.parse(enrollment?.deviceInfoUpdatedAt || "");
+  const deviceInfoUpdatedAt = parseTimestamp(enrollment?.deviceInfoUpdatedAt);
   if (!Number.isFinite(deviceInfoUpdatedAt) || deviceInfoUpdatedAt > now || now - deviceInfoUpdatedAt > 5 * 60 * 1000) {
     reasons.push("Read-only DeviceInfo is missing, future-dated, or older than five minutes.");
   }

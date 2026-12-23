@@ -116,3 +116,15 @@ test("DeviceInfo evidence must be a plain object with own required fields", () =
     assert.equal(result.deviceInfoComplete, false);
   }
 });
+
+test("CWMP evidence timestamps must be non-empty strings", () => {
+  for (const field of ["lastInformAt", "expiresAt", "deviceInfoUpdatedAt"]) {
+    for (const invalidValue of [null, 0, 123456789, {}, [], ""]) {
+      const result = assessCwmpEnrollmentEvidence({
+        ...validEnrollment(),
+        [field]: invalidValue
+      }, now);
+      assert.equal(result.channelStatus, "not_ready", field);
+    }
+  }
+});
