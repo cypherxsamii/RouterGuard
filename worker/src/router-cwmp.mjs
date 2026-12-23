@@ -558,8 +558,10 @@ export function parseCwmpFaultResponse(xml) {
   if (bodies.length !== 1 || bodyNamespaces.length !== 1 || bodyNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
   const bodyChildren = readDirectXmlChildren(bodies[0].content);
   const faults = bodyChildren.filter((child) => xmlLocalName(child.name) === "Fault");
-  const faultNamespaces = directChildNamespaceUris(safeXml, ["Envelope", "Body"], "Fault");
-  if (bodyChildren.length !== 1 || faults.length !== 1 || faultNamespaces.length !== 1 || faultNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
+  const faultNamespaces = elementNamespaceUris(safeXml, "Fault");
+  const soapFaultNamespaces = faultNamespaces.filter((namespace) => namespace === SOAP_ENVELOPE_NAMESPACE);
+  const directFaultNamespaces = directChildNamespaceUris(safeXml, ["Envelope", "Body"], "Fault");
+  if (bodyChildren.length !== 1 || faults.length !== 1 || soapFaultNamespaces.length !== 1 || directFaultNamespaces.length !== 1 || directFaultNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
   const faultFields = readDirectXmlChildren(faults[0].content);
   const fieldNames = faultFields.map((child) => xmlLocalName(child.name));
   const faultCodeFields = faultFields.filter((child) => child.name === "faultcode");
