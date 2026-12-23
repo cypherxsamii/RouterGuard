@@ -194,4 +194,8 @@ test("SOAP Fault parser validates Envelope child order and optional Header names
   assert.throws(() => parseCwmpFaultResponse(duplicateBody), /invalid_cwmp_fault_response/);
   const unexpectedChild = valid.replace("<soap:Body>", "<soap:Metadata/><soap:Body>");
   assert.throws(() => parseCwmpFaultResponse(unexpectedChild), /invalid_cwmp_fault_response/);
+  const extraBodySibling = valid.replace("</soap:Fault>", "</soap:Fault><soap:Metadata/>");
+  assert.throws(() => parseCwmpFaultResponse(extraBodySibling), /invalid_cwmp_fault_response/);
+  const secondFault = valid.replace("</soap:Fault>", "</soap:Fault><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Second fault</faultstring></soap:Fault>");
+  assert.throws(() => parseCwmpFaultResponse(secondFault), /invalid_cwmp_fault_response/);
 });
