@@ -266,10 +266,9 @@ function elementNamespaceUris(xml, localName) {
   return matches;
 }
 
-function isDirectChildQNamePrefixBound(xml, parentPath, childLocalName, qname) {
+function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
   const prefix = qname.includes(":") ? qname.slice(0, qname.indexOf(":")) : "";
-  if (!prefix) return true;
-  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>|[^<]+|</g;
+  const tokens = /<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s+[^<>]*?)?\\s*\\/?>|[^<]+|</g;
   const stack = [];
   for (const match of xml.matchAll(tokens)) {
     const token = match[0];
@@ -278,8 +277,8 @@ function isDirectChildQNamePrefixBound(xml, parentPath, childLocalName, qname) {
     const name = token.match(/^<([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) continue;
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
-    const attributes = token.slice(name.length + 1).replace(/\s*\/?>$/, "");
-    for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)) {
+    const attributes = token.slice(name.length + 1).replace(/\\s*\\/>$/, "");
+    for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*(["'])(.*?)\\2/g)) {
       if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3]));
       else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3]));
     }
@@ -288,11 +287,12 @@ function isDirectChildQNamePrefixBound(xml, parentPath, childLocalName, qname) {
     const parentMatches = ancestors.length >= expected.length &&
       expected.every((part, index) => ancestors[ancestors.length - expected.length + index] === part);
     if (parentMatches && name.split(":").at(-1).toLowerCase() === childLocalName.toLowerCase()) {
-      return namespaces.has(prefix) && namespaces.get(prefix) !== "";
+      if (prefix && !namespaces.has(prefix)) return null;
+      return namespaces.get(prefix) || "";
     }
-    if (!/\/>$/.test(token)) stack.push({ name, namespaces });
+    if (!/\\/>$/.test(token)) stack.push({ name, namespaces });
   }
-  return false;
+  return null;
 }
 function directChildNamespaceUris(xml, parentPath, childLocalName) {
   const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
@@ -578,7 +578,7 @@ export function parseCwmpFaultResponse(xml) {
       !faultString || faultActorFields.length === 1 && !faultActor) {
     throw new Error("invalid_cwmp_fault_response");
   }
-  if (!isDirectChildQNamePrefixBound(safeXml, ["Envelope", "Body", "Fault"], "faultcode", faultCode)) {
+  if (directChildQNameNamespace(safeXml, ["Envelope", "Body", "Fault"], "faultcode", faultCode) !== SOAP_ENVELOPE_NAMESPACE) {
     throw new Error("invalid_cwmp_fault_response");
   }
   const fieldNamespaces = ["faultcode", "faultstring", "faultactor", "detail"]
