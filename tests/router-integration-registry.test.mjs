@@ -26,7 +26,7 @@ test('registry defines minimum plan tiers without claiming hardware support',()=
     'minimumPlan: "advanced"',
     'minimumPlan: "pro"',
     'state: "unknown"',
-    'state: "requires_setup"',
+    'type IntegrationState = "available" | "unknown" | "requires_setup" | "unsupported";',
     'state: "unsupported"'
   ]) assert.ok(registry.includes(value), value);
 });
