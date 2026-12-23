@@ -41,6 +41,14 @@ test('rejects malformed profile IDs, public gateways and non-private addresses',
   }
 });
 
+test('requires command identity and action fields to be own properties',()=>{
+  const inherited = Object.create({ routerProfileId: base.routerProfileId });
+  Object.assign(inherited, { gateway: base.gateway, integrationId: base.integrationId, action: base.action });
+  assert.equal(authorizeRouterCommand(inherited, trusted).code, 'invalid_request');
+  const missingAction = { routerProfileId: base.routerProfileId, gateway: base.gateway, integrationId: base.integrationId };
+  assert.equal(authorizeRouterCommand(missingAction, trusted).code, 'invalid_request');
+});
+
 test('rejects unknown input fields so credentials cannot be smuggled into commands',()=>{
   assert.equal(authorizeRouterCommand({...base,password:'secret'},trusted).code,'unexpected_field');
   assert.equal(authorizeRouterCommand({...base,cookie:'session'},trusted).code,'unexpected_field');
