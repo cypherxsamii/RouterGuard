@@ -11,13 +11,17 @@ export type RouterEvidenceSource =
   | 'controller_api';
 
 export interface RouterIdentityEvidence {
-  identity: RouterIdentity;
-  hardwareRevision?: string;
+  /**
+   * The runtime verifier requires an exact firmware value before it can
+   * accept router identity evidence.
+   */
+  identity: RouterIdentity & { firmware: string };
+  hardwareRevision: string;
   source: RouterEvidenceSource;
   authenticated: boolean;
   challengeVerified: boolean;
-  observedAt?: string;
-  expiresAt?: string;
+  observedAt: string;
+  expiresAt: string;
 }
 
 export interface RouterIdentityEvidenceAssessment {
