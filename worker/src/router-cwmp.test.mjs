@@ -330,3 +330,23 @@ test("CWMP XML parsers reject invalid reserved namespace bindings and duplicate 
   const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:a="urn:duplicate" xmlns:b="urn:duplicate"><soap:Body><soap:Fault a:flag="one" b:flag="two"><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
   assert.throws(() => parseCwmpFaultResponse(faultResponse), /invalid_cwmp_fault_response/);
 });
+
+
+test("CWMP parsers honor namespace prefix shadowing at each element scope", () => {
+  const validInform = inform();
+  const spoofedInform = validInform
+    .replace("<cwmp:Inform>", '<cwmp:Inform xmlns:cwmp="urn:attacker:namespace">');
+  assert.throws(() => parseCwmpInform(spoofedInform), /namespace_invalid/);
+
+  const mismatchedHeaderId = validInform.replace(
+    '<cwmp:ID soap:mustUnderstand="1">',
+    '<cwmp:ID xmlns:cwmp="urn:dslforum-org:cwmp-1-1" soap:mustUnderstand="1">'
+  );
+  assert.throws(() => parseCwmpInform(mismatchedHeaderId), /cwmp_header_id_or_namespace_invalid/);
+
+  const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse xmlns:cwmp="urn:attacker:namespace"><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpParameterValuesResponse(parameterResponse), /namespace_invalid/);
+
+  const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault xmlns:soap="urn:attacker:namespace"><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpFaultResponse(faultResponse), /invalid_cwmp_fault_response/);
+});
