@@ -351,6 +351,12 @@ export default {
    return new Response("Invalid CWMP body",{status:400,headers:{"cache-control":"no-store"}});
   }
  }
+ if(xml.trim()){
+  const contentType=(request.headers.get("content-type")||"").split(";",1)[0].trim().toLowerCase();
+  const contentEncoding=(request.headers.get("content-encoding")||"identity").trim().toLowerCase();
+  if(contentType!=="text/xml"&&contentType!=="application/xml")return new Response("Unsupported CWMP content type",{status:415,headers:{"cache-control":"no-store"}});
+  if(contentEncoding!=="identity")return new Response("Unsupported CWMP content encoding",{status:415,headers:{"cache-control":"no-store"}});
+ }
  const rpcStartedAt=Date.parse(enrollment.rpc_started_at||"");
  const rpcExpired=enrollment.rpc_state!=="idle"&&(!Number.isFinite(rpcStartedAt)||rpcStartedAt>Date.now()||Date.now()-rpcStartedAt>5*60*1000);
  if(rpcExpired){
