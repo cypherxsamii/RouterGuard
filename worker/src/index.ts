@@ -402,8 +402,8 @@ export default {
       const model = typeof body.model === "string" ? body.model.trim() : "";
       const serialNumber = typeof body.serialNumber === "string" ? body.serialNumber.trim() : "";
       if (body.ownerConfirmed !== true) return json({ error: "Explicit router-administrator authorization is required." }, 403, origin ?? undefined);
-      if (!/^[a-zA-Z0-9_-]{8,100}$/.test(routerProfileId) || manufacturer.length < 2 || manufacturer.length > 120 || model.length < 2 || model.length > 120 || serialNumber.length > 160) {
-        return json({ error: "Valid router profile, manufacturer and model are required. Serial number is optional." }, 400, origin ?? undefined);
+      if (!/^[a-zA-Z0-9_-]{8,100}$/.test(routerProfileId) || manufacturer.length < 2 || manufacturer.length > 120 || model.length < 2 || model.length > 120 || serialNumber.length < 1 || serialNumber.length > 160) {
+        return json({ error: "Valid router profile, manufacturer, model and exact router serial number are required." }, 400, origin ?? undefined);
       }
       const integration = ROUTER_INTEGRATIONS.find((item) => item.id === integrationId);
       const channel = integration?.managementChannels?.find((item) => item.protocol === "cwmp_tr069" && item.mode === "device_initiated" && item.state !== "unsupported");
