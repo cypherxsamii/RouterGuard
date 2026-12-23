@@ -62,8 +62,8 @@ function readElement(xml, localName) {
   return match ? decodeXmlText(match[2]) : "";
 }
 function readUniqueIdentityElement(xml, localName, expectedNamespace) {
-  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?(?:\\/?>)", "gi");
-  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "gi");
+  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?(?:\\/?>)", "g");
+  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "g");
   const tags = [...xml.matchAll(tagPattern)];
   const elements = [...xml.matchAll(elementPattern)];
   const namespaces = elementNamespaceUris(xml, localName);
@@ -79,7 +79,7 @@ function readUniqueIdentityElement(xml, localName, expectedNamespace) {
     }
     const name = token.match(/^<([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) continue;
-    if ((name.split(":").at(-1) || "") === localName {
+    if ((name.split(":").at(-1) || "") === localName) {
       identityDepths.push(stack.length);
     }
     if (!/\/>$/.test(token)) stack.push(name);
@@ -287,7 +287,7 @@ function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
       else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3], false));
     }
     const ancestors = stack.map((item) => item.name.split(":").at(-1));
-    const expected = parentPath.map((part) => part.toLowerCase());
+    const expected = parentPath;
     const parentMatches = ancestors.length >= expected.length &&
       expected.every((part, index) => ancestors[ancestors.length - expected.length + index] === part);
     if (parentMatches && name.split(":").at(-1) === childLocalName) {
@@ -319,7 +319,7 @@ function directChildNamespaceUris(xml, parentPath, childLocalName) {
     const pathMatches = ancestorNames.length >= expectedPath.length &&
       expectedPath.every((part, index) => ancestorNames[ancestorNames.length - expectedPath.length + index] === part);
     const parts = name.split(":");
-    if (pathMatches && (parts.at(-1) || "").toLowerCase() === childLocalName.toLowerCase()) {
+    if (pathMatches && (parts.at(-1) || "") === childLocalName) {
       matches.push(namespaces.get(parts.length > 1 ? parts[0] : "") || "");
     }
     if (!/\/>$/.test(token)) stack.push({ name, namespaces });
@@ -365,8 +365,8 @@ export function parseCwmpInform(xml) {
   const informXml = informOperations[0].content;
   const directDeviceIds = readDirectXmlChildren(informXml)
     .filter((child) => xmlLocalName(child.name) === "DeviceId");
-  const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s[^>]*)?(?:\/?>)/gi)];
-  const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
+  const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s[^>]*)?(?:\/?>)/g)];
+  const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/g)];
   const deviceIdNamespaces = elementNamespaceUris(informXml, "DeviceId");
   if (directDeviceIds.length !== 1 || deviceIdTags.length !== 1 ||
     deviceIds.length !== 1 || deviceIdNamespaces.length !== 1) {
