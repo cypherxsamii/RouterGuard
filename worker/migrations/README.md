@@ -32,7 +32,7 @@ the pending migration list before applying anything remotely.
   future constraint-normalization migration must be separately designed,
   tested with populated tables, and reviewed for foreign-key preservation.
 
-Migration `0008_router_cwmp_enrollments.sql` adds the customer-managed TR-069 enrollment registry. It stores only a hash of the RouterGuard-issued ACS secret and minimal router identity/contact metadata. The CWMP ACS endpoint only acknowledges Inform in this phase; it does not issue configuration RPCs.
+Migration `0008_router_cwmp_enrollments.sql` adds the customer-managed TR-069 enrollment registry. It stores only a hash of the RouterGuard-issued ACS secret and minimal router identity/contact metadata. Migrations `0009` and `0010` add finite credential expiry and a read-only DeviceInfo RPC state/cache. Migration `0011_router_cwmp_rpc_timeout.sql` tracks each read-only RPC start time so abandoned transactions expire after five minutes and a later authenticated Inform can safely queue a fresh read-only request. No configuration-changing RPCs are supported.
 
 ## Safe rollout procedure
 
