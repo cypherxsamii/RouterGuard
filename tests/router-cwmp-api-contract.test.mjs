@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { parseCwmpParameterValuesResponse } from '../worker/src/router-cwmp.mjs';
 
 const worker = await readFile(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../worker/migrations/0008_router_cwmp_enrollments.sql', import.meta.url), 'utf8');
@@ -214,4 +215,15 @@ test('CWMP enrollment status and revocation require authenticator MFA', () => {
   assert.ok(revokeRoute.includes('authenticator-based two-factor authentication'));
   assert.ok(getRoute.indexOf('session.user.twoFactorEnabled !== true') < getRoute.indexOf('FROM router_cwmp_enrollments'));
   assert.ok(revokeRoute.indexOf('session.user.twoFactorEnabled !== true') < revokeRoute.indexOf('UPDATE router_cwmp_enrollments'));
+});
+
+test('CWMP parameter response parser enforces CWMP namespaces and exact parameter fields', () => {
+  const valid = '<?xml version="1.0"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-2" xmlns:evil="urn:attacker"><soap:Body><cwmp:GetParameterValuesResponse><cwmp:ParameterList><cwmp:ParameterValueStruct><cwmp:Name>Device.DeviceInfo.ModelName</cwmp:Name><cwmp:Value>HG8546M</cwmp:Value></cwmp:ParameterValueStruct></cwmp:ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(valid), { model: 'HG8546M' });
+  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace('<cwmp:ParameterList>', '<evil:ParameterList>').replace('</cwmp:ParameterList>', '</evil:ParameterList>')), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace('<cwmp:Name>', '<evil:Name>').replace('</cwmp:Name>', '</evil:Name>')), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace('<cwmp:Value>', '<evil:Value>').replace('</cwmp:Value>', '</evil:Value>')), /invalid_cwmp_parameter_values_response/);
+  assert.throws(() => parseCwmpParameterValuesResponse(valid.replace('</cwmp:ParameterValueStruct>', '<cwmp:Name>Device.DeviceInfo.ModelName</cwmp:Name></cwmp:ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
+  const nestedDecoys = valid.replace('<cwmp:GetParameterValuesResponse>', '<cwmp:GetParameterValuesResponse><evil:Wrapper><evil:ParameterList><evil:ParameterValueStruct><evil:Name>Device.DeviceInfo.ModelName</evil:Name><evil:Value>decoy</evil:Value></evil:ParameterValueStruct></evil:ParameterList></evil:Wrapper>');
+  assert.deepEqual(parseCwmpParameterValuesResponse(nestedDecoys), { model: 'HG8546M' });
 });
