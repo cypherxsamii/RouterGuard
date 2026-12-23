@@ -131,6 +131,9 @@ function stripAndValidateXmlComments(xml) {
       break;
     }
     result += xml.slice(offset, start);
+    const previousOpen = xml.lastIndexOf("<", start - 1);
+    const previousClose = xml.lastIndexOf(">", start - 1);
+    if (previousOpen > previousClose) throw new Error("invalid_cwmp_xml_structure");
     const end = xml.indexOf("-->", start + 4);
     if (end === -1) throw new Error("invalid_cwmp_xml_structure");
     const comment = xml.slice(start + 4, end);
