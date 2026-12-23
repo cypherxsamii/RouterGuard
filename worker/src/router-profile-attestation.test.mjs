@@ -69,3 +69,26 @@ test('verifier rejects non-finite clock values', async () => {
   assert.equal((await verifyRouterProfileAttestation(token, secret, expected, Number.NaN)).valid, false);
   await assert.rejects(() => issueRouterProfileAttestation(claims, secret, Number.NaN), /invalid_profile_claims/);
 });
+
+
+test('issuer rejects accessor, symbol and non-enumerable profile properties without reading accessors', async () => {
+  let getterCalled = false;
+  const accessor = { ...claims };
+  Object.defineProperty(accessor, 'uid', { enumerable: true, get() { getterCalled = true; return claims.uid; } });
+  await assert.rejects(() => issueRouterProfileAttestation(accessor, secret, now), /invalid_profile_claims/);
+  assert.equal(getterCalled, false);
+
+  const symbolExtra = { ...claims, [Symbol('extra')]: true };
+  await assert.rejects(() => issueRouterProfileAttestation(symbolExtra, secret, now), /invalid_profile_claims/);
+
+  const hiddenExtra = { ...claims };
+  Object.defineProperty(hiddenExtra, 'hidden', { value: true, enumerable: false });
+  await assert.rejects(() => issueRouterProfileAttestation(hiddenExtra, secret, now), /invalid_profile_claims/);
+});
+
+test('issuer safely rejects proxies that throw during profile inspection', async () => {
+  const hostile = new Proxy({ ...claims }, {
+    getPrototypeOf() { throw new Error('blocked'); }
+  });
+  await assert.rejects(() => issueRouterProfileAttestation(hostile, secret, now), /invalid_profile_claims/);
+});
