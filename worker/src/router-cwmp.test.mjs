@@ -378,3 +378,43 @@ test("CWMP parsers preserve whitespace in XML namespace and SOAP attribute value
   const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/ "><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
   assert.throws(() => parseCwmpFaultResponse(faultResponse), /invalid_cwmp_fault_response/);
 });
+
+
+test("CWMP parsers enforce XML case-sensitive protocol element names", () => {
+  const validInform = inform();
+
+  assert.throws(
+    () => parseCwmpInform(validInform.replace("<soap:Envelope", "<soap:envelope").replace("</soap:Envelope>", "</soap:envelope>")),
+    /invalid_cwmp_envelope/
+  );
+  assert.throws(
+    () => parseCwmpInform(validInform.replace("<soap:Body>", "<soap:body>").replace("</soap:Body>", "</soap:body>")),
+    /invalid_cwmp_envelope/
+  );
+
+  const lowerCaseInform = validInform
+    .replace("<cwmp:Inform>", "<cwmp:inform>")
+    .replace("</cwmp:Inform>", "</cwmp:inform>");
+  assert.equal(parseCwmpInform(lowerCaseInform), null);
+
+  const lowerCaseDeviceId = validInform
+    .replace("<DeviceId>", "<deviceId>")
+    .replace("</DeviceId>", "</deviceId>");
+  assert.throws(() => parseCwmpInform(lowerCaseDeviceId), /cwmp_device_identity_missing/);
+
+  const lowerCaseManufacturer = validInform
+    .replace("<Manufacturer>", "<manufacturer>")
+    .replace("</Manufacturer>", "</manufacturer>");
+  assert.throws(() => parseCwmpInform(lowerCaseManufacturer), /cwmp_device_identity_invalid/);
+
+  const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:getParameterValuesResponse><ParameterList/></cwmp:getParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpParameterValuesResponse(parameterResponse), /invalid_cwmp_parameter_values_response/);
+
+  const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><FaultCode>soap:Server</FaultCode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpFaultResponse(faultResponse), /invalid_cwmp_fault_response/);
+
+  assert.throws(
+    () => readCwmpHeaderId(validInform.replace("<soap:Header>", "<soap:header>").replace("</soap:Header>", "</soap:header>")),
+    /invalid_cwmp_xml/
+  );
+});
