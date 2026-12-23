@@ -27,12 +27,12 @@ test("parses allowlisted TR-181 device information fields", () => {
   });
 });
 
-test("ignores duplicate allowlisted fields after the first value", () => {
+test("rejects duplicate allowlisted fields rather than selecting the first value", () => {
   const xml = response(
     entry("InternetGatewayDevice.DeviceInfo.ModelName", "First") +
     entry("InternetGatewayDevice.DeviceInfo.ModelName", "Second")
   );
-  assert.deepEqual(parseCwmpParameterValuesResponse(xml), { model: "First" });
+  assert.throws(() => parseCwmpParameterValuesResponse(xml), /duplicate_cwmp_parameter_value/);
 });
 
 test("omits invalid uptime values and oversized field values", () => {

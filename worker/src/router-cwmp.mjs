@@ -411,7 +411,10 @@ export function parseCwmpParameterValuesResponse(xml) {
     const field = CWMP_READONLY_PARAMETERS[name];
     if (!field) continue;
     const value = decodeXmlText(fieldValues[0].content);
-    if (value.length > 512 || Object.hasOwn(values, field)) continue;
+    if (Object.hasOwn(values, field)) {
+      throw new Error("duplicate_cwmp_parameter_value");
+    }
+    if (value.length > 512) continue;
     if (field === "uptime" && !/^\d{1,12}$/.test(value)) continue;
     values[field] = value;
   }

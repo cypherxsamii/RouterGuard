@@ -6,14 +6,14 @@ function response(entries) {
   return `<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetParameterValuesResponse xmlns="urn:dslforum-org:cwmp-1-0"><ParameterList>${entries.map(([name, value]) => `<ParameterValueStruct><Name>${name}</Name><Value>${value}</Value></ParameterValueStruct>`).join("")}</ParameterList></GetParameterValuesResponse></soap:Body></soap:Envelope>`;
 }
 
-test("ignores unknown fields, invalid uptime and duplicate allowlisted fields", () => {
+test("rejects duplicate allowlisted fields even when unknown fields are present", () => {
   const xml = response([
     ["InternetGatewayDevice.DeviceInfo.UpTime", "not-a-number"],
     ["InternetGatewayDevice.DeviceInfo.ModelName", "FirstModel"],
     ["InternetGatewayDevice.DeviceInfo.ModelName", "SecondModel"],
     ["InternetGatewayDevice.ManagementServer.Password", "do-not-return"],
   ]);
-  assert.deepEqual(parseCwmpParameterValuesResponse(xml), { model: "FirstModel" });
+  assert.throws(() => parseCwmpParameterValuesResponse(xml), /duplicate_cwmp_parameter_value/);
 });
 
 test("ignores allowlisted values over the per-value size limit", () => {

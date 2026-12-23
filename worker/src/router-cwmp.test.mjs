@@ -87,6 +87,14 @@ test("parameter parser returns only allowlisted read-only fields", () => {
   assert.deepEqual(parseCwmpParameterValuesResponse(xml), { model: "HG-Example", uptime: "12345" });
 });
 
+test("parameter parser rejects duplicate allowlisted values instead of choosing an ambiguous first value", () => {
+  const duplicate = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList>
+    <ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG-Example</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>Other-Model</Value></ParameterValueStruct>
+  </ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>`;
+  assert.throws(() => parseCwmpParameterValuesResponse(duplicate), /duplicate_cwmp_parameter_value/);
+});
+
 test("parameter response must be a direct SOAP Body child", () => {
   const nested = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><Wrapper><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></Wrapper></soap:Body></soap:Envelope>';
   assert.throws(() => parseCwmpParameterValuesResponse(nested), /invalid_cwmp_parameter_values_response/);
