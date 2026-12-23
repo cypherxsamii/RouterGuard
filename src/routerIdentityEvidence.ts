@@ -11,10 +11,6 @@ export type RouterEvidenceSource =
   | 'controller_api';
 
 export interface RouterIdentityEvidence {
-  /**
-   * The runtime verifier requires an exact firmware value before it can
-   * accept router identity evidence.
-   */
   identity: RouterIdentity & { firmware: string };
   hardwareRevision: string;
   source: RouterEvidenceSource;
@@ -32,7 +28,7 @@ export interface RouterIdentityEvidenceAssessment {
 
 const parseRfc3339Timestamp = (value: unknown): number => {
   if (typeof value !== 'string') return Number.NaN;
-  const match = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$/.exec(value);
   if (!match) return Number.NaN;
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -54,6 +50,22 @@ const isPlainRecord = (value: unknown): value is Record<string, unknown> => {
   return prototype === Object.prototype || prototype === null;
 };
 
+const readExactOwnDataFields = (
+  value: unknown,
+  fields: readonly string[]
+): Record<string, unknown> | null => {
+  if (!isPlainRecord(value)) return null;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== fields.length || keys.some((key) => typeof key !== 'string' || !fields.includes(key))) return null;
+  const values: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  for (const field of fields) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, field);
+    if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) return null;
+    values[field] = descriptor.value;
+  }
+  return values;
+};
+
 /**
  * Conservative gate for identity evidence. This validates evidence supplied by
  * a trusted adapter; it does not perform a router challenge or create proof.
@@ -64,40 +76,37 @@ export function assessRouterIdentityEvidence(
   now: number = Date.now()
 ): RouterIdentityEvidenceAssessment {
   try {
-    if (!isPlainRecord(evidence)) return unverified('Router identity evidence must be a plain object.');
-    const evidenceFields = ['identity', 'source', 'authenticated', 'challengeVerified', 'hardwareRevision', 'observedAt', 'expiresAt'];
-    if (evidenceFields.some((field) => !Object.hasOwn(evidence, field))) {
-      return unverified('Router identity evidence must explicitly provide its own required fields.');
-    }
-    if (!isPlainRecord(evidence.identity)) return unverified('Router identity must be a plain object.');
-    const identity = evidence.identity;
-    const identityFields = ['manufacturer', 'model', 'firmware', 'confidence'];
-    if (identityFields.some((field) => !Object.hasOwn(identity, field))) {
-      return unverified('Router identity fields must be explicitly supplied.');
-    }
+    const evidenceValues = readExactOwnDataFields(evidence, [
+      'identity', 'source', 'authenticated', 'challengeVerified', 'hardwareRevision', 'observedAt', 'expiresAt'
+    ]);
+    if (!evidenceValues) return unverified('Router identity evidence must contain only its required own data fields.');
+    const identityValues = readExactOwnDataFields(evidenceValues.identity, [
+      'manufacturer', 'model', 'firmware', 'confidence'
+    ]);
+    if (!identityValues) return unverified('Router identity must contain only its required own data fields.');
     if (!Number.isFinite(now)) return unverified('Evidence assessment clock is invalid.');
 
     const reasons: string[] = [];
     const trustedSources = ['authenticated_router_api', 'cwmp', 'usp', 'snmp', 'controller_api'];
-    if (typeof evidence.source !== 'string' || !trustedSources.includes(evidence.source)) {
+    if (typeof evidenceValues.source !== 'string' || !trustedSources.includes(evidenceValues.source)) {
       reasons.push('Evidence source is not an authenticated router management channel.');
     }
-    if (evidence.authenticated !== true) reasons.push('The router management session is not authenticated.');
-    if (evidence.challengeVerified !== true) reasons.push('A firmware-specific router-side identity challenge has not been verified.');
-    if (identity.confidence !== 'verified') reasons.push('Router identity confidence has not been verified by the trusted evidence provider.');
+    if (evidenceValues.authenticated !== true) reasons.push('The router management session is not authenticated.');
+    if (evidenceValues.challengeVerified !== true) reasons.push('A firmware-specific router-side identity challenge has not been verified.');
+    if (identityValues.confidence !== 'verified') reasons.push('Router identity confidence has not been verified by the trusted evidence provider.');
 
     const requiredValues: Array<[string, unknown]> = [
-      ['manufacturer', identity.manufacturer],
-      ['exact model', identity.model],
-      ['hardware revision', evidence.hardwareRevision],
-      ['firmware version', identity.firmware]
+      ['manufacturer', identityValues.manufacturer],
+      ['exact model', identityValues.model],
+      ['hardware revision', evidenceValues.hardwareRevision],
+      ['firmware version', identityValues.firmware]
     ];
     for (const [label, value] of requiredValues) {
       if (typeof value !== 'string' || value.trim().length === 0) reasons.push('Missing verified ' + label + '.');
     }
 
-    const observedAt = parseRfc3339Timestamp(evidence.observedAt);
-    const expiresAt = parseRfc3339Timestamp(evidence.expiresAt);
+    const observedAt = parseRfc3339Timestamp(evidenceValues.observedAt);
+    const expiresAt = parseRfc3339Timestamp(evidenceValues.expiresAt);
     if (!Number.isFinite(observedAt)) {
       reasons.push('Evidence observation timestamp is missing or invalid.');
     } else if (observedAt > now) {
