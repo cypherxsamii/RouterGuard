@@ -12,12 +12,12 @@ const response = (entries) =>
   envelope("<GetParameterValuesResponse xmlns=\"urn:dslforum-org:cwmp-1-0\"><ParameterList>" + entries +
     "</ParameterList></GetParameterValuesResponse>");
 
-test("keeps the first value when a read-only parameter is duplicated", () => {
+test("rejects duplicate read-only parameter values", () => {
   const xml = response(
     entry("Device.DeviceInfo.ModelName", "FirstModel") +
     entry("Device.DeviceInfo.ModelName", "SecondModel")
   );
-  assert.deepEqual(parseCwmpParameterValuesResponse(xml), { model: "FirstModel" });
+  assert.throws(() => parseCwmpParameterValuesResponse(xml), /duplicate_cwmp_parameter_value/);
 });
 
 test("ignores non-numeric uptime without discarding other valid information", () => {
