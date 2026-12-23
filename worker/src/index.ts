@@ -200,6 +200,9 @@ export default {
       await env.DB.prepare(
         "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),updated_at=? WHERE status IN ('pending','connected') AND expires_at<=?"
       ).bind(nowIso, nowIso, nowIso).run();
+      // Keep only a rolling day of hashed source-IP authentication counters.
+      await env.DB.prepare("DELETE FROM router_cwmp_auth_attempts WHERE window_bucket<?")
+        .bind(Math.floor((Date.now()-86400000)/600000)).run();
       const today = nowIso.slice(0, 10);
       const rows = await env.DB.prepare(
         "SELECT DISTINCT a.id AS activationId, u.email, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id JOIN user u ON u.id=a.account_id WHERE a.deactivated_at IS NULL AND k.status='active' AND ((date(k.expires_at)=date(?,'+10 days')) OR (date(k.expires_at)>date(?) AND date(k.expires_at)<=date(?,'+3 days')) OR k.expires_at<=?)"
@@ -327,11 +330,24 @@ export default {
     if (url.pathname === "/api/router/cwmp/acs") {
  if(request.method!=="POST")return new Response("Method not allowed",{status:405,headers:{"cache-control":"no-store"}});
  if(url.protocol!=="https:")return new Response("HTTPS required",{status:400,headers:{"cache-control":"no-store"}});
- const credentials=parseBasicAuthorization(request.headers.get("authorization"));if(!credentials)return cwmpUnauthorizedResponse();
+ const rejectUnauthorized=async():Promise<Response>=>{
+  const clientIp=request.headers.get("CF-Connecting-IP");
+  if(clientIp){
+   try{
+    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(clientIp));
+    const ipHash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
+    const bucket=Math.floor(Date.now()/600000);
+    const attempt=await env.DB.prepare("INSERT INTO router_cwmp_auth_attempts (ip_hash,window_bucket,attempts,created_at) VALUES (?,?,1,?) ON CONFLICT(ip_hash,window_bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts").bind(ipHash,bucket,new Date().toISOString()).first<{attempts:number}>();
+    if((attempt?.attempts??0)>10)return new Response("Too many CWMP authentication failures.",{status:429,headers:{"cache-control":"no-store","retry-after":String(Math.max(1,Math.ceil(((bucket+1)*600000-Date.now())/1000))) }});
+   }catch{return new Response("CWMP authentication temporarily unavailable.",{status:503,headers:{"cache-control":"no-store"}});}
+  }
+  return cwmpUnauthorizedResponse();
+ };
+ const credentials=parseBasicAuthorization(request.headers.get("authorization"));if(!credentials)return await rejectUnauthorized();
  type CwmpEnrollmentRow={id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null};
  let enrollment:CwmpEnrollmentRow|null=null;
  try{enrollment=await env.DB.prepare("SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
- if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return cwmpUnauthorizedResponse();
+ if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();
  const maxCwmpBodyBytes=65536;
  const declaredLength=Number(request.headers.get("content-length"));
  if(Number.isFinite(declaredLength)&&declaredLength>maxCwmpBodyBytes)return new Response("CWMP body too large",{status:413,headers:{"cache-control":"no-store"}});
