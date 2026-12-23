@@ -62,8 +62,8 @@ function readElement(xml, localName) {
   return match ? decodeXmlText(match[2]) : "";
 }
 function readUniqueIdentityElement(xml, localName, expectedNamespace) {
-  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?(?:\\/?>)", "gi");
-  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "gi");
+  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?(?:\\/?>)", "g");
+  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "g");
   const tags = [...xml.matchAll(tagPattern)];
   const elements = [...xml.matchAll(elementPattern)];
   const namespaces = elementNamespaceUris(xml, localName);
@@ -79,7 +79,7 @@ function readUniqueIdentityElement(xml, localName, expectedNamespace) {
     }
     const name = token.match(/^<([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) continue;
-    if ((name.split(":").at(-1) || "").toLowerCase() === localName.toLowerCase()) {
+    if ((name.split(":").at(-1) || "") === localName) {
       identityDepths.push(stack.length);
     }
     if (!/\/>$/.test(token)) stack.push(name);
@@ -264,7 +264,7 @@ function elementNamespaceUris(xml, localName) {
       else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3], false));
     }
     const parts = name.split(":");
-    if ((parts.at(-1) || "").toLowerCase() === localName.toLowerCase()) matches.push(namespaces.get(parts.length > 1 ? parts[0] : "") || "");
+    if ((parts.at(-1) || "") === localName) matches.push(namespaces.get(parts.length > 1 ? parts[0] : "") || "");
     if (!/\/>$/.test(token)) stack.push({ name, namespaces });
   }
   return matches;
@@ -286,11 +286,11 @@ function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
       if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3], false));
       else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3], false));
     }
-    const ancestors = stack.map((item) => item.name.split(":").at(-1).toLowerCase());
-    const expected = parentPath.map((part) => part.toLowerCase());
+    const ancestors = stack.map((item) => item.name.split(":").at(-1));
+    const expected = parentPath;
     const parentMatches = ancestors.length >= expected.length &&
       expected.every((part, index) => ancestors[ancestors.length - expected.length + index] === part);
-    if (parentMatches && name.split(":").at(-1).toLowerCase() === childLocalName.toLowerCase()) {
+    if (parentMatches && name.split(":").at(-1) === childLocalName) {
       if (prefix && !namespaces.has(prefix)) return null;
       return namespaces.get(prefix) || "";
     }
@@ -314,12 +314,12 @@ function directChildNamespaceUris(xml, parentPath, childLocalName) {
       if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3], false));
       else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3], false));
     }
-    const ancestorNames = stack.map((item) => item.name.split(":").at(-1).toLowerCase());
-    const expectedPath = parentPath.map((part) => part.toLowerCase());
+    const ancestorNames = stack.map((item) => item.name.split(":").at(-1));
+    const expectedPath = parentPath;
     const pathMatches = ancestorNames.length >= expectedPath.length &&
       expectedPath.every((part, index) => ancestorNames[ancestorNames.length - expectedPath.length + index] === part);
     const parts = name.split(":");
-    if (pathMatches && (parts.at(-1) || "").toLowerCase() === childLocalName.toLowerCase()) {
+    if (pathMatches && (parts.at(-1) || "") === childLocalName) {
       matches.push(namespaces.get(parts.length > 1 ? parts[0] : "") || "");
     }
     if (!/\/>$/.test(token)) stack.push({ name, namespaces });
@@ -329,11 +329,11 @@ function directChildNamespaceUris(xml, parentPath, childLocalName) {
 const SOAP_ENVELOPE_NAMESPACE = "http://schemas.xmlsoap.org/soap/envelope/";
 const CWMP_NAMESPACE_PATTERN = /^urn:dslforum-org:cwmp-1-[0-3]$/;
 function hasValidSoapEnvelopeChildOrder(children) {
-  const names = children.map((child) => xmlLocalName(child.name).toLowerCase());
-  const bodyIndex = names.indexOf("body");
-  const headerIndices = names.flatMap((name, index) => name === "header" ? [index] : []);
-  return bodyIndex !== -1 && names.filter((name) => name === "body").length === 1 &&
-    names.every((name) => name === "header" || name === "body") &&
+  const names = children.map((child) => xmlLocalName(child.name));
+  const bodyIndex = names.indexOf("Body");
+  const headerIndices = names.flatMap((name, index) => name === "Header" ? [index] : []);
+  return bodyIndex !== -1 && names.filter((name) => name === "Body").length === 1 &&
+    names.every((name) => name === "Header" || name === "Body") &&
     headerIndices.length <= 1 && (!headerIndices.length || headerIndices[0] < bodyIndex);
 }
 
@@ -342,7 +342,7 @@ export function parseCwmpInform(xml) {
   const safeXml = stripAndValidateXmlComments(xml);
   if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
   const rootName = validateXmlStructure(safeXml);
-  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_envelope");
+  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/.test(rootName)) throw new Error("invalid_cwmp_envelope");
   const envelopeNamespaces = elementNamespaceUris(safeXml, "Envelope");
   if (envelopeNamespaces.length !== 1 || envelopeNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_envelope");
   const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
@@ -365,8 +365,8 @@ export function parseCwmpInform(xml) {
   const informXml = informOperations[0].content;
   const directDeviceIds = readDirectXmlChildren(informXml)
     .filter((child) => xmlLocalName(child.name) === "DeviceId");
-  const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s[^>]*)?(?:\/?>)/gi)];
-  const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
+  const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s[^>]*)?(?:\/?>)/g)];
+  const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/g)];
   const deviceIdNamespaces = elementNamespaceUris(informXml, "DeviceId");
   if (directDeviceIds.length !== 1 || deviceIdTags.length !== 1 ||
     deviceIds.length !== 1 || deviceIdNamespaces.length !== 1) {
@@ -451,7 +451,7 @@ export function parseCwmpParameterValuesResponse(xml) {
     if (error?.message === "unsupported_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_entity" || error?.message === "invalid_cwmp_xml_character") throw error;
     throw new Error("invalid_cwmp_parameter_values_response");
   }
-  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_parameter_values_response");
+  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/.test(rootName)) throw new Error("invalid_cwmp_parameter_values_response");
   const envelopeNamespaces = elementNamespaceUris(safeXml, "Envelope");
   if (envelopeNamespaces.length !== 1 || envelopeNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_parameter_values_response");
   const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
@@ -533,7 +533,7 @@ export function parseCwmpFaultResponse(xml) {
   if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_fault_response"); }
-  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_fault_response");
+  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/.test(rootName)) throw new Error("invalid_cwmp_fault_response");
   const envelopeNamespaces = elementNamespaceUris(safeXml, "Envelope");
   if (envelopeNamespaces.length !== 1 || envelopeNamespaces[0] !== SOAP_ENVELOPE_NAMESPACE) throw new Error("invalid_cwmp_fault_response");
   const envelopeRoots = readDirectXmlChildren(safeXml).filter((child) => xmlLocalName(child.name) === "Envelope");
@@ -602,19 +602,19 @@ export function readCwmpHeaderId(xml) {
   if (/<!/i.test(safeXml)) throw new Error("invalid_cwmp_xml");
   let rootName;
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_xml"); }
-  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/i.test(rootName)) throw new Error("invalid_cwmp_xml");
+  if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/.test(rootName)) throw new Error("invalid_cwmp_xml");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
-  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>", "i"));
+  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>"));
   const rootAttributes = rootTagMatch?.[1] || "";
   const namespaceMap = new Map();
   const collectNamespaces = (attributes) => {
-    for (const match of attributes.matchAll(/(?:^|\s)(xmlns(?::([A-Za-z0-9_.-]+))?)\s*=\s*(["'])(.*?)\3/gi)) {
+    for (const match of attributes.matchAll(/(?:^|\s)(xmlns(?::([A-Za-z0-9_.-]+))?)\s*=\s*(["'])(.*?)\3/g)) {
       namespaceMap.set(match[2] || "", decodeXmlText(match[4], false));
     }
   };
   collectNamespaces(rootAttributes);
   if (namespaceMap.get(rootPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
-  const allHeaders = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
+  const allHeaders = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/g)];
   const envelopeRoots = readDirectXmlChildren(safeXml)
     .filter((child) => xmlLocalName(child.name) === "Envelope");
   if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_xml");
@@ -626,11 +626,11 @@ export function readCwmpHeaderId(xml) {
   const headerAttributes = allHeaders[0][2] || "";
   collectNamespaces(headerAttributes);
   if (namespaceMap.get(headerPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
-  const allIdTags = [...directHeaders[0].content.matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?(?:\/>|>)/gi)];
+  const allIdTags = [...directHeaders[0].content.matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?(?:\/>|>)/g)];
   const directIds = readDirectXmlChildren(directHeaders[0].content)
     .filter((child) => xmlLocalName(child.name) === "ID");
   if (allIdTags.length !== 1 || directIds.length !== 1) throw new Error("invalid_cwmp_xml");
-  const idMatch = directHeaders[0].content.match(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/i);
+  const idMatch = directHeaders[0].content.match(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/);
   if (!idMatch) throw new Error("invalid_cwmp_xml");
   const idName = directIds[0].name;
   const idPrefix = idName.includes(":") ? idName.slice(0, idName.indexOf(":")) : "";
