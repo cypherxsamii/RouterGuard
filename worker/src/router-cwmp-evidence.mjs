@@ -33,7 +33,12 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
       (observedManufacturer.length >= 5 && expectedManufacturer.startsWith(observedManufacturer)));
   if (!manufacturerMatches) reasons.push("Router-reported manufacturer does not match the enrollment.");
   if (!observedProductClass || observedProductClass !== expectedProductClass) reasons.push("Router-reported product class does not match the enrollment.");
-  if (!observedSerial || (expectedSerial && observedSerial !== expectedSerial)) reasons.push("Router serial identity is missing or does not match the enrollment.");
+  // A live CWMP channel is not bound to one enrolled physical router unless
+  // both the router-reported serial and the enrollment's expected serial exist
+  // and match. Missing enrollment serials must fail closed, not act as wildcards.
+  if (!observedSerial || !expectedSerial || observedSerial !== expectedSerial) {
+    reasons.push("Router serial identity is missing or does not exactly match the enrolled serial.");
+  }
 
   const deviceInfoComplete = ["manufacturer", "model", "hardwareVersion", "softwareVersion"]
     .every((key) => typeof deviceInfo?.[key] === "string" && deviceInfo[key].trim().length > 0);
