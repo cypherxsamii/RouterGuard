@@ -406,27 +406,46 @@ export function parseCwmpParameterValuesResponse(xml) {
   if (!CWMP_NAMESPACE_PATTERN.test(responseNamespaces[0])) throw new Error("namespace_invalid");
   const responseChildren = readDirectXmlChildren(responseOperations[0].content);
   const parameterLists = responseChildren.filter((child) => xmlLocalName(child.name) === "ParameterList");
-  if (parameterLists.length > 1) throw new Error("invalid_cwmp_parameter_values_response");
+  const parameterListNamespaces = elementNamespaceUris(safeXml, "ParameterList");
+  if (parameterLists.length > 1 || parameterListNamespaces.length !== parameterLists.length ||
+    parameterListNamespaces.some((namespace) => namespace !== responseNamespaces[0])) {
+    throw new Error("invalid_cwmp_parameter_values_response");
+  }
   if (parameterLists.length === 0) return {};
   const structs = readDirectXmlChildren(parameterLists[0].content)
     .filter((child) => xmlLocalName(child.name) === "ParameterValueStruct");
+  const structNamespaces = elementNamespaceUris(safeXml, "ParameterValueStruct");
+  if (structNamespaces.length !== structs.length || structNamespaces.some((namespace) => namespace !== responseNamespaces[0])) {
+    throw new Error("invalid_cwmp_parameter_values_response");
+  }
   if (structs.length > 100) throw new Error("cwmp_parameter_count_exceeded");
   const values = {};
+  let nameCount = 0;
+  let valueCount = 0;
   for (const struct of structs) {
     const fields = readDirectXmlChildren(struct.content);
     const names = fields.filter((child) => xmlLocalName(child.name) === "Name");
     const fieldValues = fields.filter((child) => xmlLocalName(child.name) === "Value");
-    if (names.length !== 1 || fieldValues.length !== 1) continue;
+    nameCount += names.length;
+    valueCount += fieldValues.length;
+    if (fields.length !== 2 || names.length !== 1 || fieldValues.length !== 1) {
+      throw new Error("invalid_cwmp_parameter_values_response");
+    }
     const name = decodeXmlText(names[0].content);
     const field = CWMP_READONLY_PARAMETERS[name];
     if (!field) continue;
     const value = decodeXmlText(fieldValues[0].content);
-    if (Object.hasOwn(values, field)) {
-      throw new Error("duplicate_cwmp_parameter_value");
-    }
+    if (Object.hasOwn(values, field)) throw new Error("duplicate_cwmp_parameter_value");
     if (value.length > 512) continue;
-    if (field === "uptime" && !/^\d{1,12}$/.test(value)) continue;
+    if (field === "uptime" && !/^\\d{1,12}$/.test(value)) continue;
     values[field] = value;
+  }
+  const nameNamespaces = elementNamespaceUris(safeXml, "Name");
+  const valueNamespaces = elementNamespaceUris(safeXml, "Value");
+  if (nameNamespaces.length !== nameCount || valueNamespaces.length !== valueCount ||
+    nameNamespaces.some((namespace) => namespace !== responseNamespaces[0]) ||
+    valueNamespaces.some((namespace) => namespace !== responseNamespaces[0])) {
+    throw new Error("invalid_cwmp_parameter_values_response");
   }
   return values;
 }
