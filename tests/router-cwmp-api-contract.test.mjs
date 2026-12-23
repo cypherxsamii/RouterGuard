@@ -49,6 +49,17 @@ test('ACS endpoint authenticates one-time credentials and records minimal router
   assert.equal(route.includes('SetParameterValues'), false);
   assert.equal(route.includes('Reboot'), false);
 });
+
+test('ACS rejects oversized CWMP bodies while streaming instead of buffering the full request', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  assert.ok(route.includes('maxCwmpBodyBytes=65536'));
+  assert.ok(route.includes('request.body.getReader()'));
+  assert.ok(route.includes('chunk.value.byteLength'));
+  assert.ok(route.includes('await reader.cancel()'));
+  assert.equal(route.includes('request.text()'), false);
+  assert.ok(route.indexOf('totalBytes>maxCwmpBodyBytes') < route.indexOf('parseCwmpInform(xml)'));
+});
+
 test('migration stores a one-way credential hash and minimal identity evidence', () => {
   assert.ok(migration.includes('secret_hash TEXT NOT NULL'));
   assert.ok(migration.includes('observed_serial_number'));
