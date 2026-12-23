@@ -307,3 +307,26 @@ test("CWMP parsers resolve XML character references in namespace URIs", () => {
   const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope&#47;"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
   assert.equal(parseCwmpFaultResponse(faultResponse), true);
 });
+
+
+test("CWMP XML parsers reject invalid reserved namespace bindings and duplicate expanded attributes", () => {
+  const validInform = inform();
+  const invalidDocuments = [
+    validInform.replace('<soap:Envelope ', '<soap:Envelope xmlns:xml="urn:attacker:namespace" '),
+    validInform.replace('<soap:Envelope ', '<soap:Envelope xmlns:xmlns="urn:attacker:namespace" '),
+    validInform.replace('<soap:Envelope ', '<soap:Envelope xmlns="http://www.w3.org/XML/1998/namespace" '),
+    validInform.replace('<soap:Envelope ', '<soap:Envelope xmlns:bad="" '),
+    validInform.replace('<soap:Envelope ', '<soap:Envelope xmlns:a="urn:duplicate" xmlns:b="urn:duplicate" a:flag="one" b:flag="two" '),
+    validInform.replace("<soap:Envelope", "<missing:Envelope").replace("</soap:Envelope>", "</missing:Envelope>")
+  ];
+
+  for (const xml of invalidDocuments) {
+    assert.throws(() => parseCwmpInform(xml), /invalid_cwmp_xml_structure/);
+  }
+
+  const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:bad="urn:attacker:namespace"><soap:Body><cwmp:GetParameterValuesResponse xmlns:cwmp="urn:dslforum-org:cwmp-1-0" bad:flag="one" xmlns:alias="urn:attacker:namespace" alias:flag="two"><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpParameterValuesResponse(parameterResponse), /invalid_cwmp_parameter_values_response/);
+
+  const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:a="urn:duplicate" xmlns:b="urn:duplicate"><soap:Body><soap:Fault a:flag="one" b:flag="two"><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpFaultResponse(faultResponse), /invalid_cwmp_fault_response/);
+});
