@@ -57,12 +57,12 @@ function decodeXmlText(value) {
   }).replace(/&[^;\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); }).trim();
 }
 function readElement(xml, localName) {
-  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
+  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\s[^>]*)?>([\s\\S]*?)<\\/\\1\s*>", "i"));
   return match ? decodeXmlText(match[2]) : "";
 }
 function readUniqueIdentityElement(xml, localName, expectedNamespace) {
-  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?(?:\\/?>)", "gi");
-  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "gi");
+  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\s[^>]*)?(?:\\/?>)", "gi");
+  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\s[^>]*)?>([\s\\S]*?)<\\/\\1\s*>", "gi");
   const tags = [...xml.matchAll(tagPattern)];
   const elements = [...xml.matchAll(elementPattern)];
   const namespaces = elementNamespaceUris(xml, localName);
@@ -608,7 +608,7 @@ export function readCwmpHeaderId(xml) {
   const idPrefix = idName.includes(":") ? idName.slice(0, idName.indexOf(":")) : "";
   collectNamespaces(idMatch[2] || "");
   if (!idPrefix || !/^urn:dslforum-org:cwmp-1-[0-3]$/.test(namespaceMap.get(idPrefix) || "")) throw new Error("invalid_cwmp_xml");
-  const idAttributes = [...(idMatch[2] || "").matchAll(/(?:^|\\s)([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*(["'])(.*?)\\2/g)];
+  const idAttributes = [...(idMatch[2] || "").matchAll(/(?:^|\s)([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\\2/g)];
   const mustUnderstandAttributes = idAttributes.filter((attribute) => {
     const separator = attribute[1].indexOf(":");
     if (separator < 0 || attribute[1].slice(separator + 1) !== "mustUnderstand") return false;
