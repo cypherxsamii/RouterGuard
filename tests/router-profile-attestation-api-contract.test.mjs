@@ -71,3 +71,11 @@ test('profile attestation rejects non-canonical IPv4 octets before issuing a tok
   assert.match(route, /let profileAttestation: string/);
   assert.match(route, /could not be safely attested/);
 });
+
+
+test('profile attestation rejects extra request fields rather than silently ignoring them', () => {
+  assert.match(route, /const allowedProfileFields = \["routerProfileId", "gateway", "integrationId", "manufacturer", "model"\]/);
+  assert.match(route, /const suppliedProfileFields = Object\.keys\(body\)\.sort\(\)/);
+  assert.match(route, /suppliedProfileFields\.length !== allowedProfileFields\.length/);
+  assert.match(route, /Only routerProfileId, gateway, integrationId, manufacturer and model are accepted/);
+});
