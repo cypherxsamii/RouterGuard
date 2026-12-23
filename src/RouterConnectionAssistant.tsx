@@ -3,6 +3,7 @@ import {AlertTriangle,CheckCircle2,ExternalLink,LockKeyhole,RefreshCw,Router,Sav
 import type {RouterIdentity} from './types';
 import {getApiBase} from './apiBase';
 import {identifyAdapter} from './adapters/registry';
+import {isPrivateGateway} from './routerGateway';
 import RouterCwmpEnrollment from './RouterCwmpEnrollment';
 
 const API_BASE=getApiBase();
@@ -13,7 +14,7 @@ type ManualDetails={isp:string;hardwareRevision:string;firmware:string;managemen
 const emptyDetails:ManualDetails={isp:'',hardwareRevision:'',firmware:'',managementUrl:'',protocol:'auto',port:'',username:'',notes:''};
 const keyFor=(id:string)=>'routerguard-connection-details:'+id;
 function integrationForRouter(router:RouterIdentity){const id=identifyAdapter(router).id;return id==='generic'?'':id;}
-function isPrivateGateway(value:string){const parts=value.trim().split('.');return parts.length===4&&parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31));}
+
 export default function RouterConnectionAssistant({profileId,gateway,router,networkOperator,networkAsn,publicIp}:{profileId:string;gateway:string;router:RouterIdentity;networkOperator?:string|null;networkAsn?:number|null;publicIp?:string|null}){
  const [details,setDetails]=useState<ManualDetails>(emptyDetails);
  const [state,setState]=useState<ConnectionState>('idle');
