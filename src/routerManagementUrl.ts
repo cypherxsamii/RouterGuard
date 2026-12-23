@@ -1,5 +1,5 @@
 export function isValidRouterPort(value:string):boolean {
-  return value===''||(/^(?:[1-9][0-9]{0,4})$/.test(value)&&Number(value)<=65535);
+  return typeof value==='string'&&(value===''||(/^(?:[1-9][0-9]{0,4})$/.test(value)&&Number(value)<=65535));
 }
 
 function isPrivateGateway(value:string):boolean {
@@ -12,7 +12,8 @@ function isPrivateGateway(value:string):boolean {
 }
 
 export function buildRouterManagementUrl(gateway:string,protocol:string,port:string,managementUrl:string):string|null {
-  if(!isPrivateGateway(gateway)||!isValidRouterPort(port))return null;
+  if(!isPrivateGateway(gateway)||!isValidRouterPort(port)||typeof managementUrl!=='string')return null;
+  if(protocol!=='auto'&&protocol!=='http'&&protocol!=='https')return null;
   const scheme=protocol==='https'?'https':'http';
   const base=scheme+'://'+gateway+(port?':'+port:'')+'/';
   try {
