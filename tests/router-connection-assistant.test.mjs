@@ -17,7 +17,8 @@ test('automatic check only targets the owner-entered private gateway and sends n
   assert.ok(assistant.includes('isPrivateGateway(gateway)'));
   assert.ok(assistant.includes("credentials:'omit'"));
   assert.ok(assistant.includes("method:'GET'"));
-  assert.ok(assistant.includes("portPreference&&/^\\d{1,5}$/.test(portPreference)"));
+  assert.ok(assistant.includes('buildRouterManagementUrl(gateway,protocol,portPreference,path)'));
+  assert.ok(!assistant.includes("protocol+'://'+gateway+port+path"));
   assert.ok(assistant.includes('buildRouterManagementUrl(gateway,details.protocol,details.port,details.managementUrl)'));
   assert.ok(managementUrl.includes('candidate.hostname!==gateway'));
   assert.ok(assistant.includes("protocols:('https'|'http')[]"));
