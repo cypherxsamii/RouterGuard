@@ -577,3 +577,31 @@ test("CWMP parsers reject malformed XML qualified names", () => {
     /invalid_cwmp_fault_response/
   );
 });
+
+
+test("CWMP parsers reject DTDs, entity declarations, and CDATA sections", () => {
+  const validInform = inform();
+  const forbiddenInformMarkup = [
+    '<!DOCTYPE soap:Envelope>',
+    '<!DOCTYPE soap:Envelope [<!ENTITY injected "attacker">]>',
+    '<!ENTITY injected "attacker">',
+    '<![CDATA[not permitted in this parser]]>'
+  ];
+
+  for (const markup of forbiddenInformMarkup) {
+    const xml = validInform.replace("<soap:Envelope", `${markup}<soap:Envelope`);
+    assert.throws(() => parseCwmpInform(xml), /unsupported_cwmp_xml_declaration/, markup);
+  }
+
+  const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  for (const markup of forbiddenInformMarkup) {
+    const xml = parameterResponse.replace("<soap:Envelope", `${markup}<soap:Envelope`);
+    assert.throws(() => parseCwmpParameterValuesResponse(xml), /unsupported_cwmp_xml_declaration/, markup);
+  }
+
+  const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  for (const markup of forbiddenInformMarkup) {
+    const xml = faultResponse.replace("<soap:Envelope", `${markup}<soap:Envelope`);
+    assert.throws(() => parseCwmpFaultResponse(xml), /unsupported_cwmp_xml_declaration/, markup);
+  }
+});
