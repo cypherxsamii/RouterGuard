@@ -7,6 +7,7 @@ const worker = await readFile(new URL('../worker/src/index.ts', import.meta.url)
 const migration = await readFile(new URL('../worker/migrations/0008_router_cwmp_enrollments.sql', import.meta.url), 'utf8');
 const expiryMigration = await readFile(new URL('../worker/migrations/0009_router_cwmp_credential_expiry.sql', import.meta.url), 'utf8');
 const dataModelMigration = await readFile(new URL('../worker/migrations/0013_router_cwmp_data_model_fallback.sql', import.meta.url), 'utf8');
+const connectedHostsMigration = await readFile(new URL('../worker/migrations/0014_router_cwmp_connected_hosts.sql', import.meta.url), 'utf8');
 const registry = await readFile(new URL('../worker/src/router-integrations.ts', import.meta.url), 'utf8');
 const ui = await readFile(new URL('../src/RouterCwmpEnrollment.tsx', import.meta.url), 'utf8');
 const onboarding = await readFile(new URL('../docs/CUSTOMER_MANAGED_CWMP_ONBOARDING.md', import.meta.url), 'utf8');
@@ -297,4 +298,30 @@ test('CWMP enrollment status exposes bounded RPC progress without secrets', () =
   assert.ok(route.includes('rpc_started_at AS rpcStartedAt'));
   assert.equal(route.includes('secret_hash'), false);
   assert.equal(route.includes('password'), false);
+});
+
+
+test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD and TR-181 Device2 profiles', () => {
+  const acs = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  const status = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
+
+  assert.ok(connectedHostsMigration.includes("rpc_kind IN ('device_info','hosts_count','hosts')"));
+  assert.ok(connectedHostsMigration.includes('rpc_host_count <= 64'));
+  assert.ok(connectedHostsMigration.includes("connected_hosts_status IN ('not_requested','pending','available','empty','unsupported','error')"));
+
+  assert.ok(acs.includes('const queueHostsCount=async():Promise<Response>'));
+  assert.ok(acs.includes("rpc_profile=?,rpc_kind='hosts_count'"));
+  assert.ok(acs.includes('.bind(nextId,enrollment!.rpc_profile,queuedAt,queuedAt,enrollment!.id,enrollment!.rpc_id,queuedAt)'));
+  assert.ok(acs.includes('const countPath=enrollment.rpc_profile==="igd"?"InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries":"Device.Hosts.HostNumberOfEntries"'));
+  assert.ok(acs.includes('const queueHosts=async(hostCount:number):Promise<Response>'));
+  assert.ok(acs.includes('Math.max(1,Math.min(64,hostCount))'));
+  assert.ok(acs.includes("rpc_profile=?,rpc_kind='hosts',rpc_host_count=?"));
+  assert.ok(acs.includes('normalizeTr181HostInventory(values,Math.max(1,Math.min(64,enrollment.rpc_host_count||64)),enrollment.rpc_profile)'));
+  assert.ok(acs.includes('finishHostInventory(inventory.returnedCount===0?"empty":"available",JSON.stringify(inventory))'));
+  assert.ok(acs.includes('finishHostInventory("unsupported")'));
+
+  for (const field of ['END AS connectedHostsJson','END AS connectedHostsUpdatedAt','connected_hosts_status AS connectedHostsStatus']) {
+    assert.ok(status.includes(field));
+  }
+  assert.equal(status.includes('secret_hash'), false);
 });
