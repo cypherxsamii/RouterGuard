@@ -221,6 +221,7 @@ function validateXmlStructure(xml) {
         const prefix = attribute.name.slice(6);
         const namespaceValue = decodeXmlText(attribute.value, false);
         if (!prefix || prefix === "xmlns" ||
+          (prefix.toLowerCase().startsWith("xml") && prefix !== "xml") ||
           (prefix === "xml" && namespaceValue !== "http://www.w3.org/XML/1998/namespace") ||
           (prefix !== "xml" && namespaceValue === "http://www.w3.org/XML/1998/namespace") ||
           namespaceValue === "http://www.w3.org/2000/xmlns/" ||
