@@ -10,7 +10,7 @@ const compatibility=readFileSync(new URL('../src/WorkspaceFeaturePages.tsx',impo
 
 test('router connection assistant is mounted in the overview for the selected saved profile',()=>{
   assert.ok(app.includes("import RouterConnectionAssistant from './RouterConnectionAssistant'"));
-  assert.ok(app.includes('<RouterConnectionAssistant profileId={selectedProfileId} gateway={gateway} router={router} networkOperator={networkContext?.asOrganization} networkAsn={networkContext?.asn} publicIp={networkContext?.publicIp}/>'));
+  assert.ok(app.includes('<RouterConnectionAssistant profileId={selectedProfileId} gateway={gateway} router={router} networkOperator={networkContext?.asOrganization} networkAsn={networkContext?.asn} publicIp={networkContext?.publicIp} mfaEnabled={accountUser?.twoFactorEnabled===true}/>'));
 });
 
 test('automatic check only targets the owner-entered private gateway and sends no credentials',()=>{
