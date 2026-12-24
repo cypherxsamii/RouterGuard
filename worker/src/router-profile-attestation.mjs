@@ -6,11 +6,20 @@ function isPlainRecord(value) {
   return prototype === Object.prototype || prototype === null;
 }
 function validPrivateGateway(value) {
-  if (typeof value !== "string") return false;
+  if (typeof value !== "string" || value.length === 0 || value !== value.trim()) return false;
   const parts = value.split(".");
-  if (parts.length !== 4 || !parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)) return false;
-  const [a, b] = parts.map(Number);
-  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  if (parts.length === 4 && parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)) {
+    const [a, b] = parts.map(Number);
+    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
+  if (!value.includes(":") || value.includes("%") || !/^[0-9a-f:]+$/i.test(value)) return false;
+  try {
+    const hostname = new URL("http://[" + value + "]/").hostname.toLowerCase();
+    const address = hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : "";
+    return address.startsWith("fc") || address.startsWith("fd");
+  } catch {
+    return false;
+  }
 }
 function hasExactOwnDataFields(value, fields) {
   try {
