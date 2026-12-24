@@ -61,7 +61,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
     {Object.entries((()=>{try{return JSON.parse(active.deviceInfoJson||'{}') as Record<string,string>}catch{return {}}})()).map(([key,value])=><div key={key} style={{fontSize:12,marginTop:3}}>{key}: {value}</div>)}
     {active.deviceInfoUpdatedAt&&<small>Updated: {new Date(active.deviceInfoUpdatedAt).toLocaleString()}</small>}
    </div>}
-   <small style={{display:'block',marginTop:5}}>This read-only query is best-effort and depends on the router’s supported TR-098 data model. It does not expose live traffic, connected-device lists or blocking controls.</small>
+   <small style={{display:'block',marginTop:5}}>This read-only query is best-effort. RouterGuard tries the legacy TR-098 data model, then one TR-181 Device data-model fallback when the legacy identity response is incomplete or unsupported. It does not expose live traffic, connected-device lists or blocking controls.</small>
    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}><button type="button" className="outline" onClick={()=>void loadStatus()} disabled={busy}><RefreshCw size={14}/> Refresh status</button><button type="button" className="outline" onClick={()=>void revoke(active.id)} disabled={busy}><Unplug size={14}/> Revoke</button></div>
   </div>}
   {!active&&<div style={{display:'grid',gap:8}}>
