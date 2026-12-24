@@ -6,7 +6,7 @@ import { parseCwmpParameterValuesResponse } from '../worker/src/router-cwmp.mjs'
 const worker = await readFile(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../worker/migrations/0008_router_cwmp_enrollments.sql', import.meta.url), 'utf8');
 const expiryMigration = await readFile(new URL('../worker/migrations/0009_router_cwmp_credential_expiry.sql', import.meta.url), 'utf8');
-const dataModelMigration = await readFile(new URL('../worker/migrations/0011_router_cwmp_data_model_fallback.sql', import.meta.url), 'utf8');
+const dataModelMigration = await readFile(new URL('../worker/migrations/0013_router_cwmp_data_model_fallback.sql', import.meta.url), 'utf8');
 const registry = await readFile(new URL('../worker/src/router-integrations.ts', import.meta.url), 'utf8');
 const ui = await readFile(new URL('../src/RouterCwmpEnrollment.tsx', import.meta.url), 'utf8');
 
