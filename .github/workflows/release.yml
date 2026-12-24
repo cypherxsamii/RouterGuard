@@ -1,0 +1,79 @@
+name: Validate and publish RouterGuard releases
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    name: Validate release candidate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install portal dependencies
+        run: npm install
+
+      - name: Run full repository test suite
+        run: npm test
+
+      - name: Build user portal
+        env:
+          VITE_API_BASE_URL: https://routerguard.noreplylumichatai.workers.dev
+        run: npm run build
+
+      - name: Build separate administrator portal
+        env:
+          VITE_PORTAL: admin
+          VITE_API_BASE_URL: https://routerguard.noreplylumichatai.workers.dev
+        run: npm run build
+
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Run desktop and mobile browser tests
+        env:
+          VITE_API_BASE_URL: /mock-api
+        run: npm run test:e2e
+
+      - name: Install Worker dependencies
+        working-directory: worker
+        run: npm install
+
+      - name: Verify local D1 migrations
+        working-directory: worker
+        run: npm run test:migrations
+
+      - name: Type-check Worker
+        working-directory: worker
+        run: npm run check
+
+  publish:
+    name: Publish stable or pre-release notes
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create GitHub release in the correct channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          if [[ "$TAG_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)(\.[0-9]+)?$ ]]; then
+            gh release create "$TAG_NAME" --verify-tag --generate-notes --prerelease --title "RouterGuard $TAG_NAME"
+          elif [[ "$TAG_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            gh release create "$TAG_NAME" --verify-tag --generate-notes --latest --title "RouterGuard $TAG_NAME"
+          else
+            echo "Tag must be vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-alpha.N/beta.N/rc.N"
+            exit 1
+          fi
