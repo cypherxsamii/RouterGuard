@@ -353,8 +353,12 @@ test('ACS selects and persists the first non-empty TR-098 LAN interface',()=>{
  assert.ok(route.includes('enrollment.rpc_host_interface_index||1'));
 });
 
-test('ACS prefers the TR-098 LAN interface reporting the most hosts and breaks ties by index',()=>{
+test('ACS aggregates all non-empty TR-098 LAN interfaces into one bounded inventory',()=>{
  const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
- assert.ok(route.includes('.sort((left,right)=>Number(right.value)-Number(left.value)||left.index-right.index)[0]'));
- assert.ok(route.includes('queueHosts(Number(selected.value),selected.index)'));
+ assert.ok(route.includes('interfaceIndexes:interfaces.map(item=>item.index)'));
+ assert.ok(route.includes('rpc_host_interface_queue'));
+ assert.ok(route.includes('remaining.slice(1)'));
+ assert.ok(route.includes('new Set(aggregate.hosts.map(host=>host.macAddress))'));
+ assert.ok(route.includes('aggregate.hosts.length>=64'));
+ assert.ok(route.includes('finishHostInventory("available",JSON.stringify(aggregate))'));
 });
