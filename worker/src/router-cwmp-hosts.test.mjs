@@ -23,7 +23,7 @@ test("TR-181 inventory normalizes addresses and minimizes device fields", () => 
     "Device.Hosts.Host.1.Active": "1",
     "Device.Hosts.Host.1.InterfaceType": "WiFi",
     "Device.Hosts.Host.2.MACAddress": "aa:bb:cc:dd:ee:02",
-    "Device.Hosts.Host.2.IPAddress": "2001:db8::2",
+    "Device.Hosts.Host.2.IPAddress": "2001:4860::2",
     "Device.Hosts.Host.2.Active": "0",
     "Device.Hosts.Host.2.HostName": "phone"
   });
@@ -118,4 +118,35 @@ test("inventory accepts only usable unicast IPv4 and IPv6 host addresses", () =>
   assert.equal(result.reportedCount, 6);
   assert.equal(result.returnedCount, 1);
   assert.equal(result.hosts[0].ipAddress, "fd00::10");
+});
+
+
+test("inventory rejects IPv4 special-use and documentation-only ranges", () => {
+  const addresses = [
+    "192.0.0.8", "192.0.2.10", "192.88.99.1", "198.18.0.1",
+    "198.19.255.254", "198.51.100.7", "203.0.113.9",
+    "192.0.0.9", "192.0.0.10", "192.168.1.40", "169.254.1.2"
+  ];
+  const values = { "Device.Hosts.HostNumberOfEntries": String(addresses.length) };
+  addresses.forEach((address, index) => {
+    const prefix = `Device.Hosts.Host.${index + 1}.`;
+    values[prefix + "MACAddress"] = `02:bb:cc:dd:ee:${String(index + 1).padStart(2, "0")}`;
+    values[prefix + "IPAddress"] = address;
+  });
+  const result = normalizeTr181HostInventory(values);
+  assert.deepEqual(result.hosts.map((host) => host.ipAddress), [
+    "192.0.0.9", "192.0.0.10", "192.168.1.40", "169.254.1.2"
+  ]);
+});
+
+test("inventory rejects IPv6 documentation prefix but accepts global and unique-local unicast", () => {
+  const addresses = ["2001:db8::1", "2001:4860::1", "fd00::20"];
+  const values = { "Device.Hosts.HostNumberOfEntries": "3" };
+  addresses.forEach((address, index) => {
+    const prefix = `Device.Hosts.Host.${index + 1}.`;
+    values[prefix + "MACAddress"] = `02:cc:dd:ee:ff:${String(index + 1).padStart(2, "0")}`;
+    values[prefix + "IPAddress"] = address;
+  });
+  const result = normalizeTr181HostInventory(values);
+  assert.deepEqual(result.hosts.map((host) => host.ipAddress), ["2001:4860::1", "fd00::20"]);
 });
