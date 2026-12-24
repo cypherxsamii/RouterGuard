@@ -133,23 +133,38 @@ function validateXmlReferences(value, characterData = false) {
 function stripAndValidateXmlComments(xml) {
   let result = "";
   let offset = 0;
-  while (true) {
-    const start = xml.indexOf("<!--", offset);
-    if (start === -1) {
+  while (offset < xml.length) {
+    const commentStart = xml.indexOf("<!--", offset);
+    const cdataStart = xml.indexOf("<![CDATA[", offset);
+    const starts = [commentStart, cdataStart].filter((index) => index !== -1);
+    if (starts.length === 0) {
       result += xml.slice(offset);
       break;
     }
+    const start = Math.min(...starts);
     result += xml.slice(offset, start);
     const previousOpen = xml.lastIndexOf("<", start - 1);
     const previousClose = xml.lastIndexOf(">", start - 1);
     if (previousOpen > previousClose) throw new Error("invalid_cwmp_xml_structure");
-    const end = xml.indexOf("-->", start + 4);
+    if (start === commentStart) {
+      const end = xml.indexOf("-->", start + 4);
+      if (end === -1) throw new Error("invalid_cwmp_xml_structure");
+      const comment = xml.slice(start + 4, end);
+      if (comment.includes("--") || comment.endsWith("-")) throw new Error("invalid_cwmp_xml_structure");
+      for (const character of comment) {
+        if (!isValidXmlCharacter(character.codePointAt(0))) throw new Error("invalid_cwmp_xml_character");
+      }
+      offset = end + 3;
+      continue;
+    }
+    const end = xml.indexOf("]]>", start + 9);
     if (end === -1) throw new Error("invalid_cwmp_xml_structure");
-    const comment = xml.slice(start + 4, end);
-    if (comment.includes("--") || comment.endsWith("-")) throw new Error("invalid_cwmp_xml_structure");
-    for (const character of comment) {
+    const cdata = xml.slice(start + 9, end);
+    for (const character of cdata) {
       if (!isValidXmlCharacter(character.codePointAt(0))) throw new Error("invalid_cwmp_xml_character");
     }
+    // Convert CDATA content to ordinary escaped character data before structural parsing.
+    result += cdata.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     offset = end + 3;
   }
   return result;
