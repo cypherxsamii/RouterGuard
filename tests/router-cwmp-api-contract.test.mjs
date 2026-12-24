@@ -202,6 +202,7 @@ test('both scheduled and on-demand expiry cleanup erase cached router informatio
   for (const section of [scheduled, postRoute]) {
     assert.ok(section.includes("device_info_json=NULL,device_info_updated_at=NULL"));
     assert.ok(section.includes("rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL"));
+    assert.ok(section.includes("rpc_profile='igd'"));
     assert.ok(section.includes("status='revoked'"));
     assert.ok(section.includes('expires_at<=?'));
   }
@@ -214,6 +215,7 @@ test('CWMP enrollment status and revocation require authenticator MFA', () => {
   assert.ok(getRoute.includes('authenticator-based two-factor authentication'));
   assert.ok(revokeRoute.includes('session.user.twoFactorEnabled !== true'));
   assert.ok(revokeRoute.includes('authenticator-based two-factor authentication'));
+  assert.ok(revokeRoute.includes("rpc_profile='igd'"), 'manual revocation must clear any pending data-model retry');
   assert.ok(getRoute.indexOf('session.user.twoFactorEnabled !== true') < getRoute.indexOf('FROM router_cwmp_enrollments'));
   assert.ok(revokeRoute.indexOf('session.user.twoFactorEnabled !== true') < revokeRoute.indexOf('UPDATE router_cwmp_enrollments'));
 });
