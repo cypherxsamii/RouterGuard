@@ -1054,6 +1054,7 @@ export default {
             detail: "This test message confirms that the RouterGuard Worker authenticated with Google and Gmail accepted a message for this administrator account.",
             eventTime: new Date().toISOString()
           });
+          await recordAdminAudit(env, session.user.id, "admin_email_test_sent", null, null, { status: "accepted", recipientCount: 1 });
           return json({ status: "accepted", recipient: session.user.email }, 200, origin ?? undefined);
         } catch (error) {
           console.error("Administrator Gmail delivery test failed.", error instanceof Error ? error.message : "unknown error");
@@ -1126,8 +1127,12 @@ export default {
               { email, status: "failed", error: result.reason instanceof Error ? result.reason.message.slice(0, 180) : "Delivery failed." });
           });
         }
-        const sent = results.filter((result) => result.status === "sent").length;        const failed = results.length - sent;
+        const sent = results.filter((result) => result.status === "sent").length;
+        const failed = results.length - sent;
         if (failed) console.error("Admin campaign delivery partially failed.", { sent, failed });
+        await recordAdminAudit(env, session.user.id, "campaign_delivery_attempted", body.requestId, null, {
+          sent, failed, recipientCount: results.length, deliveryStatus: failed ? "partial" : "accepted"
+        });
         return json({ status: failed ? "partial" : "accepted", sent, failed, results }, 200, origin ?? undefined);
       }
       if (adminCampaignRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);

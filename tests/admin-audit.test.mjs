@@ -35,3 +35,10 @@ test('admin panel loads and displays recent audit events with a manual refresh c
   assert.ok(admin.includes("event.action.replaceAll('_',' ').toUpperCase()"));
   assert.ok(admin.includes('Raw activation keys, passwords and router credentials are never included.'));
 });
+
+test('admin email test and campaign delivery outcomes are audited without recipient addresses', () => {
+  assert.ok(worker.includes('"admin_email_test_sent", null, null, { status: "accepted", recipientCount: 1 }'));
+  assert.ok(worker.includes('"campaign_delivery_attempted", body.requestId, null, {'));
+  assert.ok(worker.includes('sent, failed, recipientCount: results.length, deliveryStatus: failed ? "partial" : "accepted"'));
+  assert.equal(worker.includes('"campaign_delivery_attempted", body.requestId, recipients'), false);
+});
