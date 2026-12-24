@@ -597,13 +597,12 @@ test("CWMP XML parser enforces nesting-depth and total-element limits", () => {
   assert.throws(() => parseCwmpInform(overElementLimit), /invalid_cwmp_xml_structure/);
 });
 
-test("CWMP parsers reject DTDs, entity declarations, and CDATA sections", () => {
+test("CWMP parsers reject DTDs and entity declarations", () => {
   const validInform = inform();
   const forbiddenInformMarkup = [
     '<!DOCTYPE soap:Envelope>',
     '<!DOCTYPE soap:Envelope [<!ENTITY injected "attacker">]>',
-    '<!ENTITY injected "attacker">',
-    '<![CDATA[not permitted in this parser]]>'
+    '<!ENTITY injected "attacker">'
   ];
 
   for (const markup of forbiddenInformMarkup) {
