@@ -14,7 +14,7 @@ function publishedDate(value:string):string{
 
 function isNewerVersion(candidate:string,current:string):boolean{
  const parse=(value:string)=>{
-  const match=value.replace(/^v/,'').match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(alpha|beta|rc)(?:\\.(\\d+))?)?$/);
+  const match=value.replace(/^v/,'').match(/^(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)(?:\.(\d+))?)?$/);
   if(!match)return null;
   return {major:Number(match[1]),minor:Number(match[2]),patch:Number(match[3]),stage:match[4]||'',stageNumber:Number(match[5]||0)};
  };
