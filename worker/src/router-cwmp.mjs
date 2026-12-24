@@ -65,17 +65,17 @@ function decodeXmlText(value, trim = true) {
   return trim ? decoded.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "") : decoded;
 }
 function readElement(xml, localName) {
-  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s(?:"[^"]*"|'[^']*'|[^>])*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
+  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s+(?:\"[^\"]*\"|'[^']*'|[^>])*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
   return match ? decodeXmlText(match[2]) : "";
 }
 function readUniqueIdentityElement(xml, localName, expectedNamespace) {
-  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s(?:"[^"]*"|'[^']*'|[^>])*)?(?:\\/?>)", "g");
-  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s(?:"[^"]*"|'[^']*'|[^>])*)?>([\\s\\S]*?)<\\/\\1\\s*>", "g");
+  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s+(?:\"[^\"]*\"|'[^']*'|[^>])*)?(?:\\/?>)", "g");
+  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s+(?:\"[^\"]*\"|'[^']*'|[^>])*)?>([\\s\\S]*?)<\\/\\1\\s*>", "g");
   const tags = [...xml.matchAll(tagPattern)];
   const elements = [...xml.matchAll(elementPattern)];
   const namespaces = elementNamespaceUris(xml, localName);
   const identityDepths = [];
-  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+(?:"[^"]*"|'[^']*'|[^<>])*)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   for (const match of xml.matchAll(tokens)) {
     const token = match[0];
@@ -170,7 +170,7 @@ function validateXmlStructure(xml) {
       throw new Error("invalid_cwmp_xml_structure");
     }
   }
-  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:[ \t\r\n]+[^<>]*?)?[ \t\r\n]*\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:[ \t\r\n]+(?:"[^"]*"|'[^']*'|[^<>])*)?[ \t\r\n]*\/?>(?:)|[^<]+|</g;
   const stack = [];
   let rootName = "";
   let elementCount = 0;
@@ -258,7 +258,7 @@ function validateXmlStructure(xml) {
   return rootName;
 }
 function elementNamespaceUris(xml, localName) {
-  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+(?:"[^"]*"|'[^']*'|[^<>])*)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   const matches = [];
   for (const match of xml.matchAll(tokens)) {
@@ -282,7 +282,7 @@ function elementNamespaceUris(xml, localName) {
 
 function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
   const prefix = qname.includes(":") ? qname.slice(0, qname.indexOf(":")) : "";
-  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+(?:"[^"]*"|'[^']*'|[^<>])*)?\s*\/?>|[^<]+|</g;
   const stack = [];
   for (const match of xml.matchAll(tokens)) {
     const token = match[0];
@@ -309,7 +309,7 @@ function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
   return null;
 }
 function directChildNamespaceUris(xml, parentPath, childLocalName) {
-  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+(?:"[^"]*"|'[^']*'|[^<>])*)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   const matches = [];
   for (const match of xml.matchAll(tokens)) {
@@ -375,8 +375,8 @@ export function parseCwmpInform(xml) {
   const informXml = informOperations[0].content;
   const directDeviceIds = readDirectXmlChildren(informXml)
     .filter((child) => xmlLocalName(child.name) === "DeviceId");
-  const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s[^>]*)?(?:\/?>)/g)];
-  const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/g)];
+  const deviceIdTags = [...informXml.matchAll(/<(?:[A-Za-z0-9_.-]+:)?DeviceId(?:\s+(?:"[^"]*"|'[^']*'|[^>])*)?(?:\/?>)/g)];
+  const deviceIds = [...informXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?DeviceId)(?:\s+(?:"[^"]*"|'[^']*'|[^>])*)?>([\s\S]*?)<\/\1\s*>/g)];
   const deviceIdNamespaces = elementNamespaceUris(informXml, "DeviceId");
   if (directDeviceIds.length !== 1 || deviceIdTags.length !== 1 ||
     deviceIds.length !== 1 || deviceIdNamespaces.length !== 1) {
@@ -422,7 +422,7 @@ const CWMP_READONLY_PARAMETERS = Object.freeze({
   "InternetGatewayDevice.DeviceInfo.UpTime": "uptime"
 });
 function readDirectXmlChildren(xml) {
-  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+(?:"[^"]*"|'[^']*'|[^<>])*)?\s*\/?>(?:)|[^<]+|</g;
   const stack = [];
   const children = [];
   for (const match of xml.matchAll(tokens)) {
@@ -614,7 +614,7 @@ export function readCwmpHeaderId(xml) {
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_xml"); }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/.test(rootName)) throw new Error("invalid_cwmp_xml");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
-  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b((?:"[^"]*"|'[^']*'|[^>])*)>"));
+  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b((?:\"[^\"]*\"|'[^']*'|[^>])*)>"));
   const rootAttributes = rootTagMatch?.[1] || "";
   const namespaceMap = new Map();
   const collectNamespaces = (attributes) => {
@@ -624,7 +624,7 @@ export function readCwmpHeaderId(xml) {
   };
   collectNamespaces(rootAttributes);
   if (namespaceMap.get(rootPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
-  const allHeaders = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/g)];
+  const allHeaders = [...safeXml.matchAll(/<((?:[A-Za-z0-9_.-]+:)?Header)(\s+(?:"[^"]*"|'[^']*'|[^>])*)?>([\s\S]*?)<\/\1\s*>/g)];
   const envelopeRoots = readDirectXmlChildren(safeXml)
     .filter((child) => xmlLocalName(child.name) === "Envelope");
   if (envelopeRoots.length !== 1) throw new Error("invalid_cwmp_xml");
@@ -636,11 +636,11 @@ export function readCwmpHeaderId(xml) {
   const headerAttributes = allHeaders[0][2] || "";
   collectNamespaces(headerAttributes);
   if (namespaceMap.get(headerPrefix) !== "http://schemas.xmlsoap.org/soap/envelope/") throw new Error("invalid_cwmp_xml");
-  const allIdTags = [...directHeaders[0].content.matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?(?:\/>|>)/g)];
+  const allIdTags = [...directHeaders[0].content.matchAll(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s+(?:"[^"]*"|'[^']*'|[^>])*)?(?:\/>|>)/g)];
   const directIds = readDirectXmlChildren(directHeaders[0].content)
     .filter((child) => xmlLocalName(child.name) === "ID");
   if (allIdTags.length !== 1 || directIds.length !== 1) throw new Error("invalid_cwmp_xml");
-  const idMatch = directHeaders[0].content.match(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s[^>]*)?>([\s\S]*?)<\/\1\s*>/);
+  const idMatch = directHeaders[0].content.match(/<((?:[A-Za-z0-9_.-]+:)?ID)(\s+(?:"[^"]*"|'[^']*'|[^>])*)?>([\s\S]*?)<\/\1\s*>/);
   if (!idMatch) throw new Error("invalid_cwmp_xml");
   const idName = directIds[0].name;
   const idPrefix = idName.includes(":") ? idName.slice(0, idName.indexOf(":")) : "";
