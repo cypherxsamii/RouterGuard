@@ -320,7 +320,7 @@ test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD an
   assert.ok(acs.includes('finishHostInventory(inventory.returnedCount===0?"empty":"available",JSON.stringify(inventory))'));
   assert.ok(acs.includes('finishHostInventory("unsupported")'));
 
-  for (const field of ['connected_hosts_json AS connectedHostsJson','connected_hosts_updated_at AS connectedHostsUpdatedAt','connected_hosts_status AS connectedHostsStatus']) {
+  for (const field of ['END AS connectedHostsJson','END AS connectedHostsUpdatedAt','connected_hosts_status AS connectedHostsStatus']) {
     assert.ok(status.includes(field));
   }
   assert.equal(status.includes('secret_hash'), false);
