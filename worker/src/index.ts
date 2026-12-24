@@ -77,6 +77,19 @@ function scheduleSecurityNotification(ctx: WorkerExecutionContext, env: Env, rec
   }));
 }
 
+async function recordAdminAudit(
+  env: Env,
+  adminAccountId: string,
+  action: string,
+  targetId: string | null,
+  reason: string | null,
+  metadata: Record<string, string | number | boolean | null> = {}
+): Promise<void> {
+  await env.DB.prepare(
+    "INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,reason,created_at,metadata_json) VALUES (?,?,?,?,?,?,?)"
+  ).bind(crypto.randomUUID(), adminAccountId, action, targetId, reason, new Date().toISOString(), JSON.stringify(metadata)).run();
+}
+
 function createAuth(env: Env, ctx: WorkerExecutionContext) {
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
     throw new Error("BETTER_AUTH_SECRET must be configured with at least 32 characters.");
@@ -523,6 +536,13 @@ export default {
         const password = generateCwmpSecret();
         const secretHash = await hashCwmpSecret(password);
         const now = new Date().toISOString();
+      if (adminAuditRoute && request.method === "GET") {
+        const rows = await env.DB.prepare(
+          "SELECT e.id,e.action,e.target_id AS targetId,e.reason,e.created_at AS createdAt,u.email AS adminEmail FROM admin_audit_events e LEFT JOIN user u ON u.id=e.admin_account_id ORDER BY e.created_at DESC,e.id DESC LIMIT 100"
+        ).all();
+        return json({ events: rows.results ?? [] }, 200, origin ?? undefined);
+      }
+
         const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
         // Re-check the active-router quota and profile uniqueness in the INSERT
         // itself. The earlier reads provide friendly errors, but are not safe
@@ -975,12 +995,13 @@ export default {
 
     // All privileged key-management routes require a verified admin session and TOTP.
     const adminKeyRoute = url.pathname.startsWith("/api/admin/activation-keys");
+    const adminAuditRoute = url.pathname === "/api/admin/audit-events";
     const adminAccountRoute = url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/");
     const adminEmailTestRoute = url.pathname === "/api/admin/email/test";
     const adminCampaignRoute = url.pathname === "/api/admin/email/campaign/generate" || url.pathname === "/api/admin/email/campaign/preview" || url.pathname === "/api/admin/email/campaign/send";
     const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/activation-keys/deactivate" || url.pathname === "/api/account/entitlement";
     const supportRequestRoute = url.pathname === "/api/support/requests";
-    if (adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute || userKeyRoute || supportRequestRoute) {
+    if (adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute || adminAuditRoute || userKeyRoute || supportRequestRoute) {
       const session = await auth.api.getSession({ headers: request.headers });
       if (!session) return json({ error: "Authentication required" }, 401, origin ?? undefined);
       const account = session.user as typeof session.user & { role?: string; twoFactorEnabled?: boolean };
@@ -1138,6 +1159,7 @@ export default {
         await env.DB.prepare(
           "INSERT INTO account_access_controls (account_id,status,reason,updated_by,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET status=excluded.status, reason=excluded.reason, updated_by=excluded.updated_by, updated_at=excluded.updated_at"
         ).bind(targetId, action === "disable" ? "disabled" : "active", reason, session.user.id, now).run();
+        await recordAdminAudit(env, session.user.id, action === "disable" ? "account_disabled" : "account_enabled", targetId, reason, { status: action === "disable" ? "disabled" : "active" });
         if (action === "disable") {
           await env.DB.prepare("DELETE FROM session WHERE userId=?").bind(targetId).run();
         }
@@ -1179,6 +1201,7 @@ export default {
         const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
         await env.DB.prepare("INSERT INTO activation_keys (id,key_hash,plan,status,expires_at,max_activations,max_routers,created_by) VALUES (?,?,?,'active',?,?,?,?)")
           .bind(id,keyHash,plan,expiresAt,maxActivations,maxRouters,session.user.id).run();
+        await recordAdminAudit(env, session.user.id, "activation_key_created", id, null, { plan: String(plan), expiresAt, maxActivations, maxRouters });
         return json({ key: rawKey, id, plan, expiresAt, maxActivations, maxRouters, warning: "Copy this key now. It cannot be displayed again." }, 201, origin ?? undefined);
       }
 
@@ -1192,6 +1215,7 @@ export default {
         const changed = await env.DB.prepare("UPDATE activation_keys SET status='revoked', revoked_at=?, revoke_reason=? WHERE id=? AND status IN ('active','deactivated')")
           .bind(now,reason,keyId).run();
         if (!changed.meta.changes) return json({ error: "Key not found or already revoked." }, 404, origin ?? undefined);
+        await recordAdminAudit(env, session.user.id, "activation_key_revoked", keyId, reason, {});
         const affected = await env.DB.prepare("SELECT DISTINCT u.email FROM activation_key_activations a JOIN user u ON u.id=a.account_id WHERE a.key_id=? AND a.deactivated_at IS NULL").bind(keyId).all<{email:string}>();
         const mailResults = await Promise.allSettled((affected.results ?? []).map((row) => sendSecurityAlert(env, {
           to: row.email, subject: "RouterGuard plan key revoked", heading: "Your activation key was revoked",
@@ -1208,6 +1232,7 @@ export default {
         if (!key) return json({ error: "Revoked key not found." }, 404, origin ?? undefined);
         if (key.expiresAt <= now) return json({ error: "Expired keys cannot be reopened. Create a new key instead." }, 400, origin ?? undefined);
         await env.DB.prepare("UPDATE activation_keys SET status='active', revoked_at=NULL, revoke_reason=NULL WHERE id=? AND status='revoked'").bind(keyId).run();
+        await recordAdminAudit(env, session.user.id, "activation_key_reopened", keyId, null, { expiresAt: key.expiresAt, activationCount: key.activationCount, maxActivations: key.maxActivations });
         const affected = await env.DB.prepare("SELECT DISTINCT u.email FROM activation_key_activations a JOIN user u ON u.id=a.account_id WHERE a.key_id=?").bind(keyId).all<{email:string}>();
         const mailResults = await Promise.allSettled((affected.results ?? []).map((row) => sendSecurityAlert(env, {
           to: row.email, subject: "RouterGuard plan key restored", heading: "Your activation key has been reopened",
