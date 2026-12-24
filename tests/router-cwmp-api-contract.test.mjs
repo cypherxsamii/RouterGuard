@@ -319,7 +319,7 @@ test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD an
   assert.ok(acs.includes("rpc_profile='igd' AND rpc_kind IN ('hosts_count','hosts')"));
   assert.ok(acs.includes('enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported")'));
   assert.ok(acs.includes('if(inventory.returnedCount===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported")'));
-  assert.ok(acs.includes('if(count===0)return await finishHostInventory("empty"'));
+  assert.ok(acs.includes('if(count===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("empty"'));
   assert.ok(acs.includes('const queueHosts=async(hostCount:number):Promise<Response>'));
   assert.ok(acs.includes('Math.max(1,Math.min(64,hostCount))'));
   assert.ok(acs.includes("rpc_profile=?,rpc_kind='hosts',rpc_host_count=?"));
@@ -332,4 +332,15 @@ test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD an
     assert.ok(status.includes(field));
   }
   assert.equal(status.includes('secret_hash'), false);
+});
+
+
+test('ACS retries Device2 host inventory when TR-098 reports zero entries', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  const zeroCount = route.indexOf('if(count===0)');
+  const fallback = route.indexOf('queueDevice2HostsFallback', zeroCount);
+  assert.ok(zeroCount >= 0);
+  assert.ok(fallback > zeroCount);
+  assert.match(route.slice(zeroCount, zeroCount + 240), /rpc_profile==="igd".*queueDevice2HostsFallback.*finishHostInventory\("empty"/);
+  assert.ok(route.includes("rpc_profile='device2',rpc_kind='hosts_count'"));
 });
