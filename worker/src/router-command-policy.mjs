@@ -14,12 +14,21 @@ const PLAN_RANK = Object.freeze({ basic: 0, advanced: 1, pro: 2 });
 const ALLOWED_FIELDS = new Set([
   "routerProfileId", "gateway", "integrationId", "action", "ownerConfirmed", "profileAttestation"
 ]);
-function isPrivateIPv4(value) {
-  if (typeof value !== "string") return false;
-  const parts = value.trim().split(".");
-  if (parts.length !== 4 || !parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)) return false;
-  const [a, b] = parts.map(Number);
-  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+function isPrivateGateway(value) {
+  if (typeof value !== "string" || value.length === 0 || value !== value.trim()) return false;
+  const parts = value.split(".");
+  if (parts.length === 4 && parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)) {
+    const [a, b] = parts.map(Number);
+    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
+  if (!value.includes(":") || value.includes("%") || !/^[0-9a-f:]+$/i.test(value)) return false;
+  try {
+    const hostname = new URL("http://[" + value + "]/").hostname.toLowerCase();
+    const address = hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : "";
+    return address.startsWith("fc") || address.startsWith("fd");
+  } catch {
+    return false;
+  }
 }
 export function authorizeRouterCommand(input, trustedEvidence = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { allowed: false, code: "invalid_request", reason: "A command request object is required." };
@@ -29,7 +38,7 @@ export function authorizeRouterCommand(input, trustedEvidence = {}) {
   const requiredInputFields = ["routerProfileId", "gateway", "integrationId", "action"];
   if (requiredInputFields.some((field) => !Object.hasOwn(input, field))) return { allowed: false, code: "invalid_request", reason: "Required command fields must be explicitly supplied by the caller." };
   if (typeof input.routerProfileId !== "string" || !/^[a-zA-Z0-9_-]{8,100}$/.test(input.routerProfileId)) return { allowed: false, code: "invalid_profile", reason: "A valid saved router profile ID is required." };
-  if (!isPrivateIPv4(input.gateway)) return { allowed: false, code: "invalid_gateway", reason: "Only an explicitly selected RFC1918 private IPv4 gateway is allowed." };
+  if (!isPrivateGateway(input.gateway)) return { allowed: false, code: "invalid_gateway", reason: "Only an explicitly selected RFC1918 IPv4 or ULA IPv6 gateway is allowed." };
   if (typeof input.integrationId !== "string" || !/^[a-z0-9-]{3,80}$/.test(input.integrationId)) return { allowed: false, code: "invalid_integration", reason: "A registered router integration is required." };
   if (typeof input.action !== "string" || !Object.hasOwn(ACTIONS, input.action)) return { allowed: false, code: "unsupported_action", reason: "This router operation is not in the approved action allowlist." };
   const action = ACTIONS[input.action];
