@@ -619,7 +619,7 @@ export function parseCwmpFaultResponse(xml) {
 
 function isAllowedTr181HostParameter(name) {
   if (name === "Device.Hosts.HostNumberOfEntries") return true;
-  const match = typeof name === "string" && name.match(/^Device\\.Hosts\\.Host\\.(\\d+)\\.(HostName|IPAddress|MACAddress|Active|InterfaceType)$/);
+  const match = typeof name === "string" && name.match(/^Device\.Hosts\.Host\.(\d+)\.(HostName|IPAddress|MACAddress|Active|InterfaceType)$/);
   return Boolean(match && Number(match[1]) >= 1 && Number(match[1]) <= 64);
 }
 
