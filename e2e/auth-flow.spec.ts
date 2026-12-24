@@ -6,7 +6,7 @@ test('OTP signup, password setup, MFA sign-in, workspace access and logout', asy
     name: 'RouterGuard Test User',
     email: 'e2e-user@example.test',
     emailVerified: true,
-    twoFactorEnabled: true,
+    twoFactorEnabled: false,
   };
   const session = { id: 'test-session-otp-mfa', expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() };
   let otpSent = false;
@@ -37,13 +37,13 @@ test('OTP signup, password setup, MFA sign-in, workspace access and logout', asy
     }
     if (path.endsWith('/api/auth/sign-in/email-otp')) {
       const valid = otpSent && body?.email === user.email && body?.otp === '123456' && body?.name === user.name;
+      sessionActive = valid;
       await route.fulfill({ status: valid ? 200 : 400, json: valid ? { user } : { message: 'Invalid test OTP.' } });
       return;
     }
     if (path.endsWith('/api/account/set-password')) {
-      const valid = otpSent && typeof body?.newPassword === 'string' && String(body.newPassword).length >= 12;
+      const valid = otpSent && sessionActive && typeof body?.newPassword === 'string' && String(body.newPassword).length >= 12;
       passwordCreated = valid;
-      sessionActive = valid;
       await route.fulfill({ status: valid ? 200 : 400, json: valid ? { success: true } : { message: 'Password setup requires verified signup.' } });
       return;
     }
@@ -90,6 +90,8 @@ test('OTP signup, password setup, MFA sign-in, workspace access and logout', asy
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in to account' })).toBeVisible();
 
+  // Model a user who enables authenticator MFA after completing public signup.
+  user.twoFactorEnabled = true;
   await page.goto('/signin');
   await page.getByLabel('Email address').fill(user.email);
   await page.locator('input[autocomplete="current-password"]').fill('RouterGuard-Test-2026!');
