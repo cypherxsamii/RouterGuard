@@ -631,7 +631,10 @@ export default {
       }
       const integration = ROUTER_INTEGRATIONS.find((item) => item.id === integrationId);
       const channel = integration?.managementChannels?.find((item) => item.protocol === "cwmp_tr069" && item.mode === "device_initiated" && item.state !== "unsupported");
-      if (!integration || !channel || integration.manufacturer.toLowerCase() !== manufacturer.toLowerCase() ||
+      const manufacturerMatches = integration?.id === "generic-cwmp-tr069"
+        ? manufacturer.length >= 2
+        : integration?.manufacturer.toLowerCase() === manufacturer.toLowerCase();
+      if (!integration || !channel || !manufacturerMatches ||
           !integration.models.some((value) => value === "*" || value.toLowerCase() === model.toLowerCase())) {
         return json({ error: "This exact router model does not have a registered TR-069 onboarding candidate. No credentials were created." }, 409, origin ?? undefined);
       }
