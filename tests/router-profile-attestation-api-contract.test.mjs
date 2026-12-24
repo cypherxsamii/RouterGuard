@@ -63,8 +63,8 @@ test('profile attestation is short-lived and intended for browser-local storage'
 });
 
 test('profile attestation rejects non-canonical IPv4 octets before issuing a token', () => {
-  assert.match(route, /\^\(0\|\[1-9\]\[0-9\]\{0,2\}\)\$/);
-  assert.match(route, /Number\(part\) <= 255/);
+  assert.match(workerSource, /\^\(0\|\[1-9\]\[0-9\]\{0,2\}\)\$/);
+  assert.match(workerSource, /Number\(part\) <= 255/);
   assert.match(route, /let profileAttestation: string/);
   assert.match(route, /could not be safely attested/);
 });
