@@ -138,3 +138,12 @@ test('verified adapter evidence must match the selected router integration', () 
   assert.equal(authorizeRouterCommand({ ...base, integrationId: 'tp-link-archer' }, trusted).code, 'integration_mismatch');
   assert.equal(authorizeRouterCommand(base, trusted).allowed, true);
 });
+
+test('accepts only private IPv6 ULA gateways for command policy evaluation',()=>{
+  for(const gateway of ['fc00::1','fd00::1','fd12:3456:789a::1']){
+    assert.equal(authorizeRouterCommand({...base,gateway},trusted).allowed,true,gateway);
+  }
+  for(const gateway of ['::1','fe80::1','2001:4860:4860::8888','fd00::1%eth0','::ffff:192.168.1.1']){
+    assert.equal(authorizeRouterCommand({...base,gateway},trusted).code,'invalid_gateway',gateway);
+  }
+});

@@ -30,3 +30,12 @@ test('rejects non-string gateway values without throwing',()=>{
     assert.equal(gateway.isPrivateGateway(value),false);
   }
 });
+
+test('accepts private IPv6 unique-local gateways only',()=>{
+  for(const value of ['fc00::1','fd00::1','fd12:3456:789a::1','fdff:ffff:ffff:ffff::1']) {
+    assert.equal(gateway.isPrivateGateway(value),true,value);
+  }
+  for(const value of ['::1','fe80::1','2001:4860:4860::8888','::ffff:192.168.1.1','fd00::1%eth0','fd00::zz','']) {
+    assert.equal(gateway.isPrivateGateway(value),false,value);
+  }
+});

@@ -57,3 +57,13 @@ test('unimplemented API and SNMP selections fail closed without HTTP fallback', 
   assert.ok(assistant.includes("if(protocolPreference==='api'||protocolPreference==='snmp')"));
   assert.ok(assistant.includes('No HTTP/HTTPS fallback or router request was made.'));
 });
+
+test('builds bracketed router management URLs for private IPv6 ULA gateways',()=>{
+  assert.equal(urls.buildRouterManagementUrl('fd00::1','auto','',''),'http://[fd00::1]/');
+  assert.equal(urls.buildRouterManagementUrl('fd12:3456:789a::1','https','8443','/login'),'https://[fd12:3456:789a::1]:8443/login');
+});
+test('rejects global, link-local, loopback and zone-scoped IPv6 gateways',()=>{
+  for(const value of ['::1','fe80::1','2001:4860:4860::8888','fd00::1%eth0','::ffff:192.168.1.1']){
+    assert.equal(urls.buildRouterManagementUrl(value,'http','',''),null,value);
+  }
+});
