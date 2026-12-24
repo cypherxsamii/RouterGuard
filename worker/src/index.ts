@@ -494,7 +494,7 @@ export default {
    const rawCount=values[countPath];
    if(typeof rawCount!=="string"||!/^\d{1,5}$/.test(rawCount)||Number(rawCount)>65535)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported");
    const count=Number(rawCount);
-   if(count===0)return await finishHostInventory("empty",JSON.stringify({reportedCount:0,returnedCount:0,truncated:false,hosts:[]}));
+   if(count===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("empty",JSON.stringify({reportedCount:0,returnedCount:0,truncated:false,hosts:[]}));
    return await queueHosts(count);
   }
   if(enrollment.rpc_kind==="hosts"){
