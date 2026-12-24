@@ -288,7 +288,7 @@ function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
     }
     const ancestors = stack.map((item) => item.name.split(":").at(-1));
     const expected = parentPath;
-    const parentMatches = ancestors.length >= expected.length &&
+    const parentMatches = ancestors.length === expected.length &&
       expected.every((part, index) => ancestors[ancestors.length - expected.length + index] === part);
     if (parentMatches && name.split(":").at(-1) === childLocalName) {
       if (prefix && !namespaces.has(prefix)) return null;
@@ -316,7 +316,7 @@ function directChildNamespaceUris(xml, parentPath, childLocalName) {
     }
     const ancestorNames = stack.map((item) => item.name.split(":").at(-1));
     const expectedPath = parentPath;
-    const pathMatches = ancestorNames.length >= expectedPath.length &&
+    const pathMatches = ancestorNames.length === expectedPath.length &&
       expectedPath.every((part, index) => ancestorNames[ancestorNames.length - expectedPath.length + index] === part);
     const parts = name.split(":");
     if (pathMatches && (parts.at(-1) || "") === childLocalName) {
