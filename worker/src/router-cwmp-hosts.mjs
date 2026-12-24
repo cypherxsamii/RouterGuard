@@ -85,7 +85,9 @@ export function normalizeTr181HostInventory(values, limit = MAX_HOSTS, profile =
     const macAddress = normalizeMac(values[prefix + "MACAddress"]);
     const ipAddress = typeof values[prefix + "IPAddress"] === "string" && validIpAddress(values[prefix + "IPAddress"])
       ? values[prefix + "IPAddress"] : "";
-    if (!macAddress || !ipAddress || seenMacs.has(macAddress)) continue;
+    // MAC identity is sufficient to retain a router-reported device when DHCP/IP
+    // details are unavailable; an absent or invalid IP is represented as empty.
+    if (!macAddress || seenMacs.has(macAddress)) continue;
     seenMacs.add(macAddress);
     const rawName = values[prefix + "HostName"];
     const hostName = typeof rawName === "string" && rawName.length <= 253 &&

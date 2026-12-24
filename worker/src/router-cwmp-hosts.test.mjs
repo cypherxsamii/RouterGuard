@@ -150,3 +150,23 @@ test("inventory rejects IPv6 documentation prefix but accepts global and unique-
   const result = normalizeTr181HostInventory(values);
   assert.deepEqual(result.hosts.map((host) => host.ipAddress), ["2001:4860::1", "fd00::20"]);
 });
+
+
+test("inventory retains valid MAC-only devices when the router has no usable IP address", () => {
+  const result = normalizeTr181HostInventory({
+    "Device.Hosts.HostNumberOfEntries": "2",
+    "Device.Hosts.Host.1.MACAddress": "02:aa:bb:cc:dd:41",
+    "Device.Hosts.Host.1.HostName": "sleeping phone",
+    "Device.Hosts.Host.1.Active": "0",
+    "Device.Hosts.Host.2.MACAddress": "02:aa:bb:cc:dd:42",
+    "Device.Hosts.Host.2.IPAddress": "not-an-ip",
+    "Device.Hosts.Host.2.HostName": "unknown address"
+  });
+  assert.equal(result.reportedCount, 2);
+  assert.equal(result.returnedCount, 2);
+  assert.deepEqual(result.hosts.map((host) => host.ipAddress), ["", ""]);
+  assert.deepEqual(result.hosts.map((host) => host.macAddress), [
+    "02:aa:bb:cc:dd:41", "02:aa:bb:cc:dd:42"
+  ]);
+  assert.equal(result.hosts[0].active, false);
+});
