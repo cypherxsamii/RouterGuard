@@ -205,6 +205,7 @@ function validateXmlStructure(xml) {
       attributePattern.lastIndex = attributeOffset;
       const attribute = attributePattern.exec(attributeText);
       if (!attribute || !isValidXmlQualifiedName(attribute[1])) throw new Error("invalid_cwmp_xml_structure");
+      if (attribute[2].slice(1, -1).includes("<")) throw new Error("invalid_cwmp_xml_structure");
       validateXmlReferences(attribute[2].slice(1, -1));
       if (attributeNames.has(attribute[1])) throw new Error("invalid_cwmp_xml_structure");
       attributeNames.add(attribute[1]);
