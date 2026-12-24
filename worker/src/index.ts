@@ -20,6 +20,22 @@ interface Env extends GmailEnv {
   AI?: { run(model: string, input: { messages: Array<{ role: "system" | "user"; content: string }>; max_tokens?: number; temperature?: number }): Promise<{ response?: string }> };
 }
 
+function isPrivateRouterGateway(value: string): boolean {
+  if (typeof value !== "string" || value.length === 0 || value !== value.trim()) return false;
+  const octets = value.split(".");
+  if (octets.length === 4 && octets.every((part) => /^(0|[1-9][0-9]{0,2})$/.test(part) && Number(part) <= 255)) {
+    return octets[0] === "10" || (octets[0] === "172" && Number(octets[1]) >= 16 && Number(octets[1]) <= 31) || (octets[0] === "192" && octets[1] === "168");
+  }
+  if (!value.includes(":") || value.includes("%") || !/^[0-9a-f:]+$/i.test(value)) return false;
+  try {
+    const hostname = new URL("http://[" + value + "]/").hostname.toLowerCase();
+    const address = hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : "";
+    return address.startsWith("fc") || address.startsWith("fd");
+  } catch {
+    return false;
+  }
+}
+
 function allowedOrigins(env: Env): string[] {
   return (env.APP_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);
 }
@@ -580,11 +596,9 @@ export default {
       const integrationId = typeof body.integrationId === "string" ? body.integrationId : "";
       const manufacturer = typeof body.manufacturer === "string" ? body.manufacturer.trim() : "";
       const model = typeof body.model === "string" ? body.model.trim() : "";
-      const octets = gateway.split(".");
-      const validPrivateGateway = octets.length === 4 && octets.every((part) => /^(0|[1-9][0-9]{0,2})$/.test(part) && Number(part) <= 255) &&
-        (Number(octets[0]) === 10 || (Number(octets[0]) === 172 && Number(octets[1]) >= 16 && Number(octets[1]) <= 31) || (Number(octets[0]) === 192 && Number(octets[1]) === 168));
+      const validPrivateGateway = isPrivateRouterGateway(gateway);
       if (!/^[a-zA-Z0-9_-]{8,100}$/.test(profileId) || !validPrivateGateway || manufacturer.length < 2 || manufacturer.length > 80 || model.length < 2 || model.length > 100) {
-        return json({ error: "A valid local profile ID, private IPv4 gateway, manufacturer and model are required." }, 400, origin ?? undefined);
+        return json({ error: "A valid local profile ID, RFC1918 IPv4 or ULA IPv6 gateway, manufacturer and model are required." }, 400, origin ?? undefined);
       }
       const integration = ROUTER_INTEGRATIONS.find((item) => item.id === integrationId);
       if (!integration || integration.manufacturer.toLowerCase() !== manufacturer.toLowerCase() || !integration.models.some((value) => value === "*" || value.toLowerCase() === model.toLowerCase())) {
