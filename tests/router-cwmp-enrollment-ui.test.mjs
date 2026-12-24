@@ -42,3 +42,11 @@ test('CWMP UI explains queued, awaiting and fallback RPC progress', () => {
   assert.ok(component.includes('Waiting for the TR-181 DeviceInfo response.'));
   assert.ok(component.includes('active.rpcStartedAt'));
 });
+
+test('one-time CWMP credentials are cleared and hidden when MFA or the selected router profile changes', () => {
+  assert.ok(component.includes('routerProfileId:string'));
+  assert.ok(component.includes('setIssued({id:data.enrollment.id,routerProfileId:profileId'));
+  assert.ok(component.includes('issued.routerProfileId===profileId'));
+  assert.ok(component.includes('if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber(\'\');setConfirmed(false);return;}'));
+  assert.ok(component.includes('[profileId,manufacturer,model]'));
+});

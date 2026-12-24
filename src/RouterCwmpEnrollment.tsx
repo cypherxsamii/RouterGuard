@@ -3,9 +3,9 @@ import {Copy,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';
 import {getApiBase} from './apiBase';
 type Evidence={channelStatus:'authenticated_fresh'|'not_ready';identityEvidence:'router_reported_identity_authenticated'|'incomplete';observedAt:string|null;deviceInfoComplete:boolean;reasons:string[];routerOwnership:'not_verified';routerControlAuthorized:false};
 type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;observedManufacturer:string|null;observedProductClass:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null;rpcState:'idle'|'queued'|'awaiting_response';rpcProfile:'igd'|'device2';rpcStartedAt:string|null;evidence?:Evidence};
-type IssuedConnection={id:string;acsUrl:string;username:string;password:string;expiresAt:string};
+type IssuedConnection={id:string;routerProfileId:string;acsUrl:string;username:string;password:string;expiresAt:string};
 const API_BASE=getApiBase();
-export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{profileId:string;manufacturer:string;model:string}){
+export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEnabled}:{profileId:string;manufacturer:string;model:string;mfaEnabled:boolean}){
  const [serialNumber,setSerialNumber]=useState('');
  const [confirmed,setConfirmed]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -13,16 +13,17 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
  const [issued,setIssued]=useState<IssuedConnection|null>(null);
  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
  const supported=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m';
- const loadStatus=useCallback(async()=>{if(!API_BASE)return;try{const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{credentials:'include',cache:'no-store'});const data=await response.json().catch(()=>({}));if(response.ok&&Array.isArray(data.enrollments))setEnrollments(data.enrollments as Enrollment[]);}catch{}},[]);
- useEffect(()=>{void loadStatus();const timer=window.setInterval(()=>{void loadStatus();},15000);return()=>window.clearInterval(timer);},[loadStatus]);
+ const loadStatus=useCallback(async()=>{if(!API_BASE||!mfaEnabled)return;try{const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{credentials:'include',cache:'no-store'});const data=await response.json().catch(()=>({}));if(response.ok&&Array.isArray(data.enrollments))setEnrollments(data.enrollments as Enrollment[]);}catch{}},[mfaEnabled]);
+ useEffect(()=>{if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);return;}void loadStatus();const timer=window.setInterval(()=>{void loadStatus();},15000);return()=>window.clearInterval(timer);},[loadStatus,mfaEnabled]);
+ useEffect(()=>{setIssued(null);setSerialNumber('');setConfirmed(false);setMessage('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');},[profileId,manufacturer,model]);
  async function createEnrollment(){
-  if(!API_BASE||!profileId||!supported||!confirmed)return;
+  if(!API_BASE||!profileId||!supported||!confirmed||!mfaEnabled)return;
   setBusy(true);setMessage('Creating a unique one-time router credential. This action does not change router settings.');
   try{
    const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,integrationId:'huawei-hg8546m',manufacturer,model,serialNumber:serialNumber.trim(),ownerConfirmed:true})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data?.connection?.password)throw new Error(data?.error||'Could not create the router connection.');
-   setIssued({id:data.enrollment.id,acsUrl:data.connection.acsUrl,username:data.connection.username,password:data.connection.password,expiresAt:data.connection.expiresAt||data.enrollment.expiresAt});
+   setIssued({id:data.enrollment.id,routerProfileId:profileId,acsUrl:data.connection.acsUrl,username:data.connection.username,password:data.connection.password,expiresAt:data.connection.expiresAt||data.enrollment.expiresAt});
    setMessage('Credentials generated. Copy them into the router’s TR-069 / CWMP / ACS settings only if that section is under your control.');
    await loadStatus();
   }catch(error){setMessage(error instanceof Error?error.message:'Could not create the router connection.');}
@@ -41,7 +42,8 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
  return <section style={{display:'grid',gap:10,padding:14,border:'1px solid var(--border,#334155)',borderRadius:12,marginBottom:14}}>
   <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><ShieldCheck size={17}/><b>Customer-side secure router connection (TR-069)</b><span style={{fontSize:12,opacity:.75}}>No PC agent / no extra gateway</span></div>
   <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard. This is a management connection, not an inline traffic gateway. Exact HG8546M firmware support and editable ACS settings are not yet verified.</p>
-  {active&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>
+  {!mfaEnabled&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>Enable authenticator-based two-factor authentication in Settings before creating or viewing CWMP enrollment credentials.</div>}
+  {mfaEnabled&&active&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>
    <b>ACS status: {active.status==='connected'?'CWMP credential authenticated; identity evidence assessed separately':'Waiting for the router to contact RouterGuard'}</b>
    <div aria-label="CWMP identity evidence" style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
     <b style={{fontSize:13}}>Router identity evidence: {active.evidence?.channelStatus==='authenticated_fresh'?'Fresh authenticated evidence':'Not verified / needs attention'}</b>
@@ -66,12 +68,12 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model}:{pro
    <small style={{display:'block',marginTop:5}}>This read-only query is best-effort. RouterGuard tries the legacy TR-098 data model, then one TR-181 Device data-model fallback when the legacy identity response is incomplete or unsupported. It does not expose live traffic, connected-device lists or blocking controls.</small>
    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}><button type="button" className="outline" onClick={()=>void loadStatus()} disabled={busy}><RefreshCw size={14}/> Refresh status</button><button type="button" className="outline" onClick={()=>void revoke(active.id)} disabled={busy}><Unplug size={14}/> Revoke</button></div>
   </div>}
-  {!active&&<div style={{display:'grid',gap:8}}>
+  {mfaEnabled&&!active&&<div style={{display:'grid',gap:8}}>
    <label style={{display:'grid',gap:4,fontSize:12}}>Router serial number (required for exact device binding)<input required maxLength={160} value={serialNumber} onChange={event=>setSerialNumber(event.target.value.slice(0,160))} autoComplete="off" placeholder="Enter the serial shown on the router label or admin portal" style={{padding:9,borderRadius:7,border:'1px solid var(--border,#64748b)',background:'transparent',color:'inherit'}}/></label>
    <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12}}><input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>I administer this router and am authorized to configure its TR-069 / ACS connection.</label>
    <button type="button" className="outline" onClick={()=>void createEnrollment()} disabled={busy||!confirmed||!serialNumber.trim()}>{busy?'Working…':'Generate RouterGuard ACS credentials'}</button>
   </div>}
-  {issued&&<div style={{display:'grid',gap:8,padding:10,border:'1px solid var(--border,#64748b)',borderRadius:8}}>
+  {mfaEnabled&&issued&&issued.routerProfileId===profileId&&<div style={{display:'grid',gap:8,padding:10,border:'1px solid var(--border,#64748b)',borderRadius:8}}>
    <b>Unique RouterGuard credentials — copy now</b>
    {([{label:'ACS URL',value:issued.acsUrl},{label:'ACS username',value:issued.username},{label:'ACS password',value:issued.password}] as const).map(item=><div key={item.label} style={{display:'grid',gap:4}}><small>{item.label}</small><div style={{display:'flex',gap:6}}><input readOnly value={item.value} style={{minWidth:0,flex:1,padding:8,borderRadius:6,border:'1px solid var(--border,#64748b)',background:'transparent',color:'inherit'}}/><button type="button" className="outline" onClick={()=>void copy(item.value)} aria-label={'Copy '+item.label}><Copy size={14}/></button></div></div>)}
    <small>The password is shown only in this page session; RouterGuard stores its hash, not the plaintext password. This credential expires automatically after 90 days. If lost, revoke this enrollment and generate a new one.</small>
