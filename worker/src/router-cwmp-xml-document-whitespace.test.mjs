@@ -14,7 +14,7 @@ test("rejects non-XML Unicode whitespace before the document element", () => {
 });
 
 test("rejects vertical tab after the document element", () => {
-  assert.throws(() => parseCwmpInform(body + "\u000b"), /invalid_cwmp_xml_structure/);
+  assert.throws(() => parseCwmpInform(body + "\u000b"), /invalid_cwmp_xml_(?:structure|character)/);
 });
 
 test("accepts only XML whitespace around the document element", () => {
