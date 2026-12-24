@@ -1,4 +1,4 @@
-name: Package RouterGuard Chrome Extension
+name: Validate deferred RouterGuard connector
 
 on:
   push:
@@ -15,22 +15,12 @@ on:
   workflow_dispatch:
 
 jobs:
-  validate-and-package:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Validate extension manifest and permissions
+      - name: Validate deferred connector has no PC-agent dependency
         run: node --test tests/extension-manifest.test.mjs
-      - name: Create distributable ZIP
-        run: |
-          cd extension
-          zip -r ../routerguard-chrome-extension.zip .
-      - name: Upload extension ZIP
-        uses: actions/upload-artifact@v4
-        with:
-          name: routerguard-chrome-extension
-          path: routerguard-chrome-extension.zip
-          if-no-files-found: error
