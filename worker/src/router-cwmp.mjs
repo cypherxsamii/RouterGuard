@@ -162,7 +162,7 @@ function validateXmlStructure(xml) {
       throw new Error("invalid_cwmp_xml_structure");
     }
   }
-  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s+[^<>]*?)?\s*\/?>(?:)|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:[ \t\r\n]+[^<>]*?)?[ \t\r\n]*\/?>(?:)|[^<]+|</g;
   const stack = [];
   let rootName = "";
   let elementCount = 0;
@@ -196,11 +196,11 @@ function validateXmlStructure(xml) {
     }
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
     namespaces.set("xml", "http://www.w3.org/XML/1998/namespace");
-    const attributeText = token.slice(name.length + 1).replace(/\s*\/?>$/, "");
+    const attributeText = token.slice(name.length + 1).replace(/[ \t\r\n]*\/?>$/, "");
     const attributes = [];
     const attributeNames = new Set();
     let attributeOffset = 0;
-    const attributePattern = /\s+([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*("[^"]*"|'[^']*')/y;
+    const attributePattern = /[ \t\r\n]+([A-Za-z_][A-Za-z0-9_.:-]*)[ \t\r\n]*=[ \t\r\n]*("[^"]*"|'[^']*')/y;
     while (attributeOffset < attributeText.length) {
       attributePattern.lastIndex = attributeOffset;
       const attribute = attributePattern.exec(attributeText);
