@@ -45,7 +45,7 @@ export function parseBasicAuthorization(header) {
 function decodeXmlAttributeValue(value) {
   // XML attribute-value normalization maps literal tab, LF, and CR to spaces;
   // character references are expanded afterward and retain their referenced character.
-  const normalized = value.replace(/\\r\\n?/g, "\\n").replace(/[\\t\\n]/g, " ");
+  const normalized = value.replace(/\r\n?/g, "\n").replace(/[\t\n]/g, " ");
   return decodeXmlText(normalized, false);
 }
 function decodeXmlText(value, trim = true) {
