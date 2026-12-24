@@ -67,18 +67,18 @@ test("TR-098 IGD inventory uses only LANDevice.1 and normalizes bounded host fie
   const paths = buildTr181HostParameterPaths(1, 64, "igd");
   assert.deepEqual(paths, [
     "InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries",
-    "InternetGatewayDevice.LANDevice.1.Host.1.HostName",
-    "InternetGatewayDevice.LANDevice.1.Host.1.IPAddress",
-    "InternetGatewayDevice.LANDevice.1.Host.1.MACAddress",
-    "InternetGatewayDevice.LANDevice.1.Host.1.Active",
-    "InternetGatewayDevice.LANDevice.1.Host.1.InterfaceType"
+    "InternetGatewayDevice.LANDevice.1.Hosts.Host.1.HostName",
+    "InternetGatewayDevice.LANDevice.1.Hosts.Host.1.IPAddress",
+    "InternetGatewayDevice.LANDevice.1.Hosts.Host.1.MACAddress",
+    "InternetGatewayDevice.LANDevice.1.Hosts.Host.1.Active",
+    "InternetGatewayDevice.LANDevice.1.Hosts.Host.1.InterfaceType"
   ]);
   const result = normalizeTr181HostInventory({
     "InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries": "1",
-    "InternetGatewayDevice.LANDevice.1.Host.1.HostName": "ONT client",
-    "InternetGatewayDevice.LANDevice.1.Host.1.IPAddress": "192.168.1.20",
-    "InternetGatewayDevice.LANDevice.1.Host.1.MACAddress": "aa:bb:cc:dd:ee:20",
-    "InternetGatewayDevice.LANDevice.1.Host.1.Active": "1"
+    "InternetGatewayDevice.LANDevice.1.Hosts.Host.1.HostName": "ONT client",
+    "InternetGatewayDevice.LANDevice.1.Hosts.Host.1.IPAddress": "192.168.1.20",
+    "InternetGatewayDevice.LANDevice.1.Hosts.Host.1.MACAddress": "aa:bb:cc:dd:ee:20",
+    "InternetGatewayDevice.LANDevice.1.Hosts.Host.1.Active": "1"
   }, 64, "igd");
   assert.equal(result.returnedCount, 1);
   assert.equal(result.hosts[0].hostName, "ONT client");
