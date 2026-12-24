@@ -450,3 +450,20 @@ test("CWMP parsers enforce case-sensitive nested protocol field names", () => {
     /invalid_cwmp_fault_response/
   );
 });
+
+test("XML declaration target is case-sensitive while UTF-8 encoding labels remain case-insensitive", () => {
+  const validEncodingCase = inform().replace(
+    '<?xml version="1.0"?>',
+    '<?xml version="1.0" encoding="uTf-8"?>'
+  );
+  assert.equal(parseCwmpInform(validEncodingCase).manufacturer, "Example Networks");
+
+  const uppercaseDeclaration = inform().replace("<?xml", "<?XML");
+  assert.throws(() => parseCwmpInform(uppercaseDeclaration), /invalid_cwmp_xml_structure/);
+
+  const parameterResponse = '<?xml version="1.0"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpParameterValuesResponse(parameterResponse.replace("<?xml", "<?XML")), /invalid_cwmp_parameter_values_response/);
+
+  const faultResponse = '<?xml version="1.0"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpFaultResponse(faultResponse.replace("<?xml", "<?XML")), /invalid_cwmp_fault_response/);
+});
