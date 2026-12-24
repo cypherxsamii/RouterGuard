@@ -50,3 +50,12 @@ test('one-time CWMP credentials are cleared and hidden when MFA or the selected 
   assert.ok(component.includes('if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber(\'\');setConfirmed(false);return;}'));
   assert.ok(component.includes('[profileId,manufacturer,model]'));
 });
+
+test('CWMP enrollment status failures are surfaced instead of silently appearing empty', () => {
+  assert.ok(component.includes("response.status===401"));
+  assert.ok(component.includes("response.status===403"));
+  assert.ok(component.includes('Router connection status could not be refreshed.'));
+  assert.ok(component.includes('Router connection status could not be reached.'));
+  assert.ok(component.includes('Router connection status returned an invalid response.'));
+  assert.equal(component.includes('}catch{}'), false);
+});

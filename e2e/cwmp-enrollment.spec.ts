@@ -108,3 +108,14 @@ test('CWMP enrollment credentials are gated behind authenticator-based MFA', asy
   await expect(page.getByLabel('Router serial number (required for exact device binding)')).toHaveCount(0);
   expect(enrollmentRequests).toBe(0);
 });
+
+test('CWMP enrollment status API failures are visible to the user', async ({ page }) => {
+  await prepareWorkspace(page, true);
+  await page.route('**/mock-api/api/router/cwmp/enrollments', async route => {
+    await route.fulfill({ status: 503, json: { error: 'CWMP enrollment is not enabled until the reviewed database migration is applied.' } });
+  });
+  await page.goto('/app');
+  await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
+  await expect(page.getByText('CWMP enrollment is not enabled until the reviewed database migration is applied.')).toBeVisible();
+  await expect(page.getByText('Customer-side secure router connection (TR-069)')).toBeVisible();
+});
