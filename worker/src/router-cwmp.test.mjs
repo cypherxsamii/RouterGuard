@@ -589,7 +589,7 @@ test("CWMP XML parser enforces nesting-depth and total-element limits", () => {
   const excessiveDepth = valid.replace("</cwmp:Inform></soap:Body>", "</cwmp:Inform>" + overDepthLimit + "</soap:Body>");
   assert.throws(() => parseCwmpInform(excessiveDepth), /invalid_cwmp_xml_structure/);
 
-  const openingElements = valid.match(/<(?!\\?|!|\\/)[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s[^<>]*?)?\\s*\\/?>(?!)/g) || [];
+  const openingElements = valid.match(/<(?![!?/])[^>]+>/g) || [];
   const atElementLimit = valid.replace("</cwmp:Inform></soap:Body>", "</cwmp:Inform>" + "<Extension/>".repeat(4096 - openingElements.length) + "</soap:Body>");
   assert.equal(parseCwmpInform(atElementLimit).manufacturer, "Example Networks");
 
