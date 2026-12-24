@@ -65,12 +65,12 @@ function decodeXmlText(value, trim = true) {
   return trim ? decoded.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "") : decoded;
 }
 function readElement(xml, localName) {
-  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
+  const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s(?:"[^"]*"|'[^']*'|[^>])*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
   return match ? decodeXmlText(match[2]) : "";
 }
 function readUniqueIdentityElement(xml, localName, expectedNamespace) {
-  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?(?:\\/?>)", "g");
-  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "g");
+  const tagPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s(?:"[^"]*"|'[^']*'|[^>])*)?(?:\\/?>)", "g");
+  const elementPattern = new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s(?:"[^"]*"|'[^']*'|[^>])*)?>([\\s\\S]*?)<\\/\\1\\s*>", "g");
   const tags = [...xml.matchAll(tagPattern)];
   const elements = [...xml.matchAll(elementPattern)];
   const namespaces = elementNamespaceUris(xml, localName);
@@ -614,7 +614,7 @@ export function readCwmpHeaderId(xml) {
   try { rootName = validateXmlStructure(safeXml); } catch { throw new Error("invalid_cwmp_xml"); }
   if (!/^(?:[A-Za-z0-9_.-]+:)?Envelope$/.test(rootName)) throw new Error("invalid_cwmp_xml");
   const rootPrefix = rootName.includes(":") ? rootName.slice(0, rootName.indexOf(":")) : "";
-  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b([^>]*)>"));
+  const rootTagMatch = safeXml.match(new RegExp("<" + rootName + "\\b((?:"[^"]*"|'[^']*'|[^>])*)>"));
   const rootAttributes = rootTagMatch?.[1] || "";
   const namespaceMap = new Map();
   const collectNamespaces = (attributes) => {
