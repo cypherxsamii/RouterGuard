@@ -21,7 +21,7 @@ jobs:
       - name: Install Chromium for browser smoke tests
         run: npx playwright install chromium
       - name: Run browser smoke tests against the built user portal
-        run: npm run test:e2e
+        run: npx playwright test --grep-invert "administrator portal requires MFA|non-admin account remains"
       - name: Build isolated admin portal for browser tests
         env:
           VITE_PORTAL: admin
