@@ -470,18 +470,37 @@ export default {
  if(/<(?:[A-Za-z0-9_.-]+:)?Fault(?:\s|>)/i.test(xml)){
   if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP fault.",{status:409,headers:{"cache-control":"no-store"}});
   try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");parseCwmpFaultResponse(xml);}catch{return new Response("Mismatched or invalid CWMP fault response.",{status:400,headers:{"cache-control":"no-store"}});}
-  if(enrollment.rpc_profile==="igd")return await queueDevice2Fallback();
-  const completedAt=new Date().toISOString();
-  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json='{}',device_info_updated_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?").bind(completedAt,completedAt,enrollment.id,enrollment.rpc_id,completedAt).run();
-  if((completed.meta?.changes??0)!==1)return new Response("CWMP response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
-  return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
+  if(enrollment.rpc_kind==="device_info"&&enrollment.rpc_profile==="igd")return await queueDevice2Fallback();
+  if(enrollment.rpc_kind==="device_info")return await queueHostsCount();
+  return await finishHostInventory("unsupported");
  }
  if(/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(xml)){
   if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP RPC response.",{status:409,headers:{"cache-control":"no-store"}});
-  let values:Record<string,string>;try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");values=parseCwmpParameterValuesResponse(xml);}catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
-  const requiredIdentityFields=["manufacturer","model","hardwareVersion","softwareVersion"];const completeIdentity=requiredIdentityFields.every(field=>typeof values[field]==="string"&&values[field].trim().length>0);if(!completeIdentity&&enrollment.rpc_profile==="igd")return await queueDevice2Fallback();
+  let values:Record<string,string>;
+  try{
+   if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");
+   const mode=enrollment.rpc_kind==="hosts"?"hosts":enrollment.rpc_kind==="hosts_count"?"hosts_count":"device_info";
+   values=parseCwmpParameterValuesResponse(xml,mode);
+  }catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
+  if(enrollment.rpc_kind==="hosts_count"){
+   const rawCount=values["Device.Hosts.HostNumberOfEntries"];
+   if(typeof rawCount!=="string"||!/^\\d{1,5}$/.test(rawCount)||Number(rawCount)>65535)return await finishHostInventory("unsupported");
+   const count=Number(rawCount);
+   if(count===0)return await finishHostInventory("empty",JSON.stringify({reportedCount:0,returnedCount:0,truncated:false,hosts:[]}));
+   return await queueHosts(count);
+  }
+  if(enrollment.rpc_kind==="hosts"){
+   try{
+    const inventory=normalizeTr181HostInventory(values,Math.max(1,Math.min(64,enrollment.rpc_host_count||64)));
+    return await finishHostInventory(inventory.returnedCount===0?"empty":"available",JSON.stringify(inventory));
+   }catch{return await finishHostInventory("unsupported");}
+  }
+  const requiredIdentityFields=["manufacturer","model","hardwareVersion","softwareVersion"];
+  const completeIdentity=requiredIdentityFields.every(field=>typeof values[field]==="string"&&values[field].trim().length>0);
+  if(!completeIdentity&&enrollment.rpc_profile==="igd")return await queueDevice2Fallback();
   const completedAt=new Date().toISOString();
-  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json=?,device_info_updated_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?").bind(JSON.stringify(values),completedAt,completedAt,enrollment.id,enrollment.rpc_id,completedAt).run();
+  const nextId="rg-"+crypto.randomUUID().replace(/-/g,"");
+  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json=?,device_info_updated_at=?,rpc_state='queued',rpc_id=?,rpc_started_at=?,rpc_profile='device2',rpc_kind='hosts_count',rpc_host_count=0,connected_hosts_status='pending',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='device_info' AND status IN ('pending','connected') AND expires_at>?").bind(JSON.stringify(values),completedAt,nextId,completedAt,completedAt,enrollment.id,enrollment.rpc_id,completedAt).run();
   if((completed.meta?.changes??0)!==1)return new Response("CWMP response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  }
