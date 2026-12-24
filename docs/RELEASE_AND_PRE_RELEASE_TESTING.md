@@ -54,3 +54,13 @@ Automated builds and preview deployments do not prove that the deployed Worker, 
 - [ ] Record the tested commit, Worker version, Pages URLs, test date and pass/fail outcomes. Never record passwords, OTPs, recovery codes or OAuth secrets.
 
 A green checklist must be based on actual browser sessions and received messages, not code inspection alone. Do not deploy secrets, run remote D1 migrations or change production accounts as part of preview testing.
+
+## Automated GitHub release channels
+
+The repository now validates pull requests and version tags with the same release checks before creating release metadata.
+
+- Stable tag format: `vMAJOR.MINOR.PATCH` (for example, `v1.2.0`). The workflow publishes a normal GitHub Release and marks it latest.
+- Pre-release tag formats: `vMAJOR.MINOR.PATCH-alpha.N`, `-beta.N` or `-rc.N`. The workflow publishes the release as a pre-release, not as the latest stable release.
+- Before publishing, the workflow runs the full Node test suite, builds both user and admin portals, runs desktop and mobile Playwright tests, applies migrations to an isolated local D1 database, and type-checks the Worker.
+- The workflow creates GitHub release notes from merged PRs. It does not deploy Cloudflare Pages, deploy the Worker, apply remote D1 migrations, update router firmware or auto-update an installed client.
+- Create a version tag only after the matching production deployment and owner release approval have been confirmed. A pre-release tag is release metadata; it does not create a separate hosted beta website or change the live Pages deployment.
