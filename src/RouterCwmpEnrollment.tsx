@@ -13,7 +13,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  const [issued,setIssued]=useState<IssuedConnection|null>(null);
  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
  const supported=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m';
- const loadStatus=useCallback(async()=>{if(!API_BASE||!mfaEnabled)return;try{const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{credentials:'include',cache:'no-store'});const data=await response.json().catch(()=>({}));if(response.ok&&Array.isArray(data.enrollments))setEnrollments(data.enrollments as Enrollment[]);}catch{}},[]);
+ const loadStatus=useCallback(async()=>{if(!API_BASE||!mfaEnabled)return;try{const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{credentials:'include',cache:'no-store'});const data=await response.json().catch(()=>({}));if(response.ok&&Array.isArray(data.enrollments))setEnrollments(data.enrollments as Enrollment[]);}catch{}},[mfaEnabled]);
  useEffect(()=>{if(!mfaEnabled)return;void loadStatus();const timer=window.setInterval(()=>{void loadStatus();},15000);return()=>window.clearInterval(timer);},[loadStatus,mfaEnabled]);
  async function createEnrollment(){
   if(!API_BASE||!profileId||!supported||!confirmed||!mfaEnabled)return;
