@@ -30,6 +30,7 @@ test('Update Center separates stable and pre-release channels without auto-insta
       json: [
         { tag_name: 'v1.1.0-beta.1', name: 'RouterGuard 1.1.0 Beta 1', html_url: 'https://github.com/cypherxsamii/RouterGuard/releases/tag/v1.1.0-beta.1', body: 'Beta notes', published_at: '2026-12-24T12:00:00Z', prerelease: true, draft: false },
         { tag_name: 'v1.0.0', name: 'RouterGuard 1.0.0', html_url: 'https://github.com/cypherxsamii/RouterGuard/releases/tag/v1.0.0', body: 'Stable notes', published_at: '2026-12-23T12:00:00Z', prerelease: false, draft: false },
+        { tag_name: 'v1.2.0', name: 'RouterGuard 1.2.0', html_url: 'https://github.com/cypherxsamii/RouterGuard/releases/tag/v1.2.0', body: 'Newer version published earlier', published_at: '2026-12-20T12:00:00Z', prerelease: false, draft: false },
       ],
     });
   });
@@ -37,7 +38,7 @@ test('Update Center separates stable and pre-release channels without auto-insta
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
   await page.getByRole('button', { name: 'Updates' }).click();
-  await expect(page.getByRole('heading', { name: 'RouterGuard 1.0.0' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'RouterGuard 1.2.0' })).toBeVisible();
   await expect(page.locator('.update-current b')).toHaveText('v' + packageMetadata.version);
 
   await page.getByLabel('Update channel').selectOption('prerelease');
