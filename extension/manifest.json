@@ -1,23 +1,17 @@
 {
   "manifest_version": 3,
-  "name": "RouterGuard Network Connector",
+  "name": "RouterGuard Connector (Deferred)",
   "version": "0.1.0",
-  "description": "Permission-based local network discovery bridge for RouterGuard.",
+  "description": "Deferred placeholder. The RouterGuard web portal does not require a PC agent or browser connector.",
   "permissions": [
-    "storage",
-    "nativeMessaging",
-    "alarms"
-  ],
-  "optional_host_permissions": [
-    "http://*/*",
-    "https://*/*"
+    "storage"
   ],
   "background": {
     "service_worker": "service-worker.js"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "RouterGuard Connector"
+    "default_title": "RouterGuard Connector (Deferred)"
   },
   "minimum_chrome_version": "116"
 }
