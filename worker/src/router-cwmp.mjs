@@ -157,7 +157,7 @@ const MAX_CWMP_XML_ELEMENTS = 4096;
 function validateXmlStructure(xml) {
   const processingInstruction = xml.match(/<\?/g) || [];
   if (processingInstruction.length > 0) {
-    const declaration = xml.match(/^<\?xml\s+version=(["'])1\.0\1(?:\s+encoding=(["'])[Uu][Tt][Ff]-8\2)?(?:\s+standalone=(["'])(?:yes|no)\3)?\s*\?>/);
+    const declaration = xml.match(/^<\?xml[ \t\r\n]+version=(["'])1\.0\1(?:[ \t\r\n]+encoding=(["'])[Uu][Tt][Ff]-8\2)?(?:[ \t\r\n]+standalone=(["'])(?:yes|no)\3)?[ \t\r\n]*\?>/);
     if (!declaration || xml.indexOf("<?", declaration[0].length) !== -1) {
       throw new Error("invalid_cwmp_xml_structure");
     }
@@ -174,7 +174,7 @@ function validateXmlStructure(xml) {
     if (token.startsWith("<!--") || token.startsWith("<?")) continue;
     if (!token.startsWith("<")) {
       validateXmlReferences(token);
-      if (stack.length === 0 && token.trim() !== "") throw new Error("invalid_cwmp_xml_structure");
+      if (stack.length === 0 && /[^ \t\r\n]/.test(token)) throw new Error("invalid_cwmp_xml_structure");
       continue;
     }
     if (token === "<") throw new Error("invalid_cwmp_xml_structure");
