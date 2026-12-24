@@ -17,7 +17,7 @@ test("SOAP Fault detail descendants do not count as direct Fault fields", () => 
     </soap:Body>
   </soap:Envelope>`;
 
-  assert.equal(parseCwmpFaultResponse(xml), true);
+  assert.throws(() => parseCwmpFaultResponse(xml), /invalid_cwmp_fault_response/);
 });
 
 test("nested SOAP Body paths do not satisfy direct Envelope child checks", () => {
