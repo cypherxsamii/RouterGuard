@@ -6,6 +6,7 @@ import { parseCwmpParameterValuesResponse } from '../worker/src/router-cwmp.mjs'
 const worker = await readFile(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
 const migration = await readFile(new URL('../worker/migrations/0008_router_cwmp_enrollments.sql', import.meta.url), 'utf8');
 const expiryMigration = await readFile(new URL('../worker/migrations/0009_router_cwmp_credential_expiry.sql', import.meta.url), 'utf8');
+const dataModelMigration = await readFile(new URL('../worker/migrations/0011_router_cwmp_data_model_fallback.sql', import.meta.url), 'utf8');
 const registry = await readFile(new URL('../worker/src/router-integrations.ts', import.meta.url), 'utf8');
 const ui = await readFile(new URL('../src/RouterCwmpEnrollment.tsx', import.meta.url), 'utf8');
 
@@ -226,4 +227,27 @@ test('CWMP parameter response parser enforces CWMP namespaces and exact paramete
   assert.throws(() => parseCwmpParameterValuesResponse(valid.replace('</cwmp:ParameterValueStruct>', '<cwmp:Name>Device.DeviceInfo.ModelName</cwmp:Name></cwmp:ParameterValueStruct>')), /invalid_cwmp_parameter_values_response/);
   const nestedDecoys = valid.replace('<cwmp:GetParameterValuesResponse>', '<cwmp:GetParameterValuesResponse><evil:Wrapper><evil:ParameterList><evil:ParameterValueStruct><evil:Name>Device.DeviceInfo.ModelName</evil:Name><evil:Value>decoy</evil:Value></evil:ParameterValueStruct></evil:ParameterList></evil:Wrapper>');
   assert.deepEqual(parseCwmpParameterValuesResponse(nestedDecoys), { model: 'HG8546M' });
+});
+
+test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Device data model', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  assert.ok(dataModelMigration.includes("ADD COLUMN rpc_profile TEXT NOT NULL DEFAULT 'igd'"));
+  assert.ok(dataModelMigration.includes("CHECK (rpc_profile IN ('igd','device2'))"));
+  assert.ok(route.includes('rpc_profile:"igd"|"device2"'));
+  assert.ok(route.includes('rpc_profile FROM router_cwmp_enrollments'));
+  assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile)'));
+  assert.ok(route.includes('const queueDevice2Fallback=async()'));
+  assert.ok(route.includes("rpc_profile='device2'"));
+  assert.ok(route.includes("AND rpc_profile='igd'"));
+  assert.ok(route.includes('if(enrollment.rpc_profile==="igd")return await queueDevice2Fallback()'));
+  assert.ok(route.includes('Object.keys(values).length===0&&enrollment.rpc_profile==="igd"'));
+  assert.ok(route.includes("rpc_profile='igd',updated_at=?"));
+});
+
+test('CWMP RPC timeout, credential expiry and revocation reset the data-model retry state', () => {
+  const scheduled = worker.split('async scheduled(')[1]?.split('async fetch(')[0] ?? '';
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  assert.ok(scheduled.includes("rpc_profile='igd'"));
+  assert.ok(route.includes("rpc_profile='igd',updated_at=? WHERE id=? AND rpc_state=?"));
+  assert.ok(route.includes("rpc_profile=CASE WHEN rpc_state='idle' THEN 'igd' ELSE rpc_profile END"));
 });
