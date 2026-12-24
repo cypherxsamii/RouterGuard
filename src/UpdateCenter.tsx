@@ -3,7 +3,7 @@ import {CheckCircle2,ExternalLink,RefreshCw,ShieldCheck,Sparkles} from 'lucide-r
 
 type Release={tag_name:string;name:string;html_url:string;body:string;published_at:string;prerelease:boolean;draft:boolean};
 type Channel='stable'|'prerelease';
-const CURRENT_VERSION='0.1.0';
+const CURRENT_VERSION=import.meta.env.VITE_APP_VERSION||'0.1.0';
 const RELEASES_URL='https://api.github.com/repos/cypherxsamii/RouterGuard/releases?per_page=30';
 const RELEASE_PAGE='https://github.com/cypherxsamii/RouterGuard/releases';
 
