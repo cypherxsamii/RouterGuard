@@ -6,9 +6,6 @@ import {assessFeatureAccess,type RouterPlan} from './routerAccessPolicy';
 import {isPrivateGateway} from './routerGateway';
 import {buildRouterManagementUrl} from './routerManagementUrl';
 
- const parts=value.split('.');
- return parts.length===4&&parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31));
-}
 
 export function DevicesPage({gateway}:{gateway:string}){
  const canOpen=isPrivateGateway(gateway);
