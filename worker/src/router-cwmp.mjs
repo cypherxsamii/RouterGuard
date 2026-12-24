@@ -44,7 +44,7 @@ export function parseBasicAuthorization(header) {
 }
 function decodeXmlText(value, trim = true) {
   if (/<[^>]*>/.test(value)) throw new Error("invalid_cwmp_xml_value");
-  const decoded = value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, code) => {
+  const decoded = value.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (entity, code) => {
     if (code === "amp") return "&";
     if (code === "lt") return "<";
     if (code === "gt") return ">";
@@ -113,7 +113,7 @@ function validateXmlReferences(value) {
       offset = semicolon + 1;
       continue;
     }
-    const numeric = entity.match(/^#(x[0-9a-f]+|[0-9]+)$/i);
+    const numeric = entity.match(/^#(x[0-9a-fA-F]+|[0-9]+)$/);
     if (!numeric) throw new Error("unsupported_cwmp_xml_entity");
     const codePoint = numeric[1][0].toLowerCase() === "x"
       ? Number.parseInt(numeric[1].slice(1), 16)

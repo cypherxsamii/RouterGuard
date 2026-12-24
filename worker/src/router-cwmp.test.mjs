@@ -467,3 +467,20 @@ test("XML declaration target is case-sensitive while UTF-8 encoding labels remai
   const faultResponse = '<?xml version="1.0"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
   assert.throws(() => parseCwmpFaultResponse(faultResponse.replace("<?xml", "<?XML")), /invalid_cwmp_fault_response/);
 });
+
+
+test("CWMP parsers reject uppercase X in hexadecimal XML character references", () => {
+  const validInform = inform({ Manufacturer: "Example &#x4E;etworks" });
+  assert.equal(parseCwmpInform(validInform).manufacturer, "Example Networks");
+  assert.equal(parseCwmpInform(inform({ Manufacturer: "Example &#x4e;etworks" })).manufacturer, "Example Networks");
+  assert.throws(
+    () => parseCwmpInform(inform({ Manufacturer: "Example &#X4E;etworks" })),
+    /unsupported_cwmp_xml_entity/
+  );
+
+  const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList><ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG&#X2D;Example</Value></ParameterValueStruct></ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpParameterValuesResponse(parameterResponse), /unsupported_cwmp_xml_entity/);
+
+  const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Failure &#X3A; retry</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.throws(() => parseCwmpFaultResponse(faultResponse), /invalid_cwmp_fault_response/);
+});
