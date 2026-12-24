@@ -418,3 +418,35 @@ test("CWMP parsers enforce XML case-sensitive protocol element names", () => {
     /invalid_cwmp_xml/
   );
 });
+
+
+test("CWMP parsers enforce case-sensitive nested protocol field names", () => {
+  const validInform = inform();
+  for (const [name, lowerName] of [
+    ["Manufacturer", "manufacturer"],
+    ["OUI", "oui"],
+    ["ProductClass", "productClass"],
+    ["SerialNumber", "serialNumber"]
+  ]) {
+    const xml = validInform
+      .replace(`<${name}>`, `<${lowerName}>`)
+      .replace(`</${name}>`, `</${lowerName}>`);
+    assert.throws(() => parseCwmpInform(xml), /cwmp_device_identity_invalid/);
+  }
+
+  const headerIdCase = validInform
+    .replace("<cwmp:ID ", "<cwmp:id ")
+    .replace("</cwmp:ID>", "</cwmp:id>");
+  assert.throws(() => parseCwmpInform(headerIdCase), /cwmp_header_id_or_namespace_invalid/);
+
+  const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList><ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG-Example</Value></ParameterValueStruct></ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(parameterResponse.replace("<ParameterList>", "<parameterList>").replace("</ParameterList>", "</parameterList>")), {});
+  assert.deepEqual(parseCwmpParameterValuesResponse(parameterResponse.replace("<Name>", "<name>").replace("</Name>", "</name>")), {});
+  assert.deepEqual(parseCwmpParameterValuesResponse(parameterResponse.replace("<Value>", "<value>").replace("</Value>", "</value>")), {});
+
+  const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.throws(
+    () => parseCwmpFaultResponse(faultResponse.replace("<faultstring>", "<FaultString>").replace("</faultstring>", "</FaultString>")),
+    /invalid_cwmp_fault_response/
+  );
+});
