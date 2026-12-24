@@ -42,3 +42,11 @@ test('admin email test and campaign delivery outcomes are audited without recipi
   assert.ok(worker.includes('sent, failed, recipientCount: results.length, deliveryStatus: failed ? "partial" : "accepted"'));
   assert.equal(worker.includes('"campaign_delivery_attempted", body.requestId, recipients'), false);
 });
+
+test('admin panel refreshes the audit feed after each successful audited action', () => {
+  for (const fragment of [
+    'await loadAudit();',
+    'await Promise.all([load(),loadAudit()]);',
+    'await Promise.all([loadUsers(),loadAudit()]);'
+  ]) assert.ok(admin.includes(fragment), fragment);
+});
