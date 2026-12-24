@@ -497,7 +497,7 @@ export default {
      .map(item=>({index:item.index,count:Number(item.value)}));
     if(!interfaces.length)return await queueDevice2HostsFallback();
     const reportedCount=interfaces.reduce((total,item)=>total+item.count,0);
-    const aggregate={reportedCount,returnedCount:0,truncated:reportedCount>64,hosts:[],interfaceIndex:interfaces[0].index,interfaceIndexes:interfaces.map(item=>item.index)};
+    const aggregate={reportedCount,returnedCount:0,truncated:reportedCount>64,hosts:[],interfaceIndex:interfaces[0].index,interfaceIndexes:[interfaces[0].index]};
     const first=interfaces[0];
     return await queueHosts(Math.min(first.count,64),first.index,interfaces.slice(1),JSON.stringify(aggregate));
    }
@@ -533,6 +533,7 @@ export default {
      }catch{}
      const next=remaining[0];
      if(next&&aggregate.hosts.length<64){
+      aggregate.interfaceIndexes.push(next.index);
       return await queueHosts(Math.min(next.count,64-aggregate.hosts.length),next.index,remaining.slice(1),JSON.stringify(aggregate));
      }
      if(aggregate.returnedCount===0)return await queueDevice2HostsFallback();
@@ -564,7 +565,7 @@ export default {
       if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
       try {
         const rows = await env.DB.prepare(
-          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_manufacturer AS observedManufacturer,observed_product_class AS observedProductClass,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN connected_hosts_json ELSE NULL END AS connectedHostsJson,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN connected_hosts_updated_at ELSE NULL END AS connectedHostsUpdatedAt,connected_hosts_status AS connectedHostsStatus,rpc_state AS rpcState,rpc_profile AS rpcProfile,rpc_kind AS rpcKind,rpc_started_at AS rpcStartedAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
+          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_manufacturer AS observedManufacturer,observed_product_class AS observedProductClass,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt,CASE WHEN status IN ('pending','connected') AND connected_hosts_status IN ('available','empty') AND expires_at>? THEN connected_hosts_json ELSE NULL END AS connectedHostsJson,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN connected_hosts_updated_at ELSE NULL END AS connectedHostsUpdatedAt,connected_hosts_status AS connectedHostsStatus,rpc_state AS rpcState,rpc_profile AS rpcProfile,rpc_kind AS rpcKind,rpc_started_at AS rpcStartedAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
         ).bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all();
         return json({ enrollments: (rows.results ?? []).map((row) => ({ ...row, evidence: assessCwmpEnrollmentEvidence(row) })) }, 200, origin ?? undefined);
       } catch {
