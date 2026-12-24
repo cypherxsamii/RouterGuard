@@ -532,3 +532,48 @@ test("CWMP XML declaration grammar rejects reordered, duplicated and malformed p
     /invalid_cwmp_fault_response/
   );
 });
+
+
+test("CWMP parsers reject malformed XML qualified names", () => {
+  const validInform = inform();
+  const malformedNames = [
+    ["<cwmp:Inform>", "<cwmp::Inform>"],
+    ["<cwmp:Inform>", "<:Inform>"],
+    ["<cwmp:Inform>", "<cwmp:Inform:Extra>"],
+    ["<DeviceId>", "<Device:Id>"],
+    ["<Manufacturer>", "<Manufacturer:>"]
+  ];
+
+  for (const [validName, malformedName] of malformedNames) {
+    const closingName = validName.replace("<", "</");
+    const malformedClosing = malformedName.replace("<", "</");
+    const xml = validInform
+      .replace(validName, malformedName)
+      .replace(closingName, malformedClosing);
+    assert.throws(() => parseCwmpInform(xml), /invalid_cwmp_xml_structure/, malformedName);
+  }
+
+  const malformedAttributeNames = [
+    ' bad::attribute="value"',
+    ' :attribute="value"',
+    ' attribute:="value"',
+    ' attribute:extra:part="value"'
+  ];
+
+  for (const attribute of malformedAttributeNames) {
+    const xml = validInform.replace("<soap:Envelope", `<soap:Envelope${attribute}`);
+    assert.throws(() => parseCwmpInform(xml), /invalid_cwmp_xml_structure/, attribute);
+  }
+
+  const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList><ParameterValueStruct><Name>InternetGatewayDevice.DeviceInfo.ModelName</Name><Value>HG-Example</Value></ParameterValueStruct></ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.throws(
+    () => parseCwmpParameterValuesResponse(parameterResponse.replace("<Name>", "<Name:>")),
+    /invalid_cwmp_parameter_values_response/
+  );
+
+  const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.throws(
+    () => parseCwmpFaultResponse(faultResponse.replace("<faultstring>", "<fault:string>")),
+    /invalid_cwmp_fault_response/
+  );
+});
