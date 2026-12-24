@@ -231,12 +231,12 @@ export default {
       // stale enrollments stop occupying the active-profile unique index even
       // when the account does not attempt another enrollment.
       await env.DB.prepare(
-        "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',device_info_json=NULL,device_info_updated_at=NULL,updated_at=? WHERE status IN ('pending','connected') AND expires_at<=?"
+        "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL,connected_hosts_status='not_requested',updated_at=? WHERE status IN ('pending','connected') AND expires_at<=?"
       ).bind(nowIso, nowIso, nowIso).run();
       // Release abandoned read-only RPC slots even if a router never polls again.
       // Five minutes is the same response window enforced by the ACS request path.
       await env.DB.prepare(
-        "UPDATE router_cwmp_enrollments SET rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',updated_at=? WHERE status IN ('pending','connected') AND expires_at>? AND rpc_state IN ('queued','awaiting_response') AND (rpc_started_at IS NULL OR julianday(rpc_started_at) IS NULL OR julianday(rpc_started_at)<=julianday(?,'-5 minutes') OR julianday(rpc_started_at)>julianday(?))"
+        "UPDATE router_cwmp_enrollments SET rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE status IN ('pending','connected') AND expires_at>? AND rpc_state IN ('queued','awaiting_response') AND (rpc_started_at IS NULL OR julianday(rpc_started_at) IS NULL OR julianday(rpc_started_at)<=julianday(?,'-5 minutes') OR julianday(rpc_started_at)>julianday(?))"
       ).bind(nowIso, nowIso, nowIso, nowIso).run();
       // Keep only a rolling day of hashed source-IP authentication counters.
       await env.DB.prepare("DELETE FROM router_cwmp_auth_attempts WHERE window_bucket<?")
@@ -559,7 +559,7 @@ export default {
         // Retire this account's expired rows before checking profile uniqueness or inserting a replacement.
         const cleanupAt = new Date().toISOString();
         await env.DB.prepare(
-          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',device_info_json=NULL,device_info_updated_at=NULL,updated_at=? WHERE account_id=? AND status IN ('pending','connected') AND expires_at<=?"
+          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL,connected_hosts_status='not_requested',updated_at=? WHERE account_id=? AND status IN ('pending','connected') AND expires_at<=?"
         ).bind(cleanupAt, cleanupAt, session.user.id, cleanupAt).run();
         const existing = await env.DB.prepare(
           "SELECT id FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1"
@@ -634,7 +634,7 @@ export default {
       if (!/^[0-9a-f-]{36}$/i.test(enrollmentId)) return json({ error: "A valid enrollment ID is required." }, 400, origin ?? undefined);
       try {
         const result = await env.DB.prepare(
-          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',device_info_json=NULL,device_info_updated_at=NULL,updated_at=? WHERE id=? AND account_id=? AND status IN ('pending','connected') AND expires_at>?"
+          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL,connected_hosts_status='not_requested',updated_at=? WHERE id=? AND account_id=? AND status IN ('pending','connected') AND expires_at>?"
         ).bind(new Date().toISOString(), new Date().toISOString(), enrollmentId, session.user.id, new Date().toISOString()).run();
         if ((result.meta?.changes ?? 0) !== 1) return json({ error: "Active enrollment not found." }, 404, origin ?? undefined);
         return json({ revoked: true, enrollmentId }, 200, origin ?? undefined);
