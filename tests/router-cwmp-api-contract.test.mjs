@@ -290,3 +290,12 @@ test('CWMP onboarding documentation matches mandatory serial binding and the imp
   assert.equal(discovery.includes('acknowledges only the CWMP Inform'), false);
   assert.equal(discovery.includes('\\\\n\\\\n'), false);
 });
+
+test('CWMP enrollment status exposes bounded RPC progress without secrets', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
+  assert.ok(route.includes('rpc_state AS rpcState'));
+  assert.ok(route.includes('rpc_profile AS rpcProfile'));
+  assert.ok(route.includes('rpc_started_at AS rpcStartedAt'));
+  assert.equal(route.includes('secret_hash'), false);
+  assert.equal(route.includes('password'), false);
+});
