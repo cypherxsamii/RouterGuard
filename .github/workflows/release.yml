@@ -1,6 +1,7 @@
 name: Validate and publish RouterGuard releases
 
 on:
+  pull_request:
   push:
     tags:
       - "v*"
@@ -38,12 +39,15 @@ jobs:
           VITE_API_BASE_URL: https://routerguard.noreplylumichatai.workers.dev
         run: npm run build
 
+      - name: Rebuild isolated user portal for browser tests
+        env:
+          VITE_API_BASE_URL: /mock-api
+        run: npm run build
+
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
 
       - name: Run desktop and mobile browser tests
-        env:
-          VITE_API_BASE_URL: /mock-api
         run: npm run test:e2e
 
       - name: Install Worker dependencies
@@ -61,8 +65,12 @@ jobs:
   publish:
     name: Publish stable or pre-release notes
     needs: validate
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v4
+
       - name: Create GitHub release in the correct channel
         env:
           GH_TOKEN: ${{ github.token }}
