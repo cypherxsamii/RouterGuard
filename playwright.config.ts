@@ -11,6 +11,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: /mobile-workspace\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
