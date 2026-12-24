@@ -482,5 +482,5 @@ test("CWMP parsers reject uppercase X in hexadecimal XML character references", 
   assert.throws(() => parseCwmpParameterValuesResponse(parameterResponse), /unsupported_cwmp_xml_entity/);
 
   const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Failure &#X3A; retry</faultstring></soap:Fault></soap:Body></soap:Envelope>';
-  assert.throws(() => parseCwmpFaultResponse(faultResponse), /unsupported_cwmp_xml_entity/);
+  assert.throws(() => parseCwmpFaultResponse(faultResponse), /invalid_cwmp_fault_response/);
 });
