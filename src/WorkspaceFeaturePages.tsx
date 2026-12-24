@@ -3,8 +3,9 @@ import {Activity,Download,ExternalLink,Network,ShieldCheck} from 'lucide-react';
 import type {Capability,RouterIdentity} from './types';
 import {identifyAdapter} from './adapters/registry';
 import {assessFeatureAccess,type RouterPlan} from './routerAccessPolicy';
+import {isPrivateGateway} from './routerGateway';
+import {buildRouterManagementUrl} from './routerManagementUrl';
 
-function isPrivateGateway(value:string):boolean{
  const parts=value.split('.');
  return parts.length===4&&parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31));
 }
@@ -15,7 +16,7 @@ export function DevicesPage({gateway}:{gateway:string}){
   <section className="panel">
    <div className="paneltitle"><div><h2><Network size={17}/> Connected devices</h2><p>Device inventory for the selected router profile.</p></div><span className="pill unknown">Not connected</span></div>
    <div className="empty-router-data"><Network size={25}/><b>No verified device inventory</b><span>RouterGuard has no confirmed device-list integration for this router yet. No sample devices or guessed IP/MAC addresses are shown.</span></div>
-   <div className="panelbottom"><span>Read-only · No device changes</span><button type="button" disabled={!canOpen} onClick={()=>window.open('http://'+gateway,'_blank','noopener,noreferrer')}>Open router device list <ExternalLink size={14}/></button></div>
+   <div className="panelbottom"><span>Read-only · No device changes</span><button type="button" disabled={!canOpen} onClick={()=>{const url=buildRouterManagementUrl(gateway,'auto','','');if(url)window.open(url,'_blank','noopener,noreferrer')}}>Open router device list <ExternalLink size={14}/></button></div>
   </section>
   <section className="panel"><h2>What becomes available after adapter verification?</h2><ul><li>Connected and disconnected device inventory</li><li>Verified IP and MAC addresses, hostname and connection type</li><li>First-seen and last-seen timestamps where the router exposes them</li><li>Local device labels and owner notes</li><li>Advanced blocking and schedules only with owner approval and supported firmware</li></ul><p className="plan-footnote">Device identity data stays local by default. RouterGuard will not scan other networks or bypass router permissions.</p></section>
  </div>;
