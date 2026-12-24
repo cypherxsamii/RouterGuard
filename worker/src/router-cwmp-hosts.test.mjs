@@ -104,3 +104,18 @@ test("inventory rejects multicast MAC identities but preserves locally administe
     interfaceType: ""
   });
 });
+
+
+test("inventory accepts only usable unicast IPv4 and IPv6 host addresses", () => {
+  const values = { "Device.Hosts.HostNumberOfEntries": "6" };
+  const addresses = ["224.0.0.1", "0.0.0.0", "127.0.0.1", "ff02::1", "0:0:0:0:0:0:0:0", "fd00::10"];
+  addresses.forEach((address, index) => {
+    const prefix = `Device.Hosts.Host.${index + 1}.`;
+    values[prefix + "MACAddress"] = `02:aa:bb:cc:dd:${String(index + 1).padStart(2, "0")}`;
+    values[prefix + "IPAddress"] = address;
+  });
+  const result = normalizeTr181HostInventory(values);
+  assert.equal(result.reportedCount, 6);
+  assert.equal(result.returnedCount, 1);
+  assert.equal(result.hosts[0].ipAddress, "fd00::10");
+});

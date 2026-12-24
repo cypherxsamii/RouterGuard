@@ -3,7 +3,10 @@ const HOST_FIELDS = ["HostName", "IPAddress", "MACAddress", "Active", "Interface
 
 function validIpv4(value) {
   const parts = value.split(".");
-  return parts.length === 4 && parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255);
+  if (parts.length !== 4 || !parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)) return false;
+  const firstOctet = Number(parts[0]);
+  // A connected host must have a unicast address, not unspecified, loopback, multicast or reserved space.
+  return firstOctet > 0 && firstOctet < 224 && firstOctet !== 127;
 }
 
 function validIpAddress(value) {
@@ -12,7 +15,9 @@ function validIpAddress(value) {
   if (!value.includes(":") || !/^[0-9a-f:]+$/i.test(value)) return false;
   try {
     const hostname = new URL("http://[" + value + "]/").hostname;
-    return hostname.startsWith("[") && hostname.endsWith("]");
+    if (!hostname.startsWith("[") || !hostname.endsWith("]")) return false;
+    const normalized = hostname.slice(1, -1).toLowerCase();
+    return normalized !== "::" && normalized !== "::1" && !normalized.startsWith("ff");
   } catch {
     return false;
   }
