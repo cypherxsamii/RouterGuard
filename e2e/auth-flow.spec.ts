@@ -92,7 +92,7 @@ test('OTP signup, password setup, MFA sign-in, workspace access and logout', asy
 
   await page.goto('/signin');
   await page.getByLabel('Email address').fill(user.email);
-  await page.getByLabel('Password').fill('RouterGuard-Test-2026!');
+  await page.locator('input[autocomplete="current-password"]').fill('RouterGuard-Test-2026!');
   await page.getByRole('button', { name: 'Sign in to account' }).click();
   await expect(page.getByLabel('Authenticator code')).toBeVisible();
   await page.getByLabel('Authenticator code').fill('654321');
