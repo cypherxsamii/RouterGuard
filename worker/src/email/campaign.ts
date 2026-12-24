@@ -89,7 +89,7 @@ export function composeCampaign(message: string, suppliedSubject?: string, activ
   if (key && key.length > 180) throw new Error("Activation key is invalid.");
   const safeKey = escapeHtml(key);
   const first = body.split(/[.!?\n]/).map((part) => part.trim()).find(Boolean) || "An update from RouterGuard";
-  const subject = (suppliedSubject?.trim() || (key ? "Your RouterGuard activation key" : first)).replace(/[\r\n]/g, " ").slice(0, 150);
+  const subject = (suppliedSubject?.trim() || (key ? "Your RouterGuard activation key" : first)).replace(/\s+/g, " ").slice(0, 150);
   const discount = body.match(/\b(\d{1,2}(?:\.\d{1,2})?\s*%\s*(?:off|discount)?)/i)?.[1]?.replace(/\s+/g, " ").trim();
   const couponMatch = body.match(/(?:coupon|promo(?:tion)?|discount)\s*(?:code)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9_-]{3,31})/i)
     || body.match(/\b(?:use|enter|apply)\s+(?:the\s+)?(?:code\s+)?([A-Z0-9][A-Z0-9_-]{3,31})\b/i);
