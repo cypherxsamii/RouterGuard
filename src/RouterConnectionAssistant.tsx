@@ -27,7 +27,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  const capabilities=assessCapabilities(router);
  useEffect(()=>{if(!profileId){setDetails(emptyDetails);setState('idle');setMessage('Save a router profile to begin.');return;}try{const raw=localStorage.getItem(keyFor(profileId));setDetails(raw?{...emptyDetails,...JSON.parse(raw)}:emptyDetails);}catch{setDetails(emptyDetails);} },[profileId]);
  async function checkConnection(protocolPreference:ManualDetails['protocol']=details.protocol,portPreference=details.port){
-  if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
+  if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 or ULA IPv6 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
   if(!isValidRouterPort(portPreference)){setState('blocked');setMessage('Management port must be a canonical number from 1 to 65535, or left blank for the default port.');return;}
   if(protocolPreference==='api'||protocolPreference==='snmp'){setState('blocked');setMessage(protocolPreference.toUpperCase()+' probing is not implemented in this browser. No HTTP/HTTPS fallback or router request was made.');return;}
   setState('checking');setMessage('Trying the saved router gateway over HTTPS and HTTP, checking the standard router management page. No credentials are sent.');setLastChecked(new Date().toLocaleString());
@@ -57,7 +57,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  async function checkBackendAuthorization(){
   const integrationId=integrationForRouter(router);
   if(!API_BASE){setPreflightState('denied');setPreflightMessage('RouterGuard API is not configured in this browser. No request was made.');return;}
-  if(!profileId||!isPrivateGateway(gateway)){setPreflightState('denied');setPreflightMessage('Save a router profile with a valid private IPv4 gateway before requesting authorization.');return;}
+  if(!profileId||!isPrivateGateway(gateway)){setPreflightState('denied');setPreflightMessage('Save a router profile with a valid private IPv4 or ULA IPv6 gateway before requesting authorization.');return;}
   if(!integrationId){setPreflightState('denied');setPreflightMessage('This exact manufacturer/model does not yet have a registered backend integration. No router request was made.');return;}
   setPreflightState('checking');setPreflightMessage('Checking signed-in account, server-side plan entitlement and verified router capability. No router command is being executed.');
   try{
