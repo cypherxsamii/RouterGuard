@@ -104,11 +104,12 @@ function isValidXmlCharacter(codePoint) {
     (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
     (codePoint >= 0x10000 && codePoint <= 0x10ffff);
 }
-function validateXmlReferences(value) {
+function validateXmlReferences(value, characterData = false) {
   for (const character of value) {
     if (!isValidXmlCharacter(character.codePointAt(0))) throw new Error("invalid_cwmp_xml_character");
   }
-  if (value.includes("]]>")) throw new Error("invalid_cwmp_xml_structure");
+  // XML forbids ]]> in character data, but it is legal inside attribute values.
+  if (characterData && value.includes("]]>")) throw new Error("invalid_cwmp_xml_structure");
   let offset = 0;
   while (true) {
     const ampersand = value.indexOf("&", offset);
@@ -180,7 +181,7 @@ function validateXmlStructure(xml) {
     offset += token.length;
     if (token.startsWith("<!--") || token.startsWith("<?")) continue;
     if (!token.startsWith("<")) {
-      validateXmlReferences(token);
+      validateXmlReferences(token, true);
       if (stack.length === 0 && /[^ \t\r\n]/.test(token)) throw new Error("invalid_cwmp_xml_structure");
       continue;
     }
