@@ -15,6 +15,7 @@ jobs:
       github.event.issue.pull_request == null &&
       github.event.comment.user.login == 'cypherxsamii' &&
       (github.event.comment.body == '/migrate-production' ||
+       github.event.comment.body == '/migration-status' ||
        github.event.comment.body == '/deploy-production')
     runs-on: ubuntu-latest
     steps:
@@ -29,6 +30,10 @@ jobs:
               workflow="d1-migrations.yml"
               input="confirm_database=routerguard-auth"
               ;;
+            /migration-status)
+              workflow="d1-migration-status.yml"
+              input=""
+              ;;
             /deploy-production)
               workflow="deploy-worker.yml"
               input="confirm_deploy=deploy-routerguard"
@@ -39,5 +44,9 @@ jobs:
               ;;
           esac
 
-          gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref main -f "$input"
+          if [ -n "$input" ]; then
+            gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref main -f "$input"
+          else
+            gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref main
+          fi
           echo "Dispatched $workflow from main."
