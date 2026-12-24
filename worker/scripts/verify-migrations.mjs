@@ -41,7 +41,7 @@ const expected = [
   "column:user.role", "column:user.twoFactorEnabled",
   "column:twoFactor.secret", "column:twoFactor.backupCodes",
   "column:twoFactor.verified", "column:twoFactor.failedVerificationCount",
-  "column:twoFactor.lockedUntil", "column:activation_keys.max_routers", "table:campaign_sends", "table:activation_expiry_notifications", "table:support_requests", "table:router_cwmp_enrollments", "column:router_cwmp_enrollments.expires_at", "column:router_cwmp_enrollments.revoked_at", "column:router_cwmp_enrollments.rpc_state", "column:router_cwmp_enrollments.rpc_id", "column:router_cwmp_enrollments.rpc_namespace", "column:router_cwmp_enrollments.device_info_json", "column:router_cwmp_enrollments.device_info_updated_at", "column:router_cwmp_enrollments.rpc_started_at"
+  "column:twoFactor.lockedUntil", "column:activation_keys.max_routers", "table:campaign_sends", "table:activation_expiry_notifications", "table:support_requests", "table:router_cwmp_enrollments", "column:router_cwmp_enrollments.expires_at", "column:router_cwmp_enrollments.revoked_at", "column:router_cwmp_enrollments.rpc_state", "column:router_cwmp_enrollments.rpc_id", "column:router_cwmp_enrollments.rpc_namespace", "column:router_cwmp_enrollments.device_info_json", "column:router_cwmp_enrollments.device_info_updated_at", "column:router_cwmp_enrollments.rpc_started_at", "column:router_cwmp_enrollments.rpc_profile"
 ];
 const missing = expected.filter((item) => !output.includes(item));
 if (missing.length) {
