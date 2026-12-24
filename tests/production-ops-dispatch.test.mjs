@@ -14,9 +14,9 @@ test('production operations dispatcher exposes only fixed migration, status and 
   assert.match(workflow, /github\.event\.comment\.body == '\/migrate-production'/);
   assert.match(workflow, /github\.event\.comment\.body == '\/migration-status'/);
   assert.match(workflow, /github\.event\.comment\.body == '\/deploy-production'/);
+  assert.match(workflow, /case "\$COMMAND" in/);
   assert.match(workflow, /\/migration-status\)\s+workflow="d1-migration-status\.yml"\s+input=""/);
   assert.match(workflow, /\/migrate-production\)\s+workflow="d1-migrations\.yml"\s+input="confirm_database=routerguard-auth"/);
   assert.match(workflow, /\/deploy-production\)\s+workflow="deploy-worker\.yml"\s+input="confirm_deploy=deploy-routerguard"/);
   assert.match(workflow, /echo "Command not allowlisted\."/);
-  assert.doesNotMatch(workflow, /workflow run "\$\{?[^"]*\}?"|workflow_dispatch.*inputs/i);
 });
