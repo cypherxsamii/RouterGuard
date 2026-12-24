@@ -406,7 +406,7 @@ export default {
   if((queued.meta?.changes??0)!==1)return new Response("CWMP host inventory request is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  };
- const finishHostInventory=async(status:"empty"|"unsupported"|"error",hostsJson:string|null=null):Promise<Response>=>{
+ const finishHostInventory=async(status:"available"|"empty"|"unsupported"|"error",hostsJson:string|null=null):Promise<Response>=>{
   const completedAt=new Date().toISOString();
   const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET connected_hosts_json=?,connected_hosts_updated_at=?,connected_hosts_status=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?").bind(hostsJson,completedAt,status,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
   if((completed.meta?.changes??0)!==1)return new Response("CWMP response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
