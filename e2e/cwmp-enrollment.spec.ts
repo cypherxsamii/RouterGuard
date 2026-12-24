@@ -167,7 +167,7 @@ test('router overview distinguishes fresh authenticated DeviceInfo from ownershi
   await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
   await expect(page.getByText('Fresh authenticated evidence')).toBeVisible();
   await expect(page.getByText('Identity evidence: Router-reported identity authenticated')).toBeVisible();
-  await expect(page.getByText('Router ownership: Not verified')).toBeVisible();
+  await expect(page.getByText('Router ownership: Not verified', { exact: true })).toBeVisible();
   await expect(page.getByText('Router control: Not authorized')).toBeVisible();
   await expect(page.getByText('Read-only DeviceInfo complete: Yes')).toBeVisible();
   await expect(page.getByText('Authenticated contact count: 7')).toBeVisible();
