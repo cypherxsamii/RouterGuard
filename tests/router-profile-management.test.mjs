@@ -30,3 +30,8 @@ test('saving one router profile preserves other profiles that share the same pri
  assert.equal(app.includes('profiles.filter(p=>p.id!==id&&p.gateway!==gateway)'),false);
  assert.ok(app.includes("localStorage.setItem('routerguard-router-profiles',JSON.stringify(updated))"));
 });
+
+test('deleting a router profile also removes its browser-local DNS policy list',()=>{
+ assert.ok(app.includes("localStorage.removeItem('routerguard-dns-policy:'+profile.id)"));
+ assert.ok(app.includes('browser-local policies, profile history and snapshots will also be deleted'));
+});
