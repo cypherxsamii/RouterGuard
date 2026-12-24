@@ -176,3 +176,22 @@ test('router overview distinguishes fresh authenticated DeviceInfo from ownershi
   await expect(page.getByText(/does not expose live traffic, connected-device lists or blocking controls/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' })).toHaveCount(0);
 });
+
+test('CWMP status warning clears after a later successful refresh', async ({ page }) => {
+  let statusRequests = 0;
+  await prepareWorkspace(page, true);
+  await page.route('**/mock-api/api/router/cwmp/enrollments', async route => {
+    statusRequests += 1;
+    if (statusRequests === 1) {
+      await route.fulfill({ status: 503, json: { error: 'Temporary CWMP status outage.' } });
+      return;
+    }
+    await route.fulfill({ status: 200, json: { enrollments: [] } });
+  });
+  await page.goto('/app');
+  await expect(page.getByRole('alert')).toHaveText('Temporary CWMP status outage.');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(statusRequests).toBe(2);
+});

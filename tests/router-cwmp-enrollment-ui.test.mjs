@@ -47,7 +47,7 @@ test('one-time CWMP credentials are cleared and hidden when MFA or the selected 
   assert.ok(component.includes('routerProfileId:string'));
   assert.ok(component.includes('setIssued({id:data.enrollment.id,routerProfileId:profileId'));
   assert.ok(component.includes('issued.routerProfileId===profileId'));
-  assert.ok(component.includes('if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber(\'\');setConfirmed(false);return;}'));
+  assert.ok(component.includes("if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');return;}"));
   assert.ok(component.includes('[profileId,manufacturer,model]'));
 });
 
@@ -58,4 +58,11 @@ test('CWMP enrollment status failures are surfaced instead of silently appearing
   assert.ok(component.includes('Router connection status could not be reached.'));
   assert.ok(component.includes('Router connection status returned an invalid response.'));
   assert.equal(component.includes('}catch{}'), false);
+});
+
+test('CWMP status errors clear on successful recovery without overwriting action feedback', () => {
+  assert.ok(component.includes("const [statusError,setStatusError]=useState('')"));
+  assert.ok(component.includes("setEnrollments(data.enrollments as Enrollment[]);\n   setStatusError('');"));
+  assert.ok(component.includes("setMessage('Copied.')"));
+  assert.ok(component.includes("{statusError&&<p role=\"alert\""));
 });
