@@ -173,3 +173,15 @@ test("inventory retains valid MAC-only devices when the router has no usable IP 
   ]);
   assert.equal(result.hosts[0].active, false);
 });
+
+test("TR-098 normalizer reads host rows from the selected LAN interface",()=>{
+ const result=normalizeTr181HostInventory({
+  "InternetGatewayDevice.LANDevice.3.Hosts.HostNumberOfEntries":"1",
+  "InternetGatewayDevice.LANDevice.3.Hosts.Host.1.MACAddress":"02:11:22:33:44:55",
+  "InternetGatewayDevice.LANDevice.3.Hosts.Host.1.IPAddress":"192.168.3.20",
+  "InternetGatewayDevice.LANDevice.1.Hosts.Host.1.MACAddress":"02:aa:bb:cc:dd:ee"
+ },64,"igd",3);
+ assert.equal(result.returnedCount,1);
+ assert.equal(result.hosts[0].ipAddress,"192.168.3.20");
+ assert.throws(()=>normalizeTr181HostInventory({},64,"igd",5),/invalid_cwmp_host_values/);
+});

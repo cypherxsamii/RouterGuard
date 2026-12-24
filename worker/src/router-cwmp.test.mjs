@@ -697,3 +697,21 @@ test("TR-098 host-count parser accepts only the LANDevice.1 count field", () => 
     "InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries": "3"
   });
 });
+
+test("TR-098 host-count query checks four bounded LAN interfaces",()=>{
+ const xml=buildGetParameterValuesRequest("valid-id-123","urn:dslforum-org:cwmp-1-0","igd","hosts_count");
+ for(let i=1;i<=4;i++)assert.ok(xml.includes("InternetGatewayDevice.LANDevice."+i+".Hosts.HostNumberOfEntries"));
+ assert.equal((xml.match(/HostNumberOfEntries/g)||[]).length,4);
+});
+test("TR-098 host-entry query targets the selected LAN interface",()=>{
+ const xml=buildGetParameterValuesRequest("valid-id-123","urn:dslforum-org:cwmp-1-0","igd","hosts",2,3);
+ assert.ok(xml.includes("InternetGatewayDevice.LANDevice.3.Hosts.Host.1.MACAddress"));
+ assert.equal(xml.includes("LANDevice.1.Hosts.Host.1.MACAddress"),false);
+ assert.throws(()=>buildGetParameterValuesRequest("valid-id-123","urn:dslforum-org:cwmp-1-0","igd","hosts",2,5),/invalid_cwmp_request_header/);
+});
+test("host-count parser accepts bounded TR-098 LAN interfaces 1 through 4",()=>{
+ const rows=Array.from({length:4},(_,i)=>'<ParameterValueStruct><Name>InternetGatewayDevice.LANDevice.'+(i+1)+'.Hosts.HostNumberOfEntries</Name><Value>'+i+'</Value></ParameterValueStruct>').join("");
+ const xml='<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList>'+rows+'</ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+ const parsed=parseCwmpParameterValuesResponse(xml,"hosts_count");
+ assert.equal(parsed["InternetGatewayDevice.LANDevice.4.Hosts.HostNumberOfEntries"],"3");
+});
