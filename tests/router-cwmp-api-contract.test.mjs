@@ -321,7 +321,7 @@ test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD an
   assert.ok(acs.includes('enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported")'));
   assert.ok(acs.includes('if(inventory.returnedCount===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported")'));
   assert.ok(acs.includes('return await queueDevice2HostsFallback()'));
-  assert.ok(acs.includes('const queueHosts=async(hostCount:number):Promise<Response>'));
+  assert.ok(acs.includes('const queueHosts=async(hostCount:number,hostInterfaceIndex=1):Promise<Response>'));
   assert.ok(acs.includes('Math.max(1,Math.min(64,hostCount))'));
   assert.ok(acs.includes("rpc_profile=?,rpc_kind='hosts',rpc_host_count=?,rpc_host_interface_index=?"));
   assert.ok(acs.includes('normalizeTr181HostInventory(values,Math.max(1,Math.min(64,enrollment.rpc_host_count||64)),enrollment.rpc_profile,enrollment.rpc_host_interface_index||1)'));
