@@ -1,29 +1,26 @@
 # Admin activation keys and settings reset
 
-## Activation-key lifecycle (planned backend feature)
+## Activation-key lifecycle (implemented backend)
 
-The admin console UI is intentionally a preview until server-side authentication and persistence exist. It must not generate real keys in the browser.
+The admin console uses authenticated Worker APIs; it does not generate keys in the browser. The key-management endpoints require a verified admin account and authenticator-based MFA.
 
-An authorized administrator will be able to:
-- Generate a cryptographically random, high-entropy activation key.
-- Assign exactly one plan (Basic, Advanced or Pro), a validity period (hours/days/custom expiry), and an activation-count limit.
-- Activate, deactivate, revoke, or expire a key.
-- View issue time, first activation, expiry, activation count, assigned account, current status, and admin audit events.
+Current behavior:
+- The Worker generates 24 cryptographically random bytes and formats the key as `RG-` plus 48 hexadecimal characters.
+- The plaintext key is returned once for the admin to copy. Only its SHA-256 digest is stored in D1.
+- Admins can create Advanced or Pro keys with an expiry from 1–3650 days, an activation limit from 1–1000, and a CWMP router allowance from 1–100.
+- The user redeems a key through the authenticated account API. Conditional database updates reserve an activation slot and roll it back if the activation row cannot be created.
+- The Worker checks key status, expiry and activation count; plan entitlement is loaded server-side rather than accepted from browser input.
+- Admins can revoke a key with a required reason. Affected users are notified. A revoked, unexpired key can be reopened; its original expiry and activation limit remain unchanged.
+- The account can deactivate its own activation. The account entitlement endpoint returns the effective plan, expiry, activation ID and router allowance.
+- The CWMP enrollment endpoint enforces the router allowance against active/pending CWMP enrollments and prevents duplicate active serials for the same account/manufacturer/model tuple.
 
-Security requirements:
-- Require an authenticated admin role and recent re-authentication or MFA for key creation/revocation.
-- Generate keys server-side using a cryptographically secure random generator; display the plaintext once only.
-- Store only a strong keyed hash/digest of the key, never the plaintext.
-- Enforce plan entitlement, activation count, expiry and revocation in server-side API middleware on every privileged request. Hiding UI buttons is not authorization.
-- Make activation atomic to prevent concurrent reuse; use database transactions/conditional updates.
-- Record immutable audit events with admin ID, action, key ID, timestamp and reason. Never log raw keys.
-- Revoke access immediately, invalidate active entitlement/session grants as appropriate, and support support/admin review.
-- Do not place signing secrets or admin credentials in frontend code, GitHub, or public client bundles.
+The admin list endpoint returns the most recent 100 keys. This implementation does not yet provide custom feature-by-feature key entitlements, an admin audit-history browser, or a unique physical-router quota for browser-only profiles. Never imply those features are live.
 
-Suggested D1 data model (future migration):
-- `activation_keys`: id, key_hash, plan, status, expires_at, max_activations, activation_count, created_by, created_at, revoked_at, revoke_reason.
-- `activation_key_activations`: id, key_id, account_id, activated_at, deactivated_at.
-- `admin_audit_events`: id, admin_account_id, action, target_id, reason, created_at, metadata_json.
+Security boundaries:
+- The backend is authoritative; hiding UI controls is not authorization.
+- Router passwords and router-origin cookies are never part of activation-key APIs.
+- Raw keys must never be written to logs, analytics or audit metadata.
+- Plan changes, router enrollment and protected actions must continue to check active server-side entitlement state.
 
 ## Default settings reset and undo
 
