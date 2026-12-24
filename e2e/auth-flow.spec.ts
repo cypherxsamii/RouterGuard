@@ -112,3 +112,51 @@ test('OTP signup, password setup, MFA sign-in, workspace access and logout', asy
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in to account' })).toBeVisible();
 });
+
+
+test('invalid signup OTP cannot establish a session or start password setup', async ({ page }) => {
+  let otpSent = false;
+  let sessionActive = false;
+  let passwordSetupAttempted = false;
+
+  await page.route('**/mock-api/api/**', async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const body = request.method() === 'POST'
+      ? request.postDataJSON() as Record<string, unknown>
+      : null;
+
+    if (path.endsWith('/api/auth/get-session')) {
+      await route.fulfill({ status: 200, json: sessionActive ? { session: { id: 'invalid-otp-session', expiresAt: new Date(Date.now() + 60000).toISOString() }, user: { id: 'invalid-otp-user', email: 'invalid-otp@example.test', emailVerified: true } } : { session: null, user: null } });
+      return;
+    }
+    if (path.endsWith('/api/auth/email-otp/send-verification-otp')) {
+      otpSent = body?.type === 'sign-in' && body?.email === 'invalid-otp@example.test';
+      await route.fulfill({ status: otpSent ? 200 : 400, json: otpSent ? {} : { message: 'Unexpected OTP request.' } });
+      return;
+    }
+    if (path.endsWith('/api/auth/sign-in/email-otp')) {
+      sessionActive = false;
+      await route.fulfill({ status: otpSent ? 400 : 401, json: { message: 'Invalid test OTP.' } });
+      return;
+    }
+    if (path.endsWith('/api/account/set-password')) {
+      passwordSetupAttempted = true;
+      await route.fulfill({ status: sessionActive ? 200 : 401, json: { message: 'Verified OTP session required.' } });
+      return;
+    }
+
+    await route.fulfill({ status: 404, json: { message: 'Unexpected API request in invalid OTP test.' } });
+  });
+
+  await page.goto('/signup');
+  await page.getByLabel('Full name').fill('Invalid OTP Test');
+  await page.getByLabel('Email address').fill('invalid-otp@example.test');
+  await page.getByRole('button', { name: 'Send verification code' }).click();
+  await page.getByLabel('Email verification code').fill('000000');
+  await page.getByRole('button', { name: 'Verify email' }).click();
+
+  await expect(page).toHaveURL(/\\/signup$/);
+  expect(sessionActive).toBe(false);
+  expect(passwordSetupAttempted).toBe(false);
+});
