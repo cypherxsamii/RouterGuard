@@ -1,0 +1,85 @@
+import { test, expect } from '@playwright/test';
+
+const profile = {
+  id: 'huawei-profile-12345678',
+  gateway: '192.168.100.1',
+  manufacturer: 'Huawei',
+  model: 'HG8546M',
+  firmware: 'V5R020C00S255',
+};
+
+async function prepareWorkspace(page: import('@playwright/test').Page, twoFactorEnabled: boolean) {
+  await page.addInitScript((savedProfile) => {
+    localStorage.setItem('routerguard-router-profiles', JSON.stringify([savedProfile]));
+  }, profile);
+  await page.route('**/mock-api/api/auth/get-session', async route => {
+    await route.fulfill({
+      status: 200,
+      json: {
+        session: { id: 'cwmp-session', expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() },
+        user: { id: 'cwmp-user', name: 'CWMP Test', email: 'cwmp@example.test', emailVerified: true, twoFactorEnabled },
+      },
+    });
+  });
+  await page.route('**/mock-api/api/account/entitlement', async route => {
+    await route.fulfill({ status: 200, json: { plan: 'basic', maxRouters: 1 } });
+  });
+  await page.route('**/mock-api/api/network/context', async route => {
+    await route.fulfill({ status: 200, json: { publicIp: null, asn: null, asOrganization: null, city: null, region: null, country: null } });
+  });
+  await page.goto('/app');
+  await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Customer-side secure router connection (TR-069)' })).toBeVisible();
+}
+
+test('Huawei HG8546M CWMP enrollment is available from the router overview and reveals one-time credentials', async ({ page }) => {
+  let enrollmentBody: Record<string, unknown> | null = null;
+  await prepareWorkspace(page, true);
+  await page.route('**/mock-api/api/router/cwmp/enrollments', async route => {
+    if (route.request().method() === 'POST') {
+      enrollmentBody = route.request().postDataJSON() as Record<string, unknown>;
+      await route.fulfill({
+        status: 201,
+        json: {
+          enrollment: { id: 'cwmp-enrollment-12345678', expiresAt: '2027-03-24T00:00:00.000Z' },
+          connection: {
+            acsUrl: 'https://routerguard.example.test/api/router/cwmp/acs',
+            username: 'rgcwmp_test12345678901234567890',
+            password: 'one-time-secret-test-value',
+            expiresAt: '2027-03-24T00:00:00.000Z',
+          },
+        },
+      });
+      return;
+    }
+    await route.fulfill({ status: 200, json: { enrollments: [] } });
+  });
+
+  await page.getByLabel('Router serial number (required for exact device binding)').fill('HWTC12345678');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' }).click();
+  await expect(page.getByText('Unique RouterGuard credentials — copy now')).toBeVisible();
+  await expect(page.getByDisplayValue('one-time-secret-test-value')).toBeVisible();
+  expect(enrollmentBody).toMatchObject({
+    routerProfileId: profile.id,
+    integrationId: 'huawei-hg8546m',
+    manufacturer: 'Huawei',
+    model: 'HG8546M',
+    serialNumber: 'HWTC12345678',
+    ownerConfirmed: true,
+  });
+  expect(await page.evaluate(() => localStorage.getItem('routerguard-router-profiles'))).not.toContain('one-time-secret-test-value');
+});
+
+test('CWMP enrollment credentials are gated behind authenticator-based MFA', async ({ page }) => {
+  let enrollmentRequests = 0;
+  await prepareWorkspace(page, false);
+  await page.route('**/mock-api/api/router/cwmp/enrollments', async route => {
+    enrollmentRequests += 1;
+    await route.fulfill({ status: 403, json: { error: 'MFA required' } });
+  });
+  await expect(page.getByText('Enable authenticator-based two-factor authentication in Settings before creating or viewing CWMP enrollment credentials.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' })).toHaveCount(0);
+  await expect(page.getByLabel('Router serial number (required for exact device binding)')).toHaveCount(0);
+  expect(enrollmentRequests).toBe(0);
+});
