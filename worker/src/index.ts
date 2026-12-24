@@ -536,13 +536,6 @@ export default {
         const password = generateCwmpSecret();
         const secretHash = await hashCwmpSecret(password);
         const now = new Date().toISOString();
-      if (adminAuditRoute && request.method === "GET") {
-        const rows = await env.DB.prepare(
-          "SELECT e.id,e.action,e.target_id AS targetId,e.reason,e.created_at AS createdAt,u.email AS adminEmail FROM admin_audit_events e LEFT JOIN user u ON u.id=e.admin_account_id ORDER BY e.created_at DESC,e.id DESC LIMIT 100"
-        ).all();
-        return json({ events: rows.results ?? [] }, 200, origin ?? undefined);
-      }
-
         const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
         // Re-check the active-router quota and profile uniqueness in the INSERT
         // itself. The earlier reads provide friendly errors, but are not safe
@@ -1009,6 +1002,13 @@ export default {
         return json({ error: "Admin role and authenticator MFA are required" }, 403, origin ?? undefined);
       }
       const now = new Date().toISOString();
+      if (adminAuditRoute && request.method === "GET") {
+        const rows = await env.DB.prepare(
+          "SELECT e.id,e.action,e.target_id AS targetId,e.reason,e.created_at AS createdAt,u.email AS adminEmail FROM admin_audit_events e LEFT JOIN user u ON u.id=e.admin_account_id ORDER BY e.created_at DESC,e.id DESC LIMIT 100"
+        ).all();
+        return json({ events: rows.results ?? [] }, 200, origin ?? undefined);
+      }
+
       if (supportRequestRoute && request.method === "POST") {
         if (!account.emailVerified || !session.user.email) return json({ error: "A verified account email is required." }, 403, origin ?? undefined);
         const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{status:string}>();
