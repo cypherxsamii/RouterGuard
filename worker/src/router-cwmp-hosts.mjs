@@ -102,5 +102,5 @@ export function normalizeTr181HostInventory(values, limit = MAX_HOSTS, profile =
       /^[A-Za-z0-9 _.-]{1,40}$/.test(rawInterface) ? rawInterface : "";
     hosts.push({ macAddress, ipAddress, hostName, active, interfaceType });
   }
-  return { reportedCount, returnedCount: hosts.length, truncated: reportedCount > limit, hosts };
+  return { reportedCount, returnedCount: hosts.length, truncated: reportedCount > limit, hosts, ...(profile === "igd" ? { interfaceIndex: hostInterfaceIndex } : {}) };
 }

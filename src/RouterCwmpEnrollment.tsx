@@ -99,8 +99,9 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    {active.connectedHostsJson&&<div style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
     <b style={{fontSize:13}}>Connected devices (TR-098 / TR-181 read-only inventory)</b>
      <small>This is a router-reported snapshot from the last authenticated CWMP response, not a live feed. It may be stale until the router contacts the ACS again.</small>
-    {(()=>{try{const inventory=JSON.parse(active.connectedHostsJson) as {reportedCount?:number;returnedCount?:number;truncated?:boolean;hosts?:Array<{macAddress:string;ipAddress:string;hostName:string;active:boolean|null;interfaceType:string}>};return <div style={{display:'grid',gap:7,marginTop:7}}>
+    {(()=>{try{const inventory=JSON.parse(active.connectedHostsJson) as {reportedCount?:number;returnedCount?:number;truncated?:boolean;interfaceIndex?:number;hosts?:Array<{macAddress:string;ipAddress:string;hostName:string;active:boolean|null;interfaceType:string}>};return <div style={{display:'grid',gap:7,marginTop:7}}>
      <small>Router reported: {inventory.reportedCount??0} · Valid entries: {inventory.returnedCount??0}{inventory.truncated?' · Display limited to first 64':''}</small>
+     {inventory.interfaceIndex&&<small>TR-098 LAN interface: {inventory.interfaceIndex}</small>}
      {(inventory.hosts??[]).map((host,index)=><div key={host.macAddress||index} style={{padding:7,borderRadius:6,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
       <b style={{fontSize:12}}>{host.hostName||'Unnamed device'}</b>
       <div style={{fontSize:12}}>IP: {host.ipAddress||"Unavailable"} · MAC: {host.macAddress}</div>
