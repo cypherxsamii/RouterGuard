@@ -2,16 +2,17 @@
 
 **Privacy-first, local-network router monitoring and security.**
 
-RouterGuard is a hosted web dashboard for the user's currently connected network, with router-specific profiles and modular vendor integrations. It must show only verified information from an authorized router on the same local network. Remote router monitoring is out of scope.
+RouterGuard is a hosted web dashboard for the user's network, with router-specific profiles and modular vendor integrations. Direct browser access is limited to a user-selected private gateway (RFC1918 IPv4 or ULA IPv6). An explicitly owner-configured router-initiated CWMP/ACS channel is also available for read-only identity metadata; it is not a traffic proxy or general-purpose remote router tunnel. Arbitrary remote IP/port access, cloud traffic relay and a middle-PC agent are out of scope.
 
 ## Current implementation status
 
 - React + TypeScript + Vite user and admin portals.
 - Cloudflare Worker account API with email verification, password authentication, TOTP MFA, account controls and activation-key entitlements.
 - Basic / Advanced / Pro entitlement foundation and server-side activation-key validation.
-- Router identity profile stored in the current browser.
+- Router identity profile stored in the current browser; private RFC1918 IPv4 and IPv6 ULA gateway addresses are accepted, while public, loopback, link-local and zone-scoped targets are rejected.
 - Local router management page can be opened using a validated private gateway address.
 - Compatibility states distinguish available, setup needed, unsupported and not verified.
+- Customer-managed TR-069/CWMP supports authenticated Inform and bounded read-only DeviceInfo polling. It tries legacy TR-098 paths and falls back once to TR-181 Device paths when the response faults or required identity fields are incomplete; exact model/firmware compatibility remains unverified.
 - Backend-authorized browser execution policy foundation: account/backend checks coordinate narrowly scoped portal actions; only the browser can attempt local router requests, and no router credentials or cookies are sent to the Worker.
 - Illustrative device rows and the Windows/Linux local-agent implementation have been removed.
 
@@ -22,7 +23,7 @@ RouterGuard is a hosted web dashboard for the user's currently connected network
 - Only the router associated with the current local network may be configured.
 - A new router receives a separate profile; router-specific settings must never overwrite global RouterGuard defaults or another router's profile.
 - Router credentials and router session cookies must remain in the router's own browser origin/session. They must not be sent to the RouterGuard cloud API, D1 or application local storage.
-- No remote router access, cloud relay, exposed management port or companion agent.
+- No arbitrary remote router access, cloud traffic relay, exposed customer-router management port, PC application, localhost service or companion agent. Owner-configured CWMP is an outbound device-to-ACS management channel and does not carry internet traffic.
 - Device inventory, traffic history, DNS history and packet captures are not uploaded to D1.
 - HTTPS, VPNs and encrypted DNS limit visibility; RouterGuard will not claim to decrypt encrypted content.
 - All write operations must require owner confirmation, a verified adapter, a pre-change backup where supported and an audit record.
@@ -47,7 +48,7 @@ The account API is in `worker/`; see [secure auth backend](docs/SECURE_AUTH_BACK
 
 ## Account access and releases
 
-The user-facing website supports email-verified registration, login, authenticator-based two-step verification, profile updates, password changes and security notifications. Privileged accounts are provisioned by an operator. Admin-generated activation keys unlock account entitlements; stable web releases are public, while pre-release testing is restricted to admin.
+The user-facing website supports email-verified registration, login, authenticator-based two-step verification, profile updates, password changes and security notifications. Privileged accounts are provisioned by an operator. Admin-generated activation keys unlock account entitlements. The Update Center separates public stable and pre-release release notes; the tag-based GitHub release workflow validates builds/tests and publishes release metadata, but does not deploy Cloudflare or auto-install updates.
 
 The production website uses its production API only on its exact production hostname. Preview and other hosts fail closed unless explicitly configured with a dedicated non-production API.
 
