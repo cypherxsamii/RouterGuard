@@ -21,18 +21,20 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    const data=await response.json().catch(()=>({}));
    if(!response.ok){
     const serverMessage=typeof data?.error==='string'?data.error:'';
-    if(response.status===401)setStatusError('Your verified session is no longer available. Sign in again to view router connection status.');
-    else if(response.status===403)setStatusError(serverMessage||'Router connection status is restricted. Verify your account access and authenticator MFA.');
-    else setStatusError(serverMessage||'Router connection status could not be refreshed. Try again shortly.');
+    if(response.status===401){setEnrollments([]);setIssued(null);setStatusError('Your verified session is no longer available. Sign in again to view router connection status.');}
+    else if(response.status===403){setEnrollments([]);setIssued(null);setStatusError(serverMessage||'Router connection status is restricted. Verify your account access and authenticator MFA.');}
+    else{setEnrollments([]);setStatusError(serverMessage||'Router connection status could not be refreshed. Try again shortly.');}
     return;
    }
    if(!Array.isArray(data.enrollments)){
+    setEnrollments([]);
     setStatusError('Router connection status returned an invalid response. Try refreshing.');
     return;
    }
    setEnrollments(data.enrollments as Enrollment[]);
    setStatusError('');
   }catch{
+   setEnrollments([]);
    setStatusError('Router connection status could not be reached. Check your internet connection and try refreshing.');
   }
  },[mfaEnabled]);
