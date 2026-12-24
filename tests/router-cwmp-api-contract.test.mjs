@@ -295,6 +295,7 @@ test('CWMP enrollment status exposes bounded RPC progress without secrets', () =
   const route = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
   assert.ok(route.includes('rpc_state AS rpcState'));
   assert.ok(route.includes('rpc_profile AS rpcProfile'));
+  assert.ok(route.includes('rpc_kind AS rpcKind'));
   assert.ok(route.includes('rpc_started_at AS rpcStartedAt'));
   assert.equal(route.includes('secret_hash'), false);
   assert.equal(route.includes('password'), false);
