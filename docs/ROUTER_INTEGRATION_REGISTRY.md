@@ -37,6 +37,6 @@ Feature states are intentionally conservative. A plan tier indicates the minimum
 
 ## CWMP read-only data-model compatibility
 
-The ACS requests only the allowlisted device identity and uptime fields. It first queries the legacy TR-098 InternetGatewayDevice.DeviceInfo paths. If the router returns a CWMP fault or an empty allowlisted result, the ACS queues one bounded retry using TR-181 Device.DeviceInfo paths. A second fault/empty result ends the cycle without enabling controls. The retry profile is persisted per enrollment, uses a fresh RPC ID, remains subject to the existing five-minute RPC timeout and enrollment expiry, and does not request credentials, WAN configuration, Wi-Fi secrets or traffic payloads.
+The ACS requests only the allowlisted device identity and uptime fields. It first queries the legacy TR-098 InternetGatewayDevice.DeviceInfo paths. If the router returns a CWMP fault or an incomplete allowlisted identity result, the ACS queues one bounded retry using TR-181 Device.DeviceInfo paths. A second fault/empty result ends the cycle without enabling controls. The retry profile is persisted per enrollment, uses a fresh RPC ID, remains subject to the existing five-minute RPC timeout and enrollment expiry, and does not request credentials, WAN configuration, Wi-Fi secrets or traffic payloads.
 
 This fallback is protocol-level compatibility, not model certification. A router is still unverified until its exact model, hardware revision, firmware, owner authorization and live read-only response are tested.
