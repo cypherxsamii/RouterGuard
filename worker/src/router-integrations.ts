@@ -153,6 +153,44 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
     ]
   },
 
+  {
+    id: "generic-cwmp-tr069",
+    manufacturer: "Generic TR-069/CWMP",
+    models: ["*"],
+    adapterVersion: "0.1.0",
+    verificationStatus: "not_verified",
+    hardwareRevisionsReported: [],
+    firmware: { status: "unknown", ownerReportedVersions: [], testedVersions: [], supportedRanges: [] },
+    managementChannels: [{
+      protocol: "cwmp_tr069",
+      state: "candidate",
+      mode: "device_initiated",
+      notes: "Protocol-level onboarding candidate only. The owner must independently confirm that this exact router model/firmware exposes editable TR-069/CWMP ACS settings and supports HTTPS Basic authentication. The authenticated Inform must match the exact owner-entered manufacturer, product class and serial before any read-only identity evidence is accepted."
+    }],
+    localAccess: {
+      mode: "not_confirmed",
+      automaticDetection: "not_implemented",
+      protocol: "not_confirmed",
+      requiresOwnerAuthorization: true,
+      credentials: "router_origin_only"
+    },
+    features: [
+      { id: "router_status", label: "Router status", minimumPlan: "basic", state: "unknown", notes: "Generic CWMP DeviceInfo polling is not certified for this exact model or firmware." },
+      { id: "connected_devices", label: "Connected devices", minimumPlan: "basic", state: "unknown", notes: "TR-098/TR-181 host inventory is best-effort and requires exact-model validation." },
+      { id: "traffic_counters", label: "Traffic counters", minimumPlan: "basic", state: "unknown", notes: "No traffic counters are enabled by generic CWMP enrollment." },
+      { id: "dns_insights", label: "DNS insights", minimumPlan: "advanced", state: "unknown", notes: "No DNS logs or resolver controls are enabled by generic CWMP enrollment." },
+      { id: "device_restrictions", label: "Device restrictions", minimumPlan: "advanced", state: "unknown", notes: "No write operations are exposed by this read-only candidate." },
+      { id: "packet_capture", label: "Packet capture", minimumPlan: "pro", state: "unsupported", notes: "CWMP enrollment is not an inline packet or flow capture source." }
+    ],
+    limitations: [
+      "This is a generic protocol onboarding candidate, not a verified adapter for every manufacturer, model or firmware.",
+      "The owner must confirm exact-model TR-069/CWMP support, editable ACS settings, HTTPS Basic authentication and authority to replace or add the ACS endpoint.",
+      "Do not replace a provider-managed ACS or locked ISP configuration.",
+      "The ACS accepts only authenticated device-initiated Inform requests whose manufacturer, product class and serial match the exact enrollment values.",
+      "Only bounded read-only TR-098/TR-181 DeviceInfo and best-effort host inventory requests are implemented; traffic inspection and write controls remain unavailable."
+    ]
+  },
+
   ...[
     ["huawei-family", "Huawei"], ["openwrt", "OpenWrt"], ["mikrotik-routeros", "MikroTik"], ["opnsense", "OPNsense"],
     ["tp-link", "TP-Link"], ["zte", "ZTE"], ["asus", "ASUS"], ["netgear", "NETGEAR"],
