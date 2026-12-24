@@ -127,7 +127,7 @@ test('administrator portal requires MFA and server admin verification before sho
   const requests = await mockAdminPortalApi(page, 'admin');
   await page.goto('/signin');
   await page.getByLabel('Admin email').fill('admin-e2e@example.test');
-  await page.getByLabel('Password').fill('RouterGuard-Admin-Test-2026!');
+  await page.locator('input[autocomplete="current-password"]').fill('RouterGuard-Admin-Test-2026!');
   await page.getByRole('button', { name: 'Continue securely' }).click();
 
   await expect(page.getByLabel('Authenticator code')).toBeVisible();
@@ -152,7 +152,7 @@ test('a non-admin account remains outside the admin workspace even after MFA suc
   const requests = await mockAdminPortalApi(page, 'user');
   await page.goto('/signin');
   await page.getByLabel('Admin email').fill('admin-e2e@example.test');
-  await page.getByLabel('Password').fill('RouterGuard-Admin-Test-2026!');
+  await page.locator('input[autocomplete="current-password"]').fill('RouterGuard-Admin-Test-2026!');
   await page.getByRole('button', { name: 'Continue securely' }).click();
   await expect(page.getByLabel('Authenticator code')).toBeVisible();
   await page.getByLabel('Authenticator code').fill('654321');
