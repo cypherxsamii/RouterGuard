@@ -350,3 +350,16 @@ test('profile uploads verify actual image signatures after MIME and size checks'
   assert.ok(worker.includes('imageBytes.slice(0, 4) === "RIFF" && imageBytes.slice(8, 12) === "WEBP"'), 'WebP uploads must have the RIFF/WEBP signature');
   assert.ok(worker.includes('if (!matchesDeclaredType)'), 'declared MIME type must match the decoded file content');
 });
+
+
+test('production Worker deployment smoke-tests health, full readiness and router integration registry',()=>{
+  const deploy=read('../.github/workflows/deploy-worker.yml');
+  assert.ok(deploy.includes('Smoke-test deployed Worker health, readiness and integration registry'));
+  assert.ok(deploy.includes('https://routerguard.noreplylumichatai.workers.dev'));
+  assert.ok(deploy.includes('$WORKER_URL/health'));
+  assert.ok(deploy.includes('$WORKER_URL/ready'));
+  assert.ok(deploy.includes('$WORKER_URL/api/router-integrations'));
+  assert.ok(deploy.includes('d.status!=="ready"'));
+  assert.ok(deploy.includes('Object.values(d.checks).some(v=>v!==true)'));
+  assert.ok(deploy.includes('--retry 10 --retry-all-errors'));
+});
