@@ -635,7 +635,7 @@ test("CWMP parsers reject DTDs and entity declarations", () => {
 });
 
 
-test("TR-181 host RPC requests are read-only, bounded, and Device2-only", () => {
+test("TR-181 host RPC requests remain read-only and bounded", () => {
   const count = buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "device2", "hosts_count");
   assert.match(count, /Device.Hosts.HostNumberOfEntries/);
   assert.doesNotMatch(count, /Host\\.1\\./);
@@ -644,7 +644,8 @@ test("TR-181 host RPC requests are read-only, bounded, and Device2-only", () => 
   assert.match(hosts, /Device.Hosts.Host.2.InterfaceType/);
   assert.match(hosts, /xsd:string\[11\]/);
   assert.doesNotMatch(hosts, /SetParameterValues|AddObject|DeleteObject|Password|Secret/);
-  assert.throws(() => buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "igd", "hosts_count"), /invalid_cwmp_request_header/);
+  const igdCount = buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "igd", "hosts_count");
+  assert.match(igdCount, /InternetGatewayDevice\.LANDevice\.1\.Hosts\.HostNumberOfEntries/);
   assert.throws(() => buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "device2", "hosts", 65), /invalid_cwmp_request_header/);
 });
 
@@ -677,4 +678,22 @@ test("TR-181 host-count parser accepts only the bounded count field", () => {
     "Device.Hosts.HostNumberOfEntries": "64"
   });
   assert.throws(() => parseCwmpParameterValuesResponse(xml, "unknown"), /invalid_cwmp_parameter_mode/);
+});
+
+
+test("TR-098 IGD host inventory requests only bounded read-only fields on LANDevice.1", () => {
+  const count = buildGetParameterValuesRequest("rg-12345678", "urn:dslforum-org:cwmp-1-0", "igd", "hosts_count");
+  assert.match(count, /InternetGatewayDevice\.LANDevice\.1\.Hosts\.HostNumberOfEntries/);
+  const hosts = buildGetParameterValuesRequest("rg-12345678", "urn:dslforum-org:cwmp-1-0", "igd", "hosts", 2);
+  assert.match(hosts, /InternetGatewayDevice\.LANDevice\.1\.Hosts\.Host\.1\.MACAddress/);
+  assert.match(hosts, /InternetGatewayDevice\.LANDevice\.1\.Hosts\.Host\.2\.Active/);
+  assert.doesNotMatch(hosts, /Password|Secret|Enable|SetParameterValues/);
+});
+
+
+test("TR-098 host-count parser accepts only the LANDevice.1 count field", () => {
+  const xml = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList><ParameterValueStruct><Name>InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries</Name><Value>3</Value></ParameterValueStruct><ParameterValueStruct><Name>InternetGatewayDevice.LANDevice.1.Host.1.MACAddress</Name><Value>aa:bb:cc:dd:ee:01</Value></ParameterValueStruct><ParameterValueStruct><Name>InternetGatewayDevice.LANDevice.2.Hosts.HostNumberOfEntries</Name><Value>99</Value></ParameterValueStruct></ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(xml, "hosts_count"), {
+    "InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries": "3"
+  });
 });

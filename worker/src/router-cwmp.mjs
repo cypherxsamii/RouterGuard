@@ -524,7 +524,7 @@ export function parseCwmpParameterValuesResponse(xml, mode = "device_info") {
     const fieldValues = fields.filter((child) => xmlLocalName(child.name) === "Value");
     if (names.length > 1) {
       const decodedNames = names.map((child) => decodeXmlText(child.content));
-      const recognizedNames = decodedNames.filter((name) => mode === "hosts" || mode === "hosts_count" ? (mode === "hosts_count" ? name === "Device.Hosts.HostNumberOfEntries" : isAllowedTr181HostParameter(name)) : Object.hasOwn(CWMP_READONLY_PARAMETERS, name));
+      const recognizedNames = decodedNames.filter((name) => mode === "hosts" || mode === "hosts_count" ? (mode === "hosts_count" ? name === "Device.Hosts.HostNumberOfEntries" || name === "InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries" : isAllowedTr181HostParameter(name)) : Object.hasOwn(CWMP_READONLY_PARAMETERS, name));
       if (recognizedNames.some((name, index) => recognizedNames.indexOf(name) !== index)) {
         throw new Error("invalid_cwmp_parameter_values_response");
       }
@@ -534,7 +534,7 @@ export function parseCwmpParameterValuesResponse(xml, mode = "device_info") {
     if (names.length !== 1 || fieldValues.length !== 1) continue;
     if (fields.length !== 2) throw new Error("invalid_cwmp_parameter_values_response");
     const name = decodeXmlText(names[0].content);
-    const field = mode === "hosts" || mode === "hosts_count" ? ((mode === "hosts_count" ? name === "Device.Hosts.HostNumberOfEntries" : isAllowedTr181HostParameter(name)) ? name : "") : CWMP_READONLY_PARAMETERS[name];
+    const field = mode === "hosts" || mode === "hosts_count" ? ((mode === "hosts_count" ? name === "Device.Hosts.HostNumberOfEntries" || name === "InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries" : isAllowedTr181HostParameter(name)) ? name : "") : CWMP_READONLY_PARAMETERS[name];
     if (!field) continue;
     const value = decodeXmlText(fieldValues[0].content);
     if (Object.hasOwn(values, field)) throw new Error("duplicate_cwmp_parameter_value");
@@ -618,24 +618,26 @@ export function parseCwmpFaultResponse(xml) {
 
 
 function isAllowedTr181HostParameter(name) {
-  if (name === "Device.Hosts.HostNumberOfEntries") return true;
-  const match = typeof name === "string" && name.match(/^Device\.Hosts\.Host\.(\d+)\.(HostName|IPAddress|MACAddress|Active|InterfaceType)$/);
+  if (name === "Device.Hosts.HostNumberOfEntries" ||
+      name === "InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries") return true;
+  const match = typeof name === "string" && name.match(/^(?:Device\.Hosts\.Host\.|InternetGatewayDevice\.LANDevice\.1\.Hosts\.Host\.)(\d+)\.(HostName|IPAddress|MACAddress|Active|InterfaceType)$/);
   return Boolean(match && Number(match[1]) >= 1 && Number(match[1]) <= 64);
 }
 
 export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace, profile = "igd", requestType = "device_info", hostCount = 64) {
  if(typeof cwmpId!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(cwmpId)||!/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)||!["igd","device2"].includes(profile)||!["device_info","hosts_count","hosts"].includes(requestType))throw new Error("invalid_cwmp_request_header");
- if(requestType!=="device_info"&&profile!=="device2")throw new Error("invalid_cwmp_request_header");
+
  let paths;
  if(requestType==="device_info"){
   const root=profile==="device2"?"Device":"InternetGatewayDevice";
   paths=["Manufacturer","ModelName","HardwareVersion","SoftwareVersion","UpTime"].map(name=>root+".DeviceInfo."+name);
  }else if(requestType==="hosts_count"){
-  paths=["Device.Hosts.HostNumberOfEntries"];
+  paths=[profile==="igd"?"InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries":"Device.Hosts.HostNumberOfEntries"];
  }else{
   if(!Number.isInteger(hostCount)||hostCount<1||hostCount>64)throw new Error("invalid_cwmp_request_header");
-  paths=["Device.Hosts.HostNumberOfEntries"];
-  for(let index=1;index<=hostCount;index++)for(const field of ["HostName","IPAddress","MACAddress","Active","InterfaceType"])paths.push("Device.Hosts.Host."+index+"."+field);
+  const root=profile==="igd"?"InternetGatewayDevice.LANDevice.1.Hosts":"Device.Hosts";
+  paths=[root+".HostNumberOfEntries"];
+  for(let index=1;index<=hostCount;index++)for(const field of ["HostName","IPAddress","MACAddress","Active","InterfaceType"])paths.push(root+".Host."+index+"."+field);
  }
  return '<?xml version="1.0" encoding="UTF-8"?>'+'<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="'+cwmpNamespace+'"><soap-env:Header><cwmp:ID soap-env:mustUnderstand="1">'+cwmpId+'</cwmp:ID></soap-env:Header><soap-env:Body><cwmp:GetParameterValues><ParameterNames xmlns:soap-enc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" soap-enc:arrayType="xsd:string['+paths.length+']">'+paths.map(path=>'<string>'+path+'</string>').join('')+'</ParameterNames><ParameterKey>RouterGuardReadOnlyInfo</ParameterKey></cwmp:GetParameterValues></soap-env:Body></soap-env:Envelope>';
 }

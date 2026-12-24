@@ -97,7 +97,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
     {active.deviceInfoUpdatedAt&&<small>Updated: {new Date(active.deviceInfoUpdatedAt).toLocaleString()}</small>}
    </div>}
    {active.connectedHostsJson&&<div style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
-    <b style={{fontSize:13}}>Connected devices (TR-181 read-only inventory)</b>
+    <b style={{fontSize:13}}>Connected devices (TR-098 / TR-181 read-only inventory)</b>
     {(()=>{try{const inventory=JSON.parse(active.connectedHostsJson) as {reportedCount?:number;returnedCount?:number;truncated?:boolean;hosts?:Array<{macAddress:string;ipAddress:string;hostName:string;active:boolean|null;interfaceType:string}>};return <div style={{display:'grid',gap:7,marginTop:7}}>
      <small>Router reported: {inventory.reportedCount??0} · Valid entries: {inventory.returnedCount??0}{inventory.truncated?' · Display limited to first 64':''}</small>
      {(inventory.hosts??[]).map((host,index)=><div key={host.macAddress||index} style={{padding:7,borderRadius:6,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
@@ -109,10 +109,10 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
     {active.connectedHostsUpdatedAt&&<small>Updated: {new Date(active.connectedHostsUpdatedAt).toLocaleString()}</small>}
    </div>}
    {active.connectedHostsStatus==='pending'&&<small>Connected-device inventory: request queued / waiting for router response.</small>}
-   {active.connectedHostsStatus==='unsupported'&&<small>Connected-device inventory is unsupported or unavailable on this router’s current TR-181 data model.</small>}
+   {active.connectedHostsStatus==='unsupported'&&<small>Connected-device inventory is unsupported or unavailable on this router’s current TR-098 / TR-181 data model.</small>}
    {active.connectedHostsStatus==='empty'&&<small>Router reported no valid connected-device entries.</small>}
    {active.connectedHostsStatus==='error'&&<small>Connected-device inventory could not be refreshed; it will be retried on a later router session.</small>}
-   <small style={{display:'block',marginTop:5}}>RouterGuard tries the legacy TR-098 data model, then one TR-181 Device data-model fallback when the legacy identity response is incomplete or unsupported. Inventory is read-only and best-effort, capped at 64 entries. It does not expose live traffic, connected-device lists or blocking controls.</small>
+   <small style={{display:'block',marginTop:5}}>RouterGuard tries the legacy TR-098 data model, then one TR-181 Device data-model fallback when the legacy identity response is incomplete or unsupported. Inventory is read-only and best-effort, capped at 64 entries. It does not expose live traffic inspection or blocking controls.</small>
    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}><button type="button" className="outline" onClick={()=>void loadStatus()} disabled={busy}><RefreshCw size={14}/> Refresh status</button><button type="button" className="outline" onClick={()=>void revoke(active.id)} disabled={busy}><Unplug size={14}/> Revoke</button></div>
   </div>}
   {mfaEnabled&&!active&&<div style={{display:'grid',gap:8}}>

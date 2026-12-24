@@ -395,14 +395,14 @@ export default {
 
  const queueHostsCount=async():Promise<Response>=>{
   const nextId="rg-"+crypto.randomUUID().replace(/-/g,""),queuedAt=new Date().toISOString();
-  const queued=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='queued',rpc_id=?,rpc_profile='device2',rpc_kind='hosts_count',rpc_host_count=0,rpc_started_at=?,connected_hosts_status='pending',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='device_info' AND status IN ('pending','connected') AND expires_at>?").bind(nextId,queuedAt,queuedAt,enrollment!.id,enrollment!.rpc_id,queuedAt).run();
+  const queued=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='queued',rpc_id=?,rpc_profile=?,rpc_kind='hosts_count',rpc_host_count=0,rpc_started_at=?,connected_hosts_status='pending',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='device_info' AND status IN ('pending','connected') AND expires_at>?").bind(nextId,enrollment!.rpc_profile,queuedAt,queuedAt,enrollment!.id,enrollment!.rpc_id,queuedAt).run();
   if((queued.meta?.changes??0)!==1)return new Response("CWMP host inventory request is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  };
  const queueHosts=async(hostCount:number):Promise<Response>=>{
   const boundedCount=Math.max(1,Math.min(64,hostCount));
   const nextId="rg-"+crypto.randomUUID().replace(/-/g,""),queuedAt=new Date().toISOString();
-  const queued=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='queued',rpc_id=?,rpc_profile='device2',rpc_kind='hosts',rpc_host_count=?,rpc_started_at=?,connected_hosts_status='pending',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='hosts_count' AND status IN ('pending','connected') AND expires_at>?").bind(nextId,boundedCount,queuedAt,queuedAt,enrollment!.id,enrollment!.rpc_id,queuedAt).run();
+  const queued=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='queued',rpc_id=?,rpc_profile=?,rpc_kind='hosts',rpc_host_count=?,rpc_started_at=?,connected_hosts_status='pending',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='hosts_count' AND status IN ('pending','connected') AND expires_at>?").bind(nextId,enrollment!.rpc_profile,boundedCount,queuedAt,queuedAt,enrollment!.id,enrollment!.rpc_id,queuedAt).run();
   if((queued.meta?.changes??0)!==1)return new Response("CWMP host inventory request is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  };
@@ -483,7 +483,8 @@ export default {
    values=parseCwmpParameterValuesResponse(xml,mode);
   }catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
   if(enrollment.rpc_kind==="hosts_count"){
-   const rawCount=values["Device.Hosts.HostNumberOfEntries"];
+   const countPath=enrollment.rpc_profile==="igd"?"InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries":"Device.Hosts.HostNumberOfEntries";
+   const rawCount=values[countPath];
    if(typeof rawCount!=="string"||!/^\d{1,5}$/.test(rawCount)||Number(rawCount)>65535)return await finishHostInventory("unsupported");
    const count=Number(rawCount);
    if(count===0)return await finishHostInventory("empty",JSON.stringify({reportedCount:0,returnedCount:0,truncated:false,hosts:[]}));
@@ -491,7 +492,7 @@ export default {
   }
   if(enrollment.rpc_kind==="hosts"){
    try{
-    const inventory=normalizeTr181HostInventory(values,Math.max(1,Math.min(64,enrollment.rpc_host_count||64)));
+    const inventory=normalizeTr181HostInventory(values,Math.max(1,Math.min(64,enrollment.rpc_host_count||64)),enrollment.rpc_profile);
     return await finishHostInventory(inventory.returnedCount===0?"empty":"available",JSON.stringify(inventory));
    }catch{return await finishHostInventory("unsupported");}
   }
@@ -500,7 +501,7 @@ export default {
   if(!completeIdentity&&enrollment.rpc_profile==="igd")return await queueDevice2Fallback();
   const completedAt=new Date().toISOString();
   const nextId="rg-"+crypto.randomUUID().replace(/-/g,"");
-  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json=?,device_info_updated_at=?,rpc_state='queued',rpc_id=?,rpc_started_at=?,rpc_profile='device2',rpc_kind='hosts_count',rpc_host_count=0,connected_hosts_status='pending',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='device_info' AND status IN ('pending','connected') AND expires_at>?").bind(JSON.stringify(values),completedAt,nextId,completedAt,completedAt,enrollment.id,enrollment.rpc_id,completedAt).run();
+  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json=?,device_info_updated_at=?,rpc_state='queued',rpc_id=?,rpc_started_at=?,rpc_profile=?,rpc_kind='hosts_count',rpc_host_count=0,connected_hosts_status='pending',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='device_info' AND status IN ('pending','connected') AND expires_at>?").bind(JSON.stringify(values),completedAt,nextId,completedAt,enrollment.rpc_profile,completedAt,enrollment.id,enrollment.rpc_id,completedAt).run();
   if((completed.meta?.changes??0)!==1)return new Response("CWMP response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  }

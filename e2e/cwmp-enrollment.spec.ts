@@ -173,7 +173,8 @@ test('router overview distinguishes fresh authenticated DeviceInfo from ownershi
   await expect(page.getByText('Authenticated contact count: 7')).toBeVisible();
   await expect(page.getByText('hardwareVersion: 180F.A')).toBeVisible();
   await expect(page.getByText('softwareVersion: V5R020C00S255')).toBeVisible();
-  await expect(page.getByText(/does not expose live traffic, connected-device lists or blocking controls/)).toBeVisible();
+  await expect(page.getByText(/Inventory is read-only and best-effort, capped at 64 entries/)).toBeVisible();
+  await expect(page.getByText(/does not expose live traffic inspection or blocking controls/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' })).toHaveCount(0);
 });
 
