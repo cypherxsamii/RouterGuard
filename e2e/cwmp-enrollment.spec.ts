@@ -60,7 +60,7 @@ test('Huawei HG8546M CWMP enrollment is available from the router overview and r
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' }).click();
   await expect(page.getByText('Unique RouterGuard credentials — copy now')).toBeVisible();
-  await expect(page.getByDisplayValue('one-time-secret-test-value')).toBeVisible();
+  await expect(page.locator('input[readonly][value="one-time-secret-test-value"]')).toBeVisible();
   expect(enrollmentBody).toMatchObject({
     routerProfileId: profile.id,
     integrationId: 'huawei-hg8546m',
