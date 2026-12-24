@@ -47,13 +47,14 @@ function normalizeMac(value) {
  * This is a request planner only; callers must still enforce authenticated CWMP,
  * owner authorization, exact-model capability checks and response RPC-ID matching.
  */
-export function buildTr181HostParameterPaths(hostCount, limit = MAX_HOSTS, profile = "device2") {
+export function buildTr181HostParameterPaths(hostCount, limit = MAX_HOSTS, profile = "device2", hostInterfaceIndex = 1) {
   if (!Number.isInteger(hostCount) || hostCount < 0 || hostCount > 65535 ||
-      !Number.isInteger(limit) || limit < 1 || limit > MAX_HOSTS || !["device2", "igd"].includes(profile)) {
+      !Number.isInteger(limit) || limit < 1 || limit > MAX_HOSTS || !["device2", "igd"].includes(profile) ||
+      !Number.isInteger(hostInterfaceIndex) || hostInterfaceIndex < 1 || hostInterfaceIndex > 4) {
     throw new Error("invalid_cwmp_host_count");
   }
   const count = Math.min(hostCount, limit);
-  const root = profile === "igd" ? "InternetGatewayDevice.LANDevice.1.Hosts" : "Device.Hosts";
+  const root = profile === "igd" ? "InternetGatewayDevice.LANDevice." + hostInterfaceIndex + ".Hosts" : "Device.Hosts";
   const paths = [root + ".HostNumberOfEntries"];
   for (let index = 1; index <= count; index += 1) {
     for (const field of HOST_FIELDS) paths.push(root + ".Host." + index + "." + field);
@@ -66,12 +67,13 @@ export function buildTr181HostParameterPaths(hostCount, limit = MAX_HOSTS, profi
  * bounded inventory. Invalid rows are omitted; no raw parameter values are
  * persisted by this helper.
  */
-export function normalizeTr181HostInventory(values, limit = MAX_HOSTS, profile = "device2") {
+export function normalizeTr181HostInventory(values, limit = MAX_HOSTS, profile = "device2", hostInterfaceIndex = 1) {
   if (!values || typeof values !== "object" || Array.isArray(values) ||
-      !Number.isInteger(limit) || limit < 1 || limit > MAX_HOSTS || !["device2", "igd"].includes(profile)) {
+      !Number.isInteger(limit) || limit < 1 || limit > MAX_HOSTS || !["device2", "igd"].includes(profile) ||
+      !Number.isInteger(hostInterfaceIndex) || hostInterfaceIndex < 1 || hostInterfaceIndex > 4) {
     throw new Error("invalid_cwmp_host_values");
   }
-  const root = profile === "igd" ? "InternetGatewayDevice.LANDevice.1.Hosts" : "Device.Hosts";
+  const root = profile === "igd" ? "InternetGatewayDevice.LANDevice." + hostInterfaceIndex + ".Hosts" : "Device.Hosts";
   const countValue = values[root + ".HostNumberOfEntries"];
   if (typeof countValue !== "string" || !/^\d{1,5}$/.test(countValue)) {
     throw new Error("cwmp_host_count_missing");

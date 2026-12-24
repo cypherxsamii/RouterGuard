@@ -382,9 +382,9 @@ export default {
   return cwmpUnauthorizedResponse();
  };
  const credentials=parseBasicAuthorization(request.headers.get("authorization"));if(!credentials)return await rejectUnauthorized();
- type CwmpEnrollmentRow={id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null;rpc_profile:"igd"|"device2";rpc_kind:"device_info"|"hosts_count"|"hosts";rpc_host_count:number};
+ type CwmpEnrollmentRow={id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null;rpc_profile:"igd"|"device2";rpc_kind:"device_info"|"hosts_count"|"hosts";rpc_host_count:number;rpc_host_interface_index:number};
  let enrollment:CwmpEnrollmentRow|null=null;
- try{enrollment=await env.DB.prepare("SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
+ try{enrollment=await env.DB.prepare("SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
  if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();
  const queueDevice2Fallback=async():Promise<Response>=>{
   const nextId="rg-"+crypto.randomUUID().replace(/-/g,""),queuedAt=new Date().toISOString();
@@ -399,10 +399,10 @@ export default {
   if((queued.meta?.changes??0)!==1)return new Response("CWMP host inventory request is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  };
- const queueHosts=async(hostCount:number):Promise<Response>=>{
+ const queueHosts=async(hostCount:number,hostInterfaceIndex=1):Promise<Response>=>{
   const boundedCount=Math.max(1,Math.min(64,hostCount));
   const nextId="rg-"+crypto.randomUUID().replace(/-/g,""),queuedAt=new Date().toISOString();
-  const queued=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='queued',rpc_id=?,rpc_profile=?,rpc_kind='hosts',rpc_host_count=?,rpc_started_at=?,connected_hosts_status='pending',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='hosts_count' AND status IN ('pending','connected') AND expires_at>?").bind(nextId,enrollment!.rpc_profile,boundedCount,queuedAt,queuedAt,enrollment!.id,enrollment!.rpc_id,queuedAt).run();
+  const queued=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='queued',rpc_id=?,rpc_profile=?,rpc_kind='hosts',rpc_host_count=?,rpc_host_interface_index=?,rpc_started_at=?,connected_hosts_status='pending',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='hosts_count' AND status IN ('pending','connected') AND expires_at>?").bind(nextId,enrollment!.rpc_profile,boundedCount,hostInterfaceIndex,queuedAt,queuedAt,enrollment!.id,enrollment!.rpc_id,queuedAt).run();
   if((queued.meta?.changes??0)!==1)return new Response("CWMP host inventory request is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  };
@@ -460,7 +460,7 @@ export default {
    const pollAt=new Date().toISOString();
    const claim=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='awaiting_response',updated_at=? WHERE id=? AND rpc_state='queued' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?").bind(pollAt,enrollment.id,enrollment.rpc_id,pollAt).run();
    if((claim.meta?.changes??0)!==1)return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
-   return new Response(buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64),{status:200,headers:{"content-type":"text/xml; charset=utf-8","cache-control":"no-store"}});
+   return new Response(buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1),{status:200,headers:{"content-type":"text/xml; charset=utf-8","cache-control":"no-store"}});
   }
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  }
@@ -490,16 +490,21 @@ export default {
    values=parseCwmpParameterValuesResponse(xml,mode);
   }catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
   if(enrollment.rpc_kind==="hosts_count"){
-   const countPath=enrollment.rpc_profile==="igd"?"InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries":"Device.Hosts.HostNumberOfEntries";
-   const rawCount=values[countPath];
-   if(typeof rawCount!=="string"||!/^\d{1,5}$/.test(rawCount)||Number(rawCount)>65535)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported");
+   if(enrollment.rpc_profile==="igd"){
+    const selected=Array.from({length:4},(_,index)=>({index:index+1,value:values["InternetGatewayDevice.LANDevice."+(index+1)+".Hosts.HostNumberOfEntries"]}))
+     .find(item=>typeof item.value==="string"&&/^\d{1,5}$/.test(item.value)&&Number(item.value)>0&&Number(item.value)<=65535);
+    if(selected)return await queueHosts(Number(selected.value),selected.index);
+    return await queueDevice2HostsFallback();
+   }
+   const rawCount=values["Device.Hosts.HostNumberOfEntries"];
+   if(typeof rawCount!=="string"||!/^\d{1,5}$/.test(rawCount)||Number(rawCount)>65535)return await finishHostInventory("unsupported");
    const count=Number(rawCount);
-   if(count===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("empty",JSON.stringify({reportedCount:0,returnedCount:0,truncated:false,hosts:[]}));
-   return await queueHosts(count);
+   if(count===0)return await finishHostInventory("empty",JSON.stringify({reportedCount:0,returnedCount:0,truncated:false,hosts:[]}));
+   return await queueHosts(count,1);
   }
   if(enrollment.rpc_kind==="hosts"){
    try{
-    const inventory=normalizeTr181HostInventory(values,Math.max(1,Math.min(64,enrollment.rpc_host_count||64)),enrollment.rpc_profile);
+    const inventory=normalizeTr181HostInventory(values,Math.max(1,Math.min(64,enrollment.rpc_host_count||64)),enrollment.rpc_profile,enrollment.rpc_host_interface_index||1);
     if(inventory.returnedCount===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported");
     return await finishHostInventory("available",JSON.stringify(inventory));
    }catch{return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported");}
