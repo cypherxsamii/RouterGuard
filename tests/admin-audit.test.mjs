@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const worker = await readFile(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
+const admin = await readFile(new URL('../src/AdminPanel.tsx', import.meta.url), 'utf8');
+
+test('admin audit history endpoint requires a verified admin session and TOTP MFA', () => {
+  assert.ok(worker.includes('const adminAuditRoute = url.pathname === "/api/admin/audit-events"'));
+  assert.ok(worker.includes('adminCampaignRoute || adminAuditRoute || userKeyRoute'));
+  assert.ok(worker.includes('adminCampaignRoute || adminAuditRoute) && (!account.emailVerified || account.role !== "admin" || !account.twoFactorEnabled)'));
+  const route = worker.split('if (adminAuditRoute && request.method === "GET")')[1]?.split('if (supportRequestRoute && request.method === "POST")')[0] ?? '';
+  assert.ok(route.includes('FROM admin_audit_events'));
+  assert.ok(route.includes('ORDER BY e.created_at DESC,e.id DESC LIMIT 100'));
+});
+
+test('activation-key creation, revocation and reopening write audit metadata without raw keys', () => {
+  assert.ok(worker.includes('"activation_key_created", id, null, { plan: String(plan), expiresAt, maxActivations, maxRouters }'));
+  assert.ok(worker.includes('"activation_key_revoked", keyId, reason, {}'));
+  assert.ok(worker.includes('"activation_key_reopened", keyId, null, { expiresAt: key.expiresAt'));
+  assert.ok(worker.includes('INSERT INTO admin_audit_events'));
+  assert.ok(worker.includes('DELETE FROM admin_audit_events WHERE id NOT IN (SELECT id FROM admin_audit_events ORDER BY created_at DESC,id DESC LIMIT 1000)'));
+  assert.equal(worker.includes('"activation_key_created", id, rawKey'), false);
+});
+
+test('account access changes are recorded in the admin audit history', () => {
+  assert.ok(worker.includes('action === "disable" ? "account_disabled" : "account_enabled"'));
+  assert.ok(worker.includes('targetId, reason, { status: action === "disable" ? "disabled" : "active" }'));
+});
+
+test('admin panel loads and displays recent audit events with a manual refresh control', () => {
+  assert.ok(admin.includes("request('/api/admin/audit-events')"));
+  assert.ok(admin.includes('Admin action history'));
+  assert.ok(admin.includes('Refresh history'));
+  assert.ok(admin.includes("event.action.replaceAll('_',' ').toUpperCase()"));
+  assert.ok(admin.includes('Raw activation keys, passwords and router credentials are never included.'));
+});
