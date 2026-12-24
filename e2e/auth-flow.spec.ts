@@ -156,7 +156,7 @@ test('invalid signup OTP cannot establish a session or start password setup', as
   await page.getByLabel('Email verification code').fill('000000');
   await page.getByRole('button', { name: 'Verify email' }).click();
 
-  await expect(page).toHaveURL(/\\/signup$/);
+  await expect(page).toHaveURL(/\/signup$/);
   expect(sessionActive).toBe(false);
   expect(passwordSetupAttempted).toBe(false);
 });
