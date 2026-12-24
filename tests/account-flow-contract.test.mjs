@@ -333,9 +333,9 @@ test('daily scheduled plan reminders cover ten days, each of the final three day
 test('admin panel refresh controls reload both keys and user accounts and prevent overlapping refreshes', () => {
   const admin = read('../src/AdminPanel.tsx');
   assert.ok(admin.includes('async function refreshAll()'));
-  assert.ok(admin.includes('Promise.all([load(),loadUsers()])'));
+  assert.ok(admin.includes('Promise.all([load(),loadUsers(),loadAudit()])'));
   assert.ok(admin.includes('onClick={()=>void refreshAll()}'));
-  assert.ok(admin.includes('disabled={busy||usersRefreshing}'));
+  assert.ok(admin.includes('disabled={busy||refreshing||usersRefreshing}'));
   assert.ok(admin.includes("request('/api/admin/activation-keys')"));
   assert.ok(admin.includes("request('/api/admin/users')"));
 });
