@@ -246,7 +246,7 @@ test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Devic
   assert.ok(route.includes('if(enrollment.rpc_kind==="device_info"&&enrollment.rpc_profile==="igd")return await queueDevice2Fallback()'));
   assert.ok(route.includes('requiredIdentityFields=["manufacturer","model","hardwareVersion","softwareVersion"]'));
   assert.ok(route.includes('!completeIdentity&&enrollment.rpc_profile==="igd"'));
-  assert.ok(route.includes("rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,updated_at=?"));
+  assert.ok(route.includes("rpc_host_interface_queue='[]',connected_hosts_json=NULL"));
 });
 
 test('CWMP RPC timeout, credential expiry and revocation reset the data-model retry state', () => {
