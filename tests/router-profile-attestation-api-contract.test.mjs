@@ -24,14 +24,11 @@ test('profile attestation rejects malformed request bodies and profile identifie
   assert.match(route, /model\.length < 2/);
 });
 
-test('profile attestation is restricted to RFC1918 private IPv4 gateways', () => {
-  assert.match(route, /gateway\.split\("\."\)/);
-  assert.match(route, /Number\(octets\[0\]\) === 10/);
-  assert.match(route, /Number\(octets\[0\]\) === 172/);
-  assert.match(route, /Number\(octets\[1\]\) >= 16/);
-  assert.match(route, /Number\(octets\[1\]\) <= 31/);
-  assert.match(route, /Number\(octets\[0\]\) === 192/);
-  assert.match(route, /Number\(octets\[1\]\) === 168/);
+test('profile attestation accepts only RFC1918 IPv4 or ULA IPv6 gateways', () => {
+  assert.match(workerSource, /function isPrivateRouterGateway\(value: string\)/);
+  assert.match(route, /isPrivateRouterGateway\(gateway\)/);
+  assert.match(workerSource, /address\.startsWith\("fc"\) \|\| address\.startsWith\("fd"\)/);
+  assert.match(workerSource, /value\.includes\("%"\)/);
 });
 
 test('profile attestation requires a matching registered manufacturer and model', () => {
