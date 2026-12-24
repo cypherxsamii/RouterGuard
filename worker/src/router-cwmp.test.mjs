@@ -633,3 +633,39 @@ test("CWMP parsers reject DTDs and entity declarations", () => {
     assert.throws(() => parseCwmpFaultResponse(xml), /unsupported_cwmp_xml_declaration/, markup);
   }
 });
+
+
+test("TR-181 host RPC requests are read-only, bounded, and Device2-only", () => {
+  const count = buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "device2", "hosts_count");
+  assert.match(count, /Device.Hosts.HostNumberOfEntries/);
+  assert.doesNotMatch(count, /Host\\.1\\./);
+  const hosts = buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "device2", "hosts", 2);
+  assert.match(hosts, /Device.Hosts.Host.1.MACAddress/);
+  assert.match(hosts, /Device.Hosts.Host.2.InterfaceType/);
+  assert.match(hosts, /xsd:string\[11\]/);
+  assert.doesNotMatch(hosts, /SetParameterValues|AddObject|DeleteObject|Password|Secret/);
+  assert.throws(() => buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "igd", "hosts_count"), /invalid_cwmp_request_header/);
+  assert.throws(() => buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "device2", "hosts", 65), /invalid_cwmp_request_header/);
+});
+
+test("TR-181 host response parser returns only bounded Device.Hosts read-only paths", () => {
+  const xml = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList>
+    <ParameterValueStruct><Name>Device.Hosts.HostNumberOfEntries</Name><Value>2</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Hosts.Host.1.HostName</Name><Value>laptop</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Hosts.Host.1.IPAddress</Name><Value>192.168.1.10</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Hosts.Host.1.MACAddress</Name><Value>aa:bb:cc:dd:ee:01</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Hosts.Host.1.Active</Name><Value>true</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Hosts.Host.1.InterfaceType</Name><Value>WiFi</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Hosts.Host.2.IPAddress</Name><Value>192.168.1.11</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Hosts.Host.2.MACAddress</Name><Value>aa:bb:cc:dd:ee:02</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Hosts.Host.65.MACAddress</Name><Value>aa:bb:cc:dd:ee:65</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Users.User.1.Password</Name><Value>do-not-return</Value></ParameterValueStruct>
+  </ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>`;
+  const result = parseCwmpParameterValuesResponse(xml, "hosts");
+  assert.equal(result["Device.Hosts.HostNumberOfEntries"], "2");
+  assert.equal(result["Device.Hosts.Host.1.HostName"], "laptop");
+  assert.equal(result["Device.Hosts.Host.2.IPAddress"], "192.168.1.11");
+  assert.equal(Object.keys(result).some((key) => key.includes("Host.65.")), false);
+  assert.equal(Object.keys(result).some((key) => key.includes("Password")), false);
+  assert.throws(() => parseCwmpParameterValuesResponse(xml, "unknown"), /invalid_cwmp_parameter_mode/);
+});
