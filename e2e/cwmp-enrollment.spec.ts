@@ -7,11 +7,12 @@ const profile = {
   model: 'HG8546M',
   firmware: 'V5R020C00S255',
 };
+const secondProfile = { ...profile, id: 'huawei-profile-87654321', gateway: '192.168.100.2' };
 
 async function prepareWorkspace(page: import('@playwright/test').Page, twoFactorEnabled: boolean) {
-  await page.addInitScript((savedProfile) => {
-    localStorage.setItem('routerguard-router-profiles', JSON.stringify([savedProfile]));
-  }, profile);
+  await page.addInitScript((savedProfiles) => {
+    localStorage.setItem('routerguard-router-profiles', JSON.stringify(savedProfiles));
+  }, [profile, secondProfile]);
   await page.route('**/mock-api/api/auth/get-session', async route => {
     await route.fulfill({
       status: 200,
@@ -78,7 +79,12 @@ test('Huawei HG8546M CWMP enrollment is available from the router overview and r
     ownerConfirmed: true,
   });
   expect(await page.evaluate(() => localStorage.getItem('routerguard-router-profiles'))).not.toContain('one-time-secret-test-value');
+  await page.getByLabel('Select saved router profile').selectOption(secondProfile.id);
+  await expect(page.locator('input[readonly][value="one-time-secret-test-value"]')).toHaveCount(0);
+  await expect(page.getByLabel('Router serial number (required for exact device binding)')).toHaveValue('');
+  await page.getByLabel('Select saved router profile').selectOption(profile.id);
   await expect(page.getByText('Waiting for the router to contact RouterGuard')).toBeVisible();
+  await expect(page.locator('input[readonly][value="one-time-secret-test-value"]')).toHaveCount(0);
   page.on('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Revoke' }).click();
   await expect(page.getByText('The selected RouterGuard ACS credential was revoked.')).toBeVisible();
