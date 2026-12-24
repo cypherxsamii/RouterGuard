@@ -14,7 +14,7 @@ Current behavior:
 - The account can deactivate its own activation. The account entitlement endpoint returns the effective plan, expiry, activation ID and router allowance.
 - The CWMP enrollment endpoint enforces the router allowance against active/pending CWMP enrollments and prevents duplicate active serials for the same account/manufacturer/model tuple.
 
-The admin key list endpoint returns the most recent 100 keys. The admin panel also shows the latest 100 key-creation, key-revocation, key-reopening and account-access events from `admin_audit_events`; this is not a complete activity feed for every admin action. The implementation does not yet provide custom feature-by-feature key entitlements or a unique physical-router quota for browser-only profiles. Never imply those features are live.
+The admin key list endpoint returns the most recent 100 keys. The admin panel also shows the latest 100 key-creation, key-revocation, key-reopening and account-access events from `admin_audit_events`. The Worker retains only the latest 1,000 audit events to keep D1 storage bounded; this is not a complete activity feed for every admin action. The implementation does not yet provide custom feature-by-feature key entitlements or a unique physical-router quota for browser-only profiles. Never imply those features are live.
 
 Security boundaries:
 - The backend is authoritative; hiding UI controls is not authorization.
