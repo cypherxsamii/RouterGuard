@@ -88,6 +88,9 @@ async function recordAdminAudit(
   await env.DB.prepare(
     "INSERT INTO admin_audit_events (id,admin_account_id,action,target_id,reason,created_at,metadata_json) VALUES (?,?,?,?,?,?,?)"
   ).bind(crypto.randomUUID(), adminAccountId, action, targetId, reason, new Date().toISOString(), JSON.stringify(metadata)).run();
+  await env.DB.prepare(
+    "DELETE FROM admin_audit_events WHERE id NOT IN (SELECT id FROM admin_audit_events ORDER BY created_at DESC,id DESC LIMIT 1000)"
+  ).run();
 }
 
 function createAuth(env: Env, ctx: WorkerExecutionContext) {
