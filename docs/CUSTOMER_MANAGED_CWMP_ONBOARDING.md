@@ -13,7 +13,7 @@ This is a **management-plane enrollment**, not an inline security gateway. It ca
 3. The user opens the router's original admin interface and locates its TR-069, CWMP, or ACS settings.
 4. The user enters the RouterGuard ACS URL, username, and password only if those settings are editable and under their authority.
 5. The router's own CWMP client initiates an HTTPS Inform request to RouterGuard.
-6. RouterGuard authenticates the per-device credential, checks the reported manufacturer/product class and optional serial, and binds the first authenticated serial when none was supplied.
+6. RouterGuard authenticates the per-device credential and requires the reported manufacturer, product class and serial to match the exact values supplied at enrollment. A serial number is mandatory; an Inform with a different or missing serial is rejected.
 7. After a valid Inform, the ACS acknowledges it and queues one bounded read-only `GetParameterValues` request for manufacturer, model, hardware version, software version and uptime using the legacy TR-098 `InternetGatewayDevice.DeviceInfo` paths.
 8. If the CPE faults or the required identity fields are incomplete, the ACS retries once with the equivalent TR-181 `Device.DeviceInfo` paths and a fresh RPC ID. The five-minute response timeout, enrollment expiry and revocation checks remain enforced.
 9. The portal's authenticated-evidence status remains unavailable until the read-only DeviceInfo is complete, fresh and consistent with the Inform identity. A successful Inform alone is not sufficient.
