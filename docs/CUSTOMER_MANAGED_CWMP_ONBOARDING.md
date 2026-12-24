@@ -14,7 +14,9 @@ This is a **management-plane enrollment**, not an inline security gateway. It ca
 4. The user enters the RouterGuard ACS URL, username, and password only if those settings are editable and under their authority.
 5. The router's own CWMP client initiates an HTTPS Inform request to RouterGuard.
 6. RouterGuard authenticates the per-device credential, checks the reported manufacturer/product class and optional serial, and binds the first authenticated serial when none was supplied.
-7. The portal shows **Router authenticated and connected** only after a valid Inform is received. No router command is sent in this phase.
+7. After a valid Inform, the ACS acknowledges it and queues one bounded read-only `GetParameterValues` request for manufacturer, model, hardware version, software version and uptime using the legacy TR-098 `InternetGatewayDevice.DeviceInfo` paths.
+8. If the CPE faults or the required identity fields are incomplete, the ACS retries once with the equivalent TR-181 `Device.DeviceInfo` paths and a fresh RPC ID. The five-minute response timeout, enrollment expiry and revocation checks remain enforced.
+9. The portal's authenticated-evidence status remains unavailable until the read-only DeviceInfo is complete, fresh and consistent with the Inform identity. A successful Inform alone is not sufficient.
 
 ## Security controls
 
@@ -26,7 +28,9 @@ This is a **management-plane enrollment**, not an inline security gateway. It ca
 - Revoked credentials stop authenticating immediately.
 - No router admin password, browser cookie, packet payload, DNS history, or device inventory is collected.
 - XML body size is capped; DTD/entity declarations are rejected.
-- The initial ACS implementation only acknowledges CWMP Inform. It does not issue SetParameterValues, Reboot, Download, or other write RPCs.
+- The ACS issues only the bounded read-only `GetParameterValues` identity/uptime request described above. It does not issue `SetParameterValues`, `Reboot`, `Download`, or other configuration/write RPCs.
+- RPC responses must carry the expected CWMP ID. Only allowlisted DeviceInfo values are persisted; arbitrary parameters and secrets are discarded.
+- TR-098 is tried first; a single TR-181 fallback is allowed after a fault or incomplete identity response. A second failure ends the poll without enabling controls.
 
 ## Huawei HG8546M status
 
@@ -47,6 +51,8 @@ Do not overwrite an existing provider-managed ACS configuration unless the custo
 - Does not change WAN, PPPoE, VLAN, Wi-Fi, firewall, DNS, QoS, or firmware settings.
 - Does not claim legal ownership from a MAC address, SSID, serial number, or reachable login page alone. The authenticated device-initiated challenge proves control of the configured CWMP credential and binds the router-reported identity; the account owner must still attest they administer the device.
 
-## Next implementation phase
+## Current implementation boundary and next phase
 
-After a real HG8546M test confirms CWMP Inform compatibility, add a read-only capability discovery RPC using the device's reported data model. Only then map supported parameters to router status, connected-device tables and counters. Write controls require exact parameter mapping, explicit owner confirmation, rollback/recovery tests and independent adapter verification. Traffic shaping and packet inspection remain separate data-plane capabilities and cannot be inferred from CWMP connectivity.
+The repository implements the bounded read-only DeviceInfo RPC flow above, but this is protocol-level compatibility rather than exact-model certification. The HG8546M hardware 180F.A / firmware V5R020C00S255 remains unverified until a real owner-authorized test confirms editable ACS settings, HTTPS/Basic authentication, Inform behavior and the reported data-model paths on that exact firmware.
+
+The next phase is to verify that exact firmware and then add separate read-only status and connected-client capabilities only where the device exposes documented, tested parameters. Traffic counters, DNS visibility, traffic shaping, packet inspection and all write controls remain separate capabilities; none can be inferred from CWMP connectivity or DeviceInfo success.
