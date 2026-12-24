@@ -13,7 +13,27 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  const [issued,setIssued]=useState<IssuedConnection|null>(null);
  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
  const supported=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m';
- const loadStatus=useCallback(async()=>{if(!API_BASE||!mfaEnabled)return;try{const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{credentials:'include',cache:'no-store'});const data=await response.json().catch(()=>({}));if(response.ok&&Array.isArray(data.enrollments))setEnrollments(data.enrollments as Enrollment[]);}catch{}},[mfaEnabled]);
+ const loadStatus=useCallback(async()=>{
+  if(!API_BASE||!mfaEnabled)return;
+  try{
+   const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{credentials:'include',cache:'no-store'});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok){
+    const serverMessage=typeof data?.error==='string'?data.error:'';
+    if(response.status===401)setMessage('Your verified session is no longer available. Sign in again to view router connection status.');
+    else if(response.status===403)setMessage(serverMessage||'Router connection status is restricted. Verify your account access and authenticator MFA.');
+    else setMessage(serverMessage||'Router connection status could not be refreshed. Try again shortly.');
+    return;
+   }
+   if(!Array.isArray(data.enrollments)){
+    setMessage('Router connection status returned an invalid response. Try refreshing.');
+    return;
+   }
+   setEnrollments(data.enrollments as Enrollment[]);
+  }catch{
+   setMessage('Router connection status could not be reached. Check your internet connection and try refreshing.');
+  }
+ },[mfaEnabled]);
  useEffect(()=>{if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);return;}void loadStatus();const timer=window.setInterval(()=>{void loadStatus();},15000);return()=>window.clearInterval(timer);},[loadStatus,mfaEnabled]);
  useEffect(()=>{setIssued(null);setSerialNumber('');setConfirmed(false);setMessage('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');},[profileId,manufacturer,model]);
  async function createEnrollment(){
