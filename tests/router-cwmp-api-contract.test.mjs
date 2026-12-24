@@ -238,7 +238,7 @@ test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Devic
   assert.ok(dataModelMigration.includes("CHECK (rpc_profile IN ('igd','device2'))"));
   assert.ok(route.includes('rpc_profile:"igd"|"device2"'));
   assert.ok(route.includes('rpc_kind:"device_info"|"hosts_count"|"hosts"'));
-  assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index FROM router_cwmp_enrollments'));
+  assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json FROM router_cwmp_enrollments'));
   assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1)'));
   assert.ok(route.includes('const queueDevice2Fallback=async()'));
   assert.ok(route.includes("rpc_profile='device2'"));
@@ -246,7 +246,7 @@ test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Devic
   assert.ok(route.includes('if(enrollment.rpc_kind==="device_info"&&enrollment.rpc_profile==="igd")return await queueDevice2Fallback()'));
   assert.ok(route.includes('requiredIdentityFields=["manufacturer","model","hardwareVersion","softwareVersion"]'));
   assert.ok(route.includes('!completeIdentity&&enrollment.rpc_profile==="igd"'));
-  assert.ok(route.includes("rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,updated_at=?"));
+  assert.ok(route.includes("rpc_host_interface_queue='[]',connected_hosts_json=NULL"));
 });
 
 test('CWMP RPC timeout, credential expiry and revocation reset the data-model retry state', () => {
@@ -314,19 +314,19 @@ test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD an
   assert.ok(acs.includes("rpc_profile=?,rpc_kind='hosts_count'"));
   assert.ok(acs.includes('.bind(nextId,enrollment!.rpc_profile,queuedAt,queuedAt,enrollment!.id,enrollment!.rpc_id,queuedAt)'));
   assert.ok(acs.includes('Array.from({length:4}'));
-  assert.ok(acs.includes('queueHosts(Number(selected.value),selected.index)'));
+  assert.ok(acs.includes('queueHosts(Math.min(first.count,64),first.index,interfaces.slice(1)'));
   assert.ok(acs.includes('const queueDevice2HostsFallback=async():Promise<Response>'));
   assert.ok(acs.includes("rpc_profile='device2',rpc_kind='hosts_count'"));
   assert.ok(acs.includes("rpc_profile='igd' AND rpc_kind IN ('hosts_count','hosts')"));
   assert.ok(acs.includes('enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported")'));
-  assert.ok(acs.includes('if(inventory.returnedCount===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported")'));
+  assert.ok(acs.includes('if(aggregate.returnedCount===0)return await queueDevice2HostsFallback()'));
   assert.ok(acs.includes('return await queueDevice2HostsFallback()'));
-  assert.ok(acs.includes('const queueHosts=async(hostCount:number,hostInterfaceIndex=1):Promise<Response>'));
+  assert.ok(acs.includes('const queueHosts=async(hostCount:number,hostInterfaceIndex=1,remainingInterfaces:Array<{index:number;count:number}>=[],accumulatedHostsJson:string|null=null):Promise<Response>'));
   assert.ok(acs.includes('Math.max(1,Math.min(64,hostCount))'));
   assert.ok(acs.includes("rpc_profile=?,rpc_kind='hosts',rpc_host_count=?,rpc_host_interface_index=?"));
   assert.ok(acs.includes('normalizeTr181HostInventory(values,Math.max(1,Math.min(64,enrollment.rpc_host_count||64)),enrollment.rpc_profile,enrollment.rpc_host_interface_index||1)'));
   assert.ok(acs.includes('return await finishHostInventory("available",JSON.stringify(inventory))'));
-  assert.ok(acs.includes('if(inventory.returnedCount===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported")'));
+  assert.ok(acs.includes('if(inventory.returnedCount===0)return await finishHostInventory("unsupported")'));
   assert.ok(acs.includes('finishHostInventory("unsupported")'));
 
   for (const field of ['END AS connectedHostsJson','END AS connectedHostsUpdatedAt','connected_hosts_status AS connectedHostsStatus']) {
@@ -338,23 +338,28 @@ test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD an
 
 test('ACS retries Device2 inventory when no TR-098 LAN interface reports a valid host count',()=>{
  const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
- const selection=route.indexOf('const selected=Array.from({length:4}');
+ const selection=route.indexOf('const interfaces=Array.from({length:4}');
  const fallback=route.indexOf('return await queueDevice2HostsFallback()',selection);
  assert.ok(selection>=0);
  assert.ok(fallback>selection);
  assert.ok(route.includes("rpc_profile='device2',rpc_kind='hosts_count'"));
 });
-test('ACS selects and persists the first non-empty TR-098 LAN interface',()=>{
+test('ACS discovers all four TR-098 LAN interfaces and queues every non-empty interface',()=>{
  const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
  assert.ok(route.includes('rpc_host_interface_index'));
  assert.ok(route.includes('Array.from({length:4}'));
  assert.ok(route.includes('Number(item.value)>0'));
- assert.ok(route.includes('queueHosts(Number(selected.value),selected.index)'));
+ assert.ok(route.includes('queueHosts(Math.min(first.count,64),first.index,interfaces.slice(1)'));
  assert.ok(route.includes('enrollment.rpc_host_interface_index||1'));
 });
 
-test('ACS prefers the TR-098 LAN interface reporting the most hosts and breaks ties by index',()=>{
+test('ACS aggregates all non-empty TR-098 LAN interfaces into one bounded inventory',()=>{
  const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
- assert.ok(route.includes('.sort((left,right)=>Number(right.value)-Number(left.value)||left.index-right.index)[0]'));
- assert.ok(route.includes('queueHosts(Number(selected.value),selected.index)'));
+ assert.ok(route.includes('interfaceIndexes:[interfaces[0].index]'));
+ assert.ok(route.includes('aggregate.interfaceIndexes.push(next.index)'));
+ assert.ok(route.includes('rpc_host_interface_queue'));
+ assert.ok(route.includes('remaining.slice(1)'));
+ assert.ok(route.includes('new Set(aggregate.hosts.map(host=>host.macAddress))'));
+ assert.ok(route.includes('aggregate.hosts.length>=64'));
+ assert.ok(route.includes('finishHostInventory("available",JSON.stringify(aggregate))'));
 });
