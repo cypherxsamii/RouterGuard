@@ -39,4 +39,5 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run test:migrations
+      - run: npm run test:email
       - run: npm run check
