@@ -370,7 +370,7 @@ test('CI and release validation run admin browser tests against an isolated admi
   const release=read('../.github/workflows/release.yml');
   for(const workflow of [ci,release]){
     assert.ok(workflow.includes('Build isolated admin portal for browser tests')||workflow.includes('Build isolated administrator portal for browser tests'));
-    assert.ok(workflow.includes('Run admin MFA and role-gate browser tests'));
+    assert.ok(workflow.includes('Run admin MFA and role-gate browser tests')||workflow.includes('Run administrator MFA and role-gate browser tests'));
     assert.ok(workflow.includes('--grep-invert "administrator portal requires MFA|non-admin account remains"'));
     assert.ok(workflow.includes('--grep "administrator portal requires MFA|non-admin account remains"'));
   }
