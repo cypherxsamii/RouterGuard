@@ -446,7 +446,7 @@ export default {
  const rpcExpired=enrollment.rpc_state!=="idle"&&(!Number.isFinite(rpcStartedAt)||rpcStartedAt>Date.now()||Date.now()-rpcStartedAt>5*60*1000);
  if(rpcExpired){
   const resetAt=new Date().toISOString();
-  const reset=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=? AND rpc_id IS ? AND status IN ('pending','connected') AND expires_at>?").bind(resetAt,enrollment.id,enrollment.rpc_state,enrollment.rpc_id,resetAt).run();
+  const reset=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=? AND rpc_id IS ? AND status IN ('pending','connected') AND expires_at>?").bind(resetAt,enrollment.id,enrollment.rpc_state,enrollment.rpc_id,resetAt).run();
   if((reset.meta?.changes??0)!==1)return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  }
  if(!xml.trim()){
@@ -484,7 +484,7 @@ export default {
   }catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
   if(enrollment.rpc_kind==="hosts_count"){
    const rawCount=values["Device.Hosts.HostNumberOfEntries"];
-   if(typeof rawCount!=="string"||!/^\\d{1,5}$/.test(rawCount)||Number(rawCount)>65535)return await finishHostInventory("unsupported");
+   if(typeof rawCount!=="string"||!/^\d{1,5}$/.test(rawCount)||Number(rawCount)>65535)return await finishHostInventory("unsupported");
    const count=Number(rawCount);
    if(count===0)return await finishHostInventory("empty",JSON.stringify({reportedCount:0,returnedCount:0,truncated:false,hosts:[]}));
    return await queueHosts(count);
