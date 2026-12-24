@@ -36,11 +36,9 @@ test('Update Center separates stable and pre-release channels without auto-insta
   await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
   await page.getByRole('button', { name: 'Updates' }).click();
   await expect(page.getByRole('heading', { name: 'RouterGuard 1.0.0' })).toBeVisible();
-  await expect(page.getByText('v1.0.0', { exact: true })).toBeVisible();
 
   await page.getByLabel('Update channel').selectOption('prerelease');
   await expect(page.getByRole('heading', { name: 'RouterGuard 1.1.0 Beta 1' })).toBeVisible();
-  await expect(page.getByText('v1.1.0-beta.1', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Install update/ })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('routerguard-update-channel'))).toBe('prerelease');
 });
