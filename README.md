@@ -7,12 +7,14 @@ RouterGuard is a hosted web dashboard for the user's network, with router-specif
 ## Current implementation status
 
 - React + TypeScript + Vite user and admin portals.
-- Cloudflare Worker account API with email verification, password authentication, TOTP MFA, account controls and activation-key entitlements.
+- Cloudflare Worker account API with email verification, password authentication, TOTP MFA, account controls and server-enforced activation-key entitlements.
+- Admin key management supports one-time plaintext display, SHA-256-at-rest keys, expiry, activation counts, CWMP router allowances, revocation/reopening and a bounded audit history for key, account and email-delivery actions.
 - Basic / Advanced / Pro entitlement foundation and server-side activation-key validation.
 - Router identity profile stored in the current browser; private RFC1918 IPv4 and IPv6 ULA gateway addresses are accepted, while public, loopback, link-local and zone-scoped targets are rejected.
 - Local router management page can be opened using a validated private gateway address.
 - Compatibility states distinguish available, setup needed, unsupported and not verified.
-- Customer-managed TR-069/CWMP supports authenticated Inform and bounded read-only DeviceInfo polling. It tries legacy TR-098 paths and falls back once to TR-181 Device paths when the response faults or required identity fields are incomplete; exact model/firmware compatibility remains unverified.
+- Customer-managed TR-069/CWMP supports authenticated Inform and bounded read-only DeviceInfo polling. It tries legacy TR-098 paths and falls back once to TR-181 Device paths when the response faults or required identity fields are incomplete. The portal shows the current RPC progress and allowlisted DeviceInfo; exact model/firmware compatibility remains unverified.
+- CWMP router allowances are enforced server-side for active/pending enrollments. Duplicate active serials for the same account/manufacturer/product class are rejected; browser-only profile metadata is not counted as a verified router.
 - Backend-authorized browser execution policy foundation: account/backend checks coordinate narrowly scoped portal actions; only the browser can attempt local router requests, and no router credentials or cookies are sent to the Worker.
 - Illustrative device rows and the Windows/Linux local-agent implementation have been removed.
 
@@ -63,4 +65,4 @@ The web app is a static Vite build for Cloudflare Pages. The account API uses th
 3. Add router-specific configuration snapshots, undo/redo and safe restore only where the firmware supports export/import.
 4. Add owner-confirmed reboot and schedule controls only where the router exposes a verified local action/scheduler.
 5. Expand other vendor/firmware adapters with capability tests.
-6. Extend admin activation-key limits to router count, quota and per-feature entitlements.
+6. Extend activation keys with per-feature entitlements; the current router allowance is enforced for CWMP enrollments only, not browser-only profiles.
