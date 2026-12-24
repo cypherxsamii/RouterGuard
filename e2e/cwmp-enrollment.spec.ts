@@ -119,3 +119,60 @@ test('CWMP enrollment status API failures are visible to the user', async ({ pag
   await expect(page.getByText('CWMP enrollment is not enabled until the reviewed database migration is applied.')).toBeVisible();
   await expect(page.getByText('Customer-side secure router connection (TR-069)')).toBeVisible();
 });
+
+test('router overview distinguishes fresh authenticated DeviceInfo from ownership and control authorization', async ({ page }) => {
+  await prepareWorkspace(page, true);
+  await page.route('**/mock-api/api/router/cwmp/enrollments', async route => {
+    await route.fulfill({
+      status: 200,
+      json: {
+        enrollments: [{
+          id: 'cwmp-enrollment-evidence-1234',
+          routerProfileId: profile.id,
+          manufacturer: 'Huawei',
+          productClass: 'HG8546M',
+          expectedSerialNumber: 'HWTC12345678',
+          observedManufacturer: 'Huawei',
+          observedProductClass: 'HG8546M',
+          serialNumber: 'HWTC12345678',
+          status: 'connected',
+          lastInformAt: '2026-12-24T16:00:00.000Z',
+          informCount: 7,
+          expiresAt: '2027-03-24T00:00:00.000Z',
+          deviceInfoJson: JSON.stringify({
+            manufacturer: 'Huawei',
+            model: 'HG8546M',
+            hardwareVersion: '180F.A',
+            softwareVersion: 'V5R020C00S255',
+            uptime: '86400',
+          }),
+          deviceInfoUpdatedAt: '2026-12-24T16:00:00.000Z',
+          rpcState: 'idle',
+          rpcProfile: 'igd',
+          rpcStartedAt: null,
+          evidence: {
+            channelStatus: 'authenticated_fresh',
+            identityEvidence: 'router_reported_identity_authenticated',
+            observedAt: '2026-12-24T16:00:00.000Z',
+            deviceInfoComplete: true,
+            reasons: [],
+            routerOwnership: 'not_verified',
+            routerControlAuthorized: false,
+          },
+        }],
+      },
+    });
+  });
+  await page.goto('/app');
+  await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
+  await expect(page.getByText('Fresh authenticated evidence')).toBeVisible();
+  await expect(page.getByText('Identity evidence: Router-reported identity authenticated')).toBeVisible();
+  await expect(page.getByText('Router ownership: Not verified', { exact: true })).toBeVisible();
+  await expect(page.getByText('Router control: Not authorized')).toBeVisible();
+  await expect(page.getByText('Read-only DeviceInfo complete: Yes')).toBeVisible();
+  await expect(page.getByText('Authenticated contact count: 7')).toBeVisible();
+  await expect(page.getByText('hardwareVersion: 180F.A')).toBeVisible();
+  await expect(page.getByText('softwareVersion: V5R020C00S255')).toBeVisible();
+  await expect(page.getByText(/does not expose live traffic, connected-device lists or blocking controls/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' })).toHaveCount(0);
+});
