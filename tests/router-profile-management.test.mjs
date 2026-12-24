@@ -24,3 +24,9 @@ test('profile manager styles cover dark and light themes and narrow screens',()=
  assert.ok(styles.includes('.app.light .saved-router-manager'));
  assert.ok(styles.includes('@media(max-width:560px)'));
 });
+
+test('saving one router profile preserves other profiles that share the same private gateway IP',()=>{
+ assert.ok(app.includes('profiles.filter(p=>p.id!==id)'));
+ assert.equal(app.includes('profiles.filter(p=>p.id!==id&&p.gateway!==gateway)'),false);
+ assert.ok(app.includes("localStorage.setItem('routerguard-router-profiles',JSON.stringify(updated))"));
+});
