@@ -642,7 +642,7 @@ test("TR-181 host RPC requests are read-only, bounded, and Device2-only", () => 
   const hosts = buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "device2", "hosts", 2);
   assert.match(hosts, /Device.Hosts.Host.1.MACAddress/);
   assert.match(hosts, /Device.Hosts.Host.2.InterfaceType/);
-  assert.match(hosts, /xsd:string\\[11\\]/);
+  assert.match(hosts, /xsd:string\[11\]/);
   assert.doesNotMatch(hosts, /SetParameterValues|AddObject|DeleteObject|Password|Secret/);
   assert.throws(() => buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "igd", "hosts_count"), /invalid_cwmp_request_header/);
   assert.throws(() => buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "device2", "hosts", 65), /invalid_cwmp_request_header/);
