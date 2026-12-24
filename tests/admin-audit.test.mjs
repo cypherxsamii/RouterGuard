@@ -19,6 +19,7 @@ test('activation-key creation, revocation and reopening write audit metadata wit
   assert.ok(worker.includes('"activation_key_revoked", keyId, reason, {}'));
   assert.ok(worker.includes('"activation_key_reopened", keyId, null, { expiresAt: key.expiresAt'));
   assert.ok(worker.includes('INSERT INTO admin_audit_events'));
+  assert.ok(worker.includes('DELETE FROM admin_audit_events WHERE id NOT IN (SELECT id FROM admin_audit_events ORDER BY created_at DESC,id DESC LIMIT 1000)'));
   assert.equal(worker.includes('"activation_key_created", id, rawKey'), false);
 });
 
