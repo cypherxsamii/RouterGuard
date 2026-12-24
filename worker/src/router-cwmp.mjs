@@ -44,7 +44,7 @@ export function parseBasicAuthorization(header) {
 }
 function decodeXmlText(value, trim = true) {
   if (/<[^>]*>/.test(value)) throw new Error("invalid_cwmp_xml_value");
-  const decoded = value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, code) => {
+  const decoded = value.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (entity, code) => {
     if (code === "amp") return "&";
     if (code === "lt") return "<";
     if (code === "gt") return ">";
