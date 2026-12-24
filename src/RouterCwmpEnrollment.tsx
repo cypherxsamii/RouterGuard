@@ -36,7 +36,14 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    setStatusError('Router connection status could not be reached. Check your internet connection and try refreshing.');
   }
  },[mfaEnabled]);
- useEffect(()=>{if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');return;}void loadStatus();const timer=window.setInterval(()=>{void loadStatus();},15000);return()=>window.clearInterval(timer);},[loadStatus,mfaEnabled]);
+ useEffect(()=>{
+  if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');return;}
+  void loadStatus();
+  const refreshWhenVisible=()=>{if(document.visibilityState==='visible')void loadStatus();};
+  const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void loadStatus();},30000);
+  document.addEventListener('visibilitychange',refreshWhenVisible);
+  return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refreshWhenVisible);};
+ },[loadStatus,mfaEnabled]);
  useEffect(()=>{setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');setMessage('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');},[profileId,manufacturer,model]);
  async function createEnrollment(){
   if(!API_BASE||!profileId||!supported||!confirmed||!mfaEnabled)return;
