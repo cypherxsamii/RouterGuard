@@ -363,3 +363,16 @@ test('ACS aggregates all non-empty TR-098 LAN interfaces into one bounded invent
  assert.ok(route.includes('aggregate.hosts.length>=64'));
  assert.ok(route.includes('finishHostInventory("available",JSON.stringify(aggregate))'));
 });
+
+
+test('production readiness requires complete CWMP enrollment, RPC and multi-interface schema',()=>{
+ const ready=worker.split('if (url.pathname === "/ready"')[1]?.split('if (url.pathname === "/api/router/cwmp/acs")')[0]??'';
+ for(const required of [
+  'router_cwmp_enrollments: [',
+  '"expires_at"', '"rpc_state"', '"rpc_profile"', '"rpc_kind"',
+  '"connected_hosts_json"', '"rpc_host_interface_index"', '"rpc_host_interface_queue"',
+  'router_cwmp_auth_attempts: ["ip_hash", "window_bucket", "attempts", "created_at"]'
+ ]) assert.ok(ready.includes(required), 'missing readiness requirement: '+required);
+ assert.ok(ready.includes('if (!required.every((column) => available.has(column)))'));
+ assert.ok(ready.includes('status: ready ? "ready" : "not-ready"'));
+});
