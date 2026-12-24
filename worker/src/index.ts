@@ -495,7 +495,7 @@ export default {
       }
       let maxRouters = 1;
       const entitlement = await env.DB.prepare(
-        "SELECT k.max_routers AS maxRouters FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY k.expires_at DESC LIMIT 1"
+        "SELECT k.max_routers AS maxRouters FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC, k.expires_at DESC LIMIT 1"
       ).bind(session.user.id, new Date().toISOString()).first<{ maxRouters: number }>();
       if (entitlement?.maxRouters) maxRouters = Math.max(1, Math.min(100, entitlement.maxRouters));
       try {

@@ -23,3 +23,11 @@ test('worker validates activation key format and server-side eligibility',()=>{
  assert.ok(worker.includes("status='active' AND expires_at>? AND activation_count<max_activations"));
  assert.ok(worker.includes('Verify your email before using activation keys'));
 });
+
+test('CWMP router quota comes from the same highest-priority active key as the effective account plan',()=>{
+ const enrollment=worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke"')[0]??'';
+ const entitlement=worker.split('if (url.pathname === "/api/account/entitlement" && request.method === "GET")')[1]??'';
+ const expected="ORDER BY CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC, k.expires_at DESC LIMIT 1";
+ assert.ok(enrollment.includes(expected));
+ assert.ok(entitlement.includes(expected));
+});
