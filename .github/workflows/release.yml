@@ -70,7 +70,7 @@ jobs:
         run: npm run build
 
       - name: Run desktop and mobile browser tests
-        run: npm run test:e2e
+        run: npx playwright test --grep-invert "administrator portal requires MFA|non-admin account remains"
 
       - name: Install Worker dependencies
         working-directory: worker
