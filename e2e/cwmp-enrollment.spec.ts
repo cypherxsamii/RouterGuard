@@ -32,10 +32,13 @@ async function prepareWorkspace(page: import('@playwright/test').Page, twoFactor
 
 test('Huawei HG8546M CWMP enrollment is available from the router overview and reveals one-time credentials', async ({ page }) => {
   let enrollmentBody: Record<string, unknown> | null = null;
+  let activeEnrollment: Record<string, unknown> | null = null;
+  let revokeRequests = 0;
   await prepareWorkspace(page, true);
   await page.route('**/mock-api/api/router/cwmp/enrollments', async route => {
     if (route.request().method() === 'POST') {
       enrollmentBody = route.request().postDataJSON() as Record<string, unknown>;
+      activeEnrollment = { id: 'cwmp-enrollment-12345678', routerProfileId: profile.id, manufacturer: 'Huawei', productClass: 'HG8546M', expectedSerialNumber: 'HWTC12345678', observedManufacturer: null, observedProductClass: null, serialNumber: null, status: 'pending', lastInformAt: null, informCount: 0, expiresAt: '2027-03-24T00:00:00.000Z', deviceInfoJson: null, deviceInfoUpdatedAt: null, rpcState: 'queued', rpcProfile: 'igd', rpcStartedAt: new Date().toISOString() };
       await route.fulfill({
         status: 201,
         json: {
@@ -50,7 +53,12 @@ test('Huawei HG8546M CWMP enrollment is available from the router overview and r
       });
       return;
     }
-    await route.fulfill({ status: 200, json: { enrollments: [] } });
+    await route.fulfill({ status: 200, json: { enrollments: activeEnrollment ? [activeEnrollment] : [] } });
+  });
+  await page.route('**/mock-api/api/router/cwmp/enrollments/revoke', async route => {
+    revokeRequests += 1;
+    if (activeEnrollment) activeEnrollment.status = 'revoked';
+    await route.fulfill({ status: 200, json: { revoked: true, enrollmentId: 'cwmp-enrollment-12345678' } });
   });
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
@@ -70,6 +78,13 @@ test('Huawei HG8546M CWMP enrollment is available from the router overview and r
     ownerConfirmed: true,
   });
   expect(await page.evaluate(() => localStorage.getItem('routerguard-router-profiles'))).not.toContain('one-time-secret-test-value');
+  await expect(page.getByText('Waiting for the router to contact RouterGuard')).toBeVisible();
+  page.on('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Revoke' }).click();
+  await expect(page.getByText('The selected RouterGuard ACS credential was revoked.')).toBeVisible();
+  await expect(page.getByText('Unique RouterGuard credentials — copy now')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' })).toBeVisible();
+  expect(revokeRequests).toBe(1);
 });
 
 test('CWMP enrollment credentials are gated behind authenticator-based MFA', async ({ page }) => {
