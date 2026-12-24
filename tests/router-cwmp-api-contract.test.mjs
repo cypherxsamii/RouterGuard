@@ -252,7 +252,7 @@ test('CWMP RPC timeout, credential expiry and revocation reset the data-model re
   const scheduled = worker.split('async scheduled(')[1]?.split('async fetch(')[0] ?? '';
   const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
   assert.ok(scheduled.includes("rpc_profile='igd'"));
-  assert.ok(route.includes("rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=?"));
+  assert.ok(route.includes("rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=?"));
   assert.ok(route.includes("rpc_profile=CASE WHEN rpc_state='idle' THEN 'igd' ELSE rpc_profile END"));
 });
 
