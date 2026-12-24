@@ -8,7 +8,7 @@ const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.s
 
 test("CWMP RPC state records its start time and expires stalled transactions", () => {
   assert.ok(migration.includes("ADD COLUMN rpc_started_at TEXT"));
-  assert.ok(route.includes("rpc_started_at FROM router_cwmp_enrollments"));
+  assert.ok(route.includes("rpc_started_at,rpc_profile FROM router_cwmp_enrollments"));
   assert.ok(route.includes("rpcStartedAt"));
   assert.ok(route.includes("Date.now()-rpcStartedAt>5*60*1000"));
   assert.ok(route.includes("rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL"));

@@ -616,9 +616,10 @@ export function parseCwmpFaultResponse(xml) {
 }
 
 
-export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace) {
- if(typeof cwmpId!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(cwmpId)||!/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace))throw new Error("invalid_cwmp_request_header");
- const paths=["InternetGatewayDevice.DeviceInfo.Manufacturer","InternetGatewayDevice.DeviceInfo.ModelName","InternetGatewayDevice.DeviceInfo.HardwareVersion","InternetGatewayDevice.DeviceInfo.SoftwareVersion","InternetGatewayDevice.DeviceInfo.UpTime"];
+export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace, profile = "igd") {
+ if(typeof cwmpId!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(cwmpId)||!/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)||!["igd","device2"].includes(profile))throw new Error("invalid_cwmp_request_header");
+ const root=profile==="device2"?"Device":"InternetGatewayDevice";
+ const paths=["Manufacturer","ModelName","HardwareVersion","SoftwareVersion","UpTime"].map(name=>root+".DeviceInfo."+name);
  return '<?xml version="1.0" encoding="UTF-8"?>'+'<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="'+cwmpNamespace+'"><soap-env:Header><cwmp:ID soap-env:mustUnderstand="1">'+cwmpId+'</cwmp:ID></soap-env:Header><soap-env:Body><cwmp:GetParameterValues><ParameterNames xmlns:soap-enc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" soap-enc:arrayType="xsd:string['+paths.length+']">'+paths.map(path=>'<string>'+path+'</string>').join('')+'</ParameterNames><ParameterKey>RouterGuardReadOnlyInfo</ParameterKey></cwmp:GetParameterValues></soap-env:Body></soap-env:Envelope>';
 }
 export function readCwmpHeaderId(xml) {

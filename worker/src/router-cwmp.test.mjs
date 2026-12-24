@@ -161,6 +161,17 @@ test("response builders validate headers and escape response IDs", () => {
   assert.throws(() => readCwmpHeaderId("<Envelope xmlns=\"http://schemas.xmlsoap.org/soap/envelope/\"><ID>rpc-12345678</ID></Envelope>"), /invalid_cwmp_xml/);
 });
 
+test("read-only GetParameterValues builder supports IGD and TR-181 Device data models", () => {
+  const igd = buildGetParameterValuesRequest("rpc-profile-12345678", "urn:dslforum-org:cwmp-1-0", "igd");
+  const device2 = buildGetParameterValuesRequest("rpc-profile-12345678", "urn:dslforum-org:cwmp-1-0", "device2");
+  assert.match(igd, /InternetGatewayDevice\.DeviceInfo\.Manufacturer/);
+  assert.match(igd, /InternetGatewayDevice\.DeviceInfo\.UpTime/);
+  assert.match(device2, /Device\.DeviceInfo\.Manufacturer/);
+  assert.match(device2, /Device\.DeviceInfo\.UpTime/);
+  assert.doesNotMatch(device2, /InternetGatewayDevice/);
+  assert.throws(() => buildGetParameterValuesRequest("rpc-profile-12345678", "urn:dslforum-org:cwmp-1-0", "unsupported"), /invalid_cwmp_request_header/);
+});
+
 test("CWMP SOAP Header may use a different prefix when it resolves to the SOAP namespace", () => {
   const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-2" xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Header><cwmp:ID soap:mustUnderstand="1">rpc-12345678</cwmp:ID></env:Header><soap:Body/></soap:Envelope>';
   assert.equal(readCwmpHeaderId(valid), "rpc-12345678");
