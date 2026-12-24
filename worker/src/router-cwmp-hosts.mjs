@@ -3,7 +3,7 @@ const HOST_FIELDS = ["HostName", "IPAddress", "MACAddress", "Active", "Interface
 
 function validIpv4(value) {
   const parts = value.split(".");
-  return parts.length === 4 && parts.every((part) => /^(0|[1-9]\\d{0,2})$/.test(part) && Number(part) <= 255);
+  return parts.length === 4 && parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255);
 }
 
 function validIpAddress(value) {
@@ -54,7 +54,7 @@ export function normalizeTr181HostInventory(values, limit = MAX_HOSTS) {
     throw new Error("invalid_cwmp_host_values");
   }
   const countValue = values["Device.Hosts.HostNumberOfEntries"];
-  if (typeof countValue !== "string" || !/^\\d{1,5}$/.test(countValue)) {
+  if (typeof countValue !== "string" || !/^\d{1,5}$/.test(countValue)) {
     throw new Error("cwmp_host_count_missing");
   }
   const reportedCount = Number(countValue);
@@ -70,7 +70,7 @@ export function normalizeTr181HostInventory(values, limit = MAX_HOSTS) {
     seenMacs.add(macAddress);
     const rawName = values[prefix + "HostName"];
     const hostName = typeof rawName === "string" && rawName.length <= 253 &&
-      !/[\\u0000-\\u001f\\u007f]/.test(rawName) ? rawName.trim().slice(0, 120) : "";
+      !/[\u0000-\u001f\u007f]/.test(rawName) ? rawName.trim().slice(0, 120) : "";
     const rawActive = values[prefix + "Active"];
     const active = rawActive === "1" || rawActive === "true" ? true :
       rawActive === "0" || rawActive === "false" ? false : null;
