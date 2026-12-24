@@ -22,6 +22,8 @@ function normalizeMac(value) {
   if (typeof value !== "string") return "";
   const compact = value.replace(/[:-]/g, "").toLowerCase();
   if (!/^[0-9a-f]{12}$/.test(compact) || /^0{12}$/.test(compact) || /^f{12}$/.test(compact)) return "";
+  // Connected-host identities must be unicast; locally administered unicast MACs remain valid.
+  if ((Number.parseInt(compact.slice(0, 2), 16) & 1) !== 0) return "";
   return compact.match(/.{2}/g).join(":");
 }
 
