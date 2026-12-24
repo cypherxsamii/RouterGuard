@@ -33,7 +33,7 @@ test("TR-181 inventory normalizes addresses and minimizes device fields", () => 
     truncated: false,
     hosts: [
       { macAddress: "aa:bb:cc:dd:ee:01", ipAddress: "192.168.1.10", hostName: "laptop", active: true, interfaceType: "WiFi" },
-      { macAddress: "aa:bb:cc:dd:ee:02", ipAddress: "2001:db8::2", hostName: "phone", active: false, interfaceType: "" }
+      { macAddress: "aa:bb:cc:dd:ee:02", ipAddress: "2001:4860::2", hostName: "phone", active: false, interfaceType: "" }
     ]
   });
 });
