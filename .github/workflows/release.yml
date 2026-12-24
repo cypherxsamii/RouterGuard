@@ -52,13 +52,22 @@ jobs:
           VITE_API_BASE_URL: https://routerguard.noreplylumichatai.workers.dev
         run: npm run build
 
-      - name: Rebuild isolated user portal for browser tests
+      - name: Build isolated administrator portal for browser tests
         env:
+          VITE_PORTAL: admin
           VITE_API_BASE_URL: /mock-api
         run: npm run build
 
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
+
+      - name: Run administrator MFA and role-gate browser tests
+        run: npx playwright test e2e/session-guard.spec.ts --grep "administrator portal requires MFA|non-admin account remains"
+
+      - name: Rebuild isolated user portal for browser tests
+        env:
+          VITE_API_BASE_URL: /mock-api
+        run: npm run build
 
       - name: Run desktop and mobile browser tests
         run: npm run test:e2e
