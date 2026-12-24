@@ -478,6 +478,7 @@ export default {
   try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");parseCwmpFaultResponse(xml);}catch{return new Response("Mismatched or invalid CWMP fault response.",{status:400,headers:{"cache-control":"no-store"}});}
   if(enrollment.rpc_kind==="device_info"&&enrollment.rpc_profile==="igd")return await queueDevice2Fallback();
   if(enrollment.rpc_kind==="device_info")return await queueHostsCount();
+  if((enrollment.rpc_kind==="hosts_count"||enrollment.rpc_kind==="hosts")&&enrollment.rpc_profile==="igd")return await queueDevice2HostsFallback();
   return await finishHostInventory("unsupported");
  }
  if(/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse(?:\s|>)/i.test(xml)){
@@ -491,7 +492,7 @@ export default {
   if(enrollment.rpc_kind==="hosts_count"){
    const countPath=enrollment.rpc_profile==="igd"?"InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries":"Device.Hosts.HostNumberOfEntries";
    const rawCount=values[countPath];
-   if(typeof rawCount!=="string"||!/^\d{1,5}$/.test(rawCount)||Number(rawCount)>65535)return await finishHostInventory("unsupported");
+   if(typeof rawCount!=="string"||!/^\d{1,5}$/.test(rawCount)||Number(rawCount)>65535)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported");
    const count=Number(rawCount);
    if(count===0)return await finishHostInventory("empty",JSON.stringify({reportedCount:0,returnedCount:0,truncated:false,hosts:[]}));
    return await queueHosts(count);
@@ -499,7 +500,8 @@ export default {
   if(enrollment.rpc_kind==="hosts"){
    try{
     const inventory=normalizeTr181HostInventory(values,Math.max(1,Math.min(64,enrollment.rpc_host_count||64)),enrollment.rpc_profile);
-    return await finishHostInventory(inventory.returnedCount===0?"empty":"available",JSON.stringify(inventory));
+    if(inventory.returnedCount===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported");
+    return await finishHostInventory("available",JSON.stringify(inventory));
    }catch{return await finishHostInventory("unsupported");}
   }
   const requiredIdentityFields=["manufacturer","model","hardwareVersion","softwareVersion"];
