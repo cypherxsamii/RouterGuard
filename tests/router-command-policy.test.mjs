@@ -34,3 +34,12 @@ test('rejects credentials, cookies, tokens and all unrecognized fields', () => {
 test('enforces plan requirements using server-trusted entitlement evidence', () => {
   assert.equal(authorizeRouterCommand({ ...base, action: 'read_counters' }, verified).code, 'plan_required');
 });
+
+test('accepts RFC1918 IPv4 and private ULA IPv6 command gateways', () => {
+  for (const gateway of ['10.0.0.1', '192.168.1.1', '172.16.0.1', 'fc00::1', 'fd00::1', 'fd12:3456:789a::1']) {
+    assert.equal(authorizeRouterCommand({ ...base, gateway }, verified).allowed, true, gateway);
+  }
+  for (const gateway of ['::1', 'fe80::1', '2001:4860:4860::8888', 'fd00::1%eth0', '::ffff:192.168.1.1']) {
+    assert.equal(authorizeRouterCommand({ ...base, gateway }, verified).code, 'invalid_gateway', gateway);
+  }
+});
