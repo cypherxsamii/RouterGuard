@@ -596,7 +596,7 @@ test("CWMP parsers reject DTDs, entity declarations, and CDATA sections", () => 
   const parameterResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
   for (const markup of forbiddenInformMarkup) {
     const xml = parameterResponse.replace("<soap:Envelope", `${markup}<soap:Envelope`);
-    assert.throws(() => parseCwmpParameterValuesResponse(xml), /invalid_cwmp_parameter_values_response/, markup);
+    assert.throws(() => parseCwmpParameterValuesResponse(xml), /unsupported_cwmp_xml_declaration/, markup);
   }
 
   const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
