@@ -74,3 +74,11 @@ test('CWMP status polling pauses in hidden tabs and refreshes when the tab becom
   assert.ok(component.includes("},30000)"));
   assert.equal(component.includes("},15000)"), false);
 });
+
+test('CWMP status failures clear stale enrollment data and invalidate credentials when access is denied', () => {
+  assert.ok(component.includes("if(response.status===401){setEnrollments([]);setIssued(null);"));
+  assert.ok(component.includes("else if(response.status===403){setEnrollments([]);setIssued(null);"));
+  assert.ok(component.includes("else{setEnrollments([]);setStatusError(serverMessage||'Router connection status could not be refreshed. Try again shortly.');}"));
+  assert.ok(component.includes("if(!Array.isArray(data.enrollments)){\n    setEnrollments([]);"));
+  assert.ok(component.includes("}catch{\n   setEnrollments([]);"));
+});
