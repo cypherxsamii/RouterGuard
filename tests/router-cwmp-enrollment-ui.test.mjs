@@ -66,3 +66,11 @@ test('CWMP status errors clear on successful recovery without overwriting action
   assert.ok(component.includes("setMessage('Copied.')"));
   assert.ok(component.includes("{statusError&&<p role=\"alert\""));
 });
+
+test('CWMP status polling pauses in hidden tabs and refreshes when the tab becomes visible', () => {
+  assert.ok(component.includes("document.visibilityState==='visible'"));
+  assert.ok(component.includes("document.addEventListener('visibilitychange',refreshWhenVisible)"));
+  assert.ok(component.includes("document.removeEventListener('visibilitychange',refreshWhenVisible)"));
+  assert.ok(component.includes("},30000)"));
+  assert.equal(component.includes("},15000)"), false);
+});
