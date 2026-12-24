@@ -12,21 +12,36 @@ function publishedDate(value:string):string{
  return Number.isFinite(date.getTime())?date.toLocaleString():'Date unavailable';
 }
 
-function isNewerVersion(candidate:string,current:string):boolean{
- const parse=(value:string)=>{
-  const match=value.replace(/^v/,'').match(/^(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)(?:\.(\d+))?)?$/);
-  if(!match)return null;
-  return {major:Number(match[1]),minor:Number(match[2]),patch:Number(match[3]),stage:match[4]||'',stageNumber:Number(match[5]||0)};
- };
- const next=parse(candidate),installed=parse(current);
- if(!next||!installed)return false;
- for(const key of ['major','minor','patch'] as const){if(next[key]!==installed[key])return next[key]>installed[key];}
- if(!next.stage&&!installed.stage)return false;
- if(!next.stage)return true;
- if(!installed.stage)return false;
+function parseVersion(value:string){
+ const match=value.replace(/^v/,'').match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(alpha|beta|rc)(?:\\.(\\d+))?)?$/);
+ if(!match)return null;
+ return {major:Number(match[1]),minor:Number(match[2]),patch:Number(match[3]),stage:match[4]||'',stageNumber:Number(match[5]||0)};
+}
+
+function compareVersions(left:string,right:string):number|null{
+ const a=parseVersion(left),b=parseVersion(right);
+ if(!a||!b)return null;
+ for(const key of ['major','minor','patch'] as const){if(a[key]!==b[key])return a[key]>b[key]?1:-1;}
+ if(!a.stage&&!b.stage)return 0;
+ if(!a.stage)return 1;
+ if(!b.stage)return -1;
  const rank={alpha:0,beta:1,rc:2};
- if(rank[next.stage as keyof typeof rank]!==rank[installed.stage as keyof typeof rank])return rank[next.stage as keyof typeof rank]>rank[installed.stage as keyof typeof rank];
- return next.stageNumber>installed.stageNumber;
+ if(rank[a.stage as keyof typeof rank]!==rank[b.stage as keyof typeof rank])return rank[a.stage as keyof typeof rank]>rank[b.stage as keyof typeof rank]?1:-1;
+ return Math.sign(a.stageNumber-b.stageNumber);
+}
+
+function isNewerVersion(candidate:string,current:string):boolean{
+ const comparison=compareVersions(candidate,current);
+ return comparison!==null&&comparison>0;
+}
+
+function sortReleases(items:Release[]):Release[]{
+ return [...items].sort((left,right)=>{
+  const versionOrder=compareVersions(left.tag_name,right.tag_name);
+  if(versionOrder!==null&&versionOrder!==0)return -versionOrder;
+  const leftDate=Date.parse(left.published_at),rightDate=Date.parse(right.published_at);
+  return (Number.isFinite(rightDate)?rightDate:0)-(Number.isFinite(leftDate)?leftDate:0);
+ });
 }
 
 export default function UpdateCenter(){
@@ -43,7 +58,7 @@ export default function UpdateCenter(){
    if(!response.ok)throw new Error(response.status===403||response.status===429?'GitHub release checks are rate-limited. Open the public release page to check manually.':'Could not load GitHub releases.');
    const data=await response.json() as Release[];
    if(!Array.isArray(data))throw new Error('GitHub returned an unexpected release list.');
-   setReleases(data.filter(item=>item&&!item.draft&&typeof item.tag_name==='string'&&typeof item.html_url==='string').sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at)));
+   setReleases(sortReleases(data.filter(item=>item&&!item.draft&&typeof item.tag_name==='string'&&parseVersion(item.tag_name)!==null&&typeof item.html_url==='string')));
    setCheckedAt(new Date().toISOString());
   }catch(e){setError(e instanceof Error?e.message:'Could not check releases.');}
   finally{setLoading(false);}
