@@ -59,3 +59,10 @@ test('CWMP enrollment status failures are surfaced instead of silently appearing
   assert.ok(component.includes('Router connection status returned an invalid response.'));
   assert.equal(component.includes('}catch{}'), false);
 });
+
+test('CWMP status errors clear on successful recovery without overwriting action feedback', () => {
+  assert.ok(component.includes("const [statusError,setStatusError]=useState('')"));
+  assert.ok(component.includes("setEnrollments(data.enrollments as Enrollment[]);\n   setStatusError('');"));
+  assert.ok(component.includes("setMessage('Copied.')"));
+  assert.ok(component.includes("{statusError&&<p role=\"alert\""));
+});
