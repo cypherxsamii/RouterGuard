@@ -330,7 +330,18 @@ export default {
           account_access_controls: ["account_id", "status"],
           activation_keys: ["id", "key_hash", "max_activations", "max_routers", "activation_count"],
           support_requests: ["id", "account_id", "kind", "created_at"],
-          account_security_events: ["id", "account_id", "event_type", "severity", "title", "detail", "created_at"]
+          account_security_events: ["id", "account_id", "event_type", "severity", "title", "detail", "created_at"],
+          router_cwmp_enrollments: [
+            "id", "account_id", "router_profile_id", "username", "secret_hash",
+            "expected_manufacturer", "expected_product_class", "expected_serial_number",
+            "observed_manufacturer", "observed_oui", "observed_product_class", "observed_serial_number",
+            "status", "created_at", "updated_at", "last_inform_at", "inform_count",
+            "expires_at", "revoked_at", "rpc_state", "rpc_id", "rpc_namespace",
+            "device_info_json", "device_info_updated_at", "rpc_started_at", "rpc_profile",
+            "rpc_kind", "rpc_host_count", "connected_hosts_json", "connected_hosts_updated_at",
+            "connected_hosts_status", "rpc_host_interface_index", "rpc_host_interface_queue"
+          ],
+          router_cwmp_auth_attempts: ["ip_hash", "window_bucket", "attempts", "created_at"]
         };
         databaseReady = true;
         for (const [table, required] of Object.entries(requiredColumns)) {
