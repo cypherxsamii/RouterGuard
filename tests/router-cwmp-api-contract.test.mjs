@@ -239,7 +239,7 @@ test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Devic
   assert.ok(route.includes('rpc_profile:"igd"|"device2"'));
   assert.ok(route.includes('rpc_kind:"device_info"|"hosts_count"|"hosts"'));
   assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index FROM router_cwmp_enrollments'));
-  assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64)'));
+  assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1)'));
   assert.ok(route.includes('const queueDevice2Fallback=async()'));
   assert.ok(route.includes("rpc_profile='device2'"));
   assert.ok(route.includes("AND rpc_profile='igd'"));
@@ -313,7 +313,8 @@ test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD an
   assert.ok(acs.includes('const queueHostsCount=async():Promise<Response>'));
   assert.ok(acs.includes("rpc_profile=?,rpc_kind='hosts_count'"));
   assert.ok(acs.includes('.bind(nextId,enrollment!.rpc_profile,queuedAt,queuedAt,enrollment!.id,enrollment!.rpc_id,queuedAt)'));
-  assert.ok(acs.includes('const countPath=enrollment.rpc_profile==="igd"?"InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries":"Device.Hosts.HostNumberOfEntries"'));
+  assert.ok(acs.includes('Array.from({length:4}'));
+  assert.ok(acs.includes('queueHosts(Number(selected.value),selected.index)'));
   assert.ok(acs.includes('const queueDevice2HostsFallback=async():Promise<Response>'));
   assert.ok(acs.includes("rpc_profile='device2',rpc_kind='hosts_count'"));
   assert.ok(acs.includes("rpc_profile='igd' AND rpc_kind IN ('hosts_count','hosts')"));
@@ -335,16 +336,14 @@ test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD an
 });
 
 
-test('ACS retries Device2 host inventory when TR-098 reports zero entries', () => {
-  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
-  const zeroCount = route.indexOf('if(count===0)');
-  const fallback = route.indexOf('queueDevice2HostsFallback', zeroCount);
-  assert.ok(zeroCount >= 0);
-  assert.ok(fallback > zeroCount);
-  assert.match(route, /Array\.from\(\{length:4\}.*queueDevice2HostsFallback/s);
-  assert.ok(route.includes("rpc_profile='device2',rpc_kind='hosts_count'"));
+test('ACS retries Device2 inventory when no TR-098 LAN interface reports a valid host count',()=>{
+ const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
+ const selection=route.indexOf('const selected=Array.from({length:4}');
+ const fallback=route.indexOf('return await queueDevice2HostsFallback()',selection);
+ assert.ok(selection>=0);
+ assert.ok(fallback>selection);
+ assert.ok(route.includes("rpc_profile='device2',rpc_kind='hosts_count'"));
 });
-
 test('ACS selects and persists the first non-empty TR-098 LAN interface',()=>{
  const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
  assert.ok(route.includes('rpc_host_interface_index'));
