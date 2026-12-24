@@ -643,3 +643,24 @@ header{gap:12px}
 .app.light .saved-router-item{background:#fff;border-color:#d6e1e9}
 .app.light .saved-router-item .saved-router-delete{color:#a13f4b;border-color:#e2c4c8}
 @media(max-width:560px){.saved-router-item{flex-wrap:wrap}.saved-router-item>div{flex-basis:100%}.saved-router-item .outline{flex:1}}
+
+
+.update-center{display:grid;gap:14px}
+.update-current{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel-soft,rgba(127,127,127,.06))}
+.update-current span{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.update-current b{font-size:15px}
+.update-current small{flex-basis:100%;color:var(--muted)}
+.update-channel{display:grid;gap:6px;max-width:360px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
+.update-channel select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface,#fff);color:var(--text,inherit);font:inherit}
+.update-selected{padding:14px;border:1px solid var(--border);border-radius:10px;display:grid;gap:7px}
+.update-selected-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.update-selected-head h3{margin:5px 0 0;font-size:18px}
+.update-selected>small,.update-checked-at{color:var(--muted);font-size:12px}
+.update-status{display:flex;align-items:center;gap:7px;margin:4px 0;font-size:13px}
+.update-release-link{display:inline-flex;align-items:center;gap:7px;width:max-content;font-weight:700;color:var(--accent,#2563eb);text-decoration:none}
+.update-channel-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.update-channel-summary>div{display:grid;gap:5px;padding:11px;border:1px solid var(--border);border-radius:9px}
+.update-channel-summary small{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.05em}
+.update-channel-summary b{font-size:13px;overflow-wrap:anywhere}
+.update-checked-at{display:block}
+@media(max-width:560px){.update-channel-summary{grid-template-columns:1fr}.update-current{align-items:flex-start}}

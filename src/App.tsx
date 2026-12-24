@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {Activity,AlertTriangle,ArrowUpRight,Check,ChevronDown,CircleHelp,Cpu,Globe,HardDrive,Info,LayoutDashboard,LockKeyhole,Menu,Network,PanelLeftClose,PanelLeftOpen,Pencil,Router,Settings,Trash2,Shield,ShieldCheck,Signal,Wifi,X,Sun,Moon} from 'lucide-react';
+import {Activity,AlertTriangle,ArrowUpRight,Check,ChevronDown,CircleHelp,Cpu,Download,Globe,HardDrive,Info,LayoutDashboard,LockKeyhole,Menu,Network,PanelLeftClose,PanelLeftOpen,Pencil,Router,Settings,Trash2,Shield,ShieldCheck,Signal,Wifi,X,Sun,Moon} from 'lucide-react';
 import {assessCapabilities} from './adapters/registry';
 import PlanCenter from './PlanCenter';
 import DefaultSettings from './DefaultSettings';
@@ -15,13 +15,14 @@ import NetworkSessionBoundary from './NetworkSessionBoundary';
 import {DevicesPage,TrafficPage,CompatibilityPage} from './WorkspaceFeaturePages';
 import DNSPolicyPage from './DNSPolicyPage';
 import SecurityReviewPage from './SecurityReviewPage';
+import UpdateCenter from './UpdateCenter';
 import type {RouterIdentity,Capability} from './types';
 
 const seed:RouterIdentity={manufacturer:'',model:'',firmware:'',confidence:'unknown'};
 type LocalRouterProfile={id:string;gateway:string;manufacturer:string;model:string;firmware:string};
 function readSavedProfiles():LocalRouterProfile[]{try{const value=localStorage.getItem('routerguard-router-profiles');const parsed=value?JSON.parse(value):[];return Array.isArray(parsed)?parsed.filter(p=>p&&typeof p.id==='string'&&typeof p.gateway==='string'):[]}catch{return []}}
 function isPrivateGateway(value:string):boolean{const parts=value.split('.');return parts.length===4&&parts.every(part=>/^\d{1,3}$/.test(part)&&Number(part)<=255)&&(parts[0]==='10'||(parts[0]==='192'&&parts[1]==='168')||(parts[0]==='172'&&Number(parts[1])>=16&&Number(parts[1])<=31))}
-const nav=[['Overview',LayoutDashboard],['Devices',Network],['Live traffic',Activity],['DNS insights',Globe],['Security',Shield],['Router compatibility',Router],['Plans & access',LockKeyhole],['Report issue',AlertTriangle],['Settings',Settings],['About',Info],['Contact Us',CircleHelp]] as const;
+const nav=[['Overview',LayoutDashboard],['Devices',Network],['Live traffic',Activity],['DNS insights',Globe],['Security',Shield],['Router compatibility',Router],['Plans & access',LockKeyhole],['Report issue',AlertTriangle],['Settings',Settings],['Updates',Download],['About',Info],['Contact Us',CircleHelp]] as const;
 const API_BASE=getApiBase();
 function Pill({state}:{state:Capability['state']}){return <span className={'pill '+state}>{({available:'Available',requires_setup:'Setup needed',unsupported:'Unsupported',unknown:'Not verified'} as const)[state]}</span>}
 function LockedPage({title,tier,description,features}:{title:string;tier:string;description:string;features:string[]}){return <section className="panel locked-feature-page"><div className="locked-feature-icon"><LockKeyhole size={22}/></div><span className="eyebrow">{tier.toUpperCase()} PLAN FEATURE</span><h2>{title}</h2><p>{description}</p><ul>{features.map(x=><li key={x}>{x}</li>)}</ul><SupportRequestForm kind="plan" defaultSubject={`RouterGuard ${tier} feature access request`} title="Request access"/><small>Plan access is checked against your active activation key. Hardware compatibility and owner permission are checked separately.</small></section>}
@@ -59,6 +60,7 @@ export default function App({onSessionExpired,accountUser,onAccountUserChange}:{
     <section className="panel" aria-live="polite"><div className="paneltitle"><div><h2>Automatic network identification</h2><p>{networkContextStatus==='detecting'?'Identifying the network that reached RouterGuard…':networkContextStatus==='identified'?'Public network operator identified from connection metadata.':'Network operator details are unavailable for this connection.'}</p></div><Globe/></div><div className="stats"><div className="stat"><div>NETWORK OPERATOR</div><strong>{networkContext?.asOrganization||'Not identified'}</strong><small>{networkContext?.asn?`AS${networkContext.asn}`:'ASN unavailable'}</small></div><div className="stat"><div>PUBLIC IP</div><strong>{networkContext?.publicIp||'Unavailable'}</strong><small>Shown to you only; not stored by this endpoint</small></div><div className="stat"><div>NETWORK REGION</div><strong>{[networkContext?.city,networkContext?.region,networkContext?.country].filter(Boolean).join(', ')||'Unavailable'}</strong><small>Approximate connection location</small></div></div><p className="agent-instructions">Router model and local gateway discovery are a separate step. Standard browsers do not expose the default gateway or router identity directly, and cross-origin/local-network security can block router interfaces. RouterGuard will only report a router as identified after a supported, authorized local method verifies it; no password guessing or fabricated router details.</p></section>
     {active==='Plans & access'?<PlanCenter/>:
      active==='Settings'?<><DefaultSettings profileId={selectedProfileId}/><AccountSecurity onUnauthenticated={onSessionExpired} onUserUpdated={onAccountUserChange}/></>:
+     active==='Updates'?<UpdateCenter/>:
      active==='About'?<AboutPage/>:
      active==='Contact Us'?<ContactPage onOpenReport={()=>setActive('Report issue')}/>:
      active==='Report issue'?<ReportPage/>:
