@@ -92,3 +92,12 @@ test('issuer safely rejects proxies that throw during profile inspection', async
   });
   await assert.rejects(() => issueRouterProfileAttestation(hostile, secret, now), /invalid_profile_claims/);
 });
+
+test('profile attestation supports private IPv6 ULA gateway bindings', async () => {
+  const ipv6Claims = { ...claims, gateway: 'fd12:3456:789a::1' };
+  const token = await issueRouterProfileAttestation(ipv6Claims, secret, now);
+  assert.equal((await verifyRouterProfileAttestation(token, secret, ipv6Claims, now + 1000)).valid, true);
+  for (const gateway of ['::1', 'fe80::1', '2001:4860:4860::8888', 'fd00::1%eth0', '::ffff:192.168.1.1']) {
+    await assert.rejects(() => issueRouterProfileAttestation({ ...claims, gateway }, secret, now), /invalid_profile_claims/);
+  }
+});
