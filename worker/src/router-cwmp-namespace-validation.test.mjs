@@ -43,6 +43,12 @@ test("rejects the reserved xmlns prefix declaration", () => {
   assertInvalidNamespace(withRootAttributes('xmlns:xmlns="urn:attacker:xmlns"'));
 });
 
+test("rejects namespace prefixes beginning with xml in mixed case", () => {
+  assertInvalidNamespace(withRootAttributes('xmlns:Xml="urn:attacker:xml"'));
+  assertInvalidNamespace(withRootAttributes('xmlns:XMLcustom="urn:attacker:xml"'));
+  assertInvalidNamespace(withRootAttributes('xmlns:xMlExtra="urn:attacker:xml"'));
+});
+
 test("rejects empty prefixed namespace bindings", () => {
   assertInvalidNamespace(withRootAttributes('xmlns:empty=""'));
 });
