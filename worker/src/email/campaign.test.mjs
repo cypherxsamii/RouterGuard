@@ -39,7 +39,7 @@ test("only safe HTTP(S) links become buttons", () => {
 test("campaign subject strips line breaks and is bounded", () => {
   const subject = "Release update\r\nBcc: attacker@example.com";
   const draft = composeCampaign("A product update.", subject);
-  assert.equal(draft.subject, "Release update  Bcc: attacker@example.com");
+  assert.equal(draft.subject, "Release update Bcc: attacker@example.com");
   assert.ok(!draft.subject.includes("\r"));
   assert.ok(!draft.subject.includes("\n"));
   assert.equal(composeCampaign("A message.", "S".repeat(180)).subject.length, 150);
