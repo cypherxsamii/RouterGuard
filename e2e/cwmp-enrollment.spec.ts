@@ -147,6 +147,14 @@ test('router overview distinguishes fresh authenticated DeviceInfo from ownershi
             uptime: '86400',
           }),
           deviceInfoUpdatedAt: '2026-12-24T16:00:00.000Z',
+          connectedHostsJson: JSON.stringify({
+            reportedCount: 1,
+            returnedCount: 1,
+            truncated: false,
+            hosts: [{ macAddress: '02:aa:bb:cc:dd:ee', ipAddress: '192.168.1.20', hostName: 'Test device', active: true, interfaceType: 'WiFi' }],
+          }),
+          connectedHostsUpdatedAt: '2026-12-24T16:00:00.000Z',
+          connectedHostsStatus: 'available',
           rpcState: 'idle',
           rpcProfile: 'igd',
           rpcStartedAt: null,
@@ -174,6 +182,7 @@ test('router overview distinguishes fresh authenticated DeviceInfo from ownershi
   await expect(page.getByText('hardwareVersion: 180F.A')).toBeVisible();
   await expect(page.getByText('softwareVersion: V5R020C00S255')).toBeVisible();
   await expect(page.getByText(/Inventory is read-only and best-effort, capped at 64 entries/)).toBeVisible();
+  await expect(page.getByText(/router-reported snapshot from the last authenticated CWMP response, not a live feed/i)).toBeVisible();
   await expect(page.getByText(/does not expose live traffic inspection or blocking controls/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' })).toHaveCount(0);
 });
