@@ -678,3 +678,13 @@ test("TR-181 host-count parser accepts only the bounded count field", () => {
   });
   assert.throws(() => parseCwmpParameterValuesResponse(xml, "unknown"), /invalid_cwmp_parameter_mode/);
 });
+
+
+test("TR-098 IGD host inventory requests only bounded read-only fields on LANDevice.1", () => {
+  const count = buildGetParameterValuesRequest("rg-12345678", "urn:dslforum-org:cwmp-1-0", "igd", "hosts_count");
+  assert.match(count, /InternetGatewayDevice\.LANDevice\.1\.Hosts\.HostNumberOfEntries/);
+  const hosts = buildGetParameterValuesRequest("rg-12345678", "urn:dslforum-org:cwmp-1-0", "igd", "hosts", 2);
+  assert.match(hosts, /InternetGatewayDevice\.LANDevice\.1\.Hosts\.Host\.1\.MACAddress/);
+  assert.match(hosts, /InternetGatewayDevice\.LANDevice\.1\.Hosts\.Host\.2\.Active/);
+  assert.doesNotMatch(hosts, /Password|Secret|Enable|SetParameterValues/);
+});
