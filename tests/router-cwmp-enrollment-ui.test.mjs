@@ -34,3 +34,11 @@ test('CWMP enrollment UI explains the bounded TR-098 to TR-181 fallback', () => 
   assert.ok(component.includes('one TR-181 Device data-model fallback'));
   assert.ok(component.includes('identity response is incomplete or unsupported'));
 });
+
+test('CWMP UI explains queued, awaiting and fallback RPC progress', () => {
+  assert.ok(component.includes("rpcState:'idle'|'queued'|'awaiting_response'"));
+  assert.ok(component.includes('Request queued; waiting for the router to poll the ACS.'));
+  assert.ok(component.includes('Waiting for the TR-098 DeviceInfo response.'));
+  assert.ok(component.includes('Waiting for the TR-181 DeviceInfo response.'));
+  assert.ok(component.includes('active.rpcStartedAt'));
+});
