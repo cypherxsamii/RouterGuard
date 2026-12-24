@@ -4,9 +4,17 @@ const HOST_FIELDS = ["HostName", "IPAddress", "MACAddress", "Active", "Interface
 function validIpv4(value) {
   const parts = value.split(".");
   if (parts.length !== 4 || !parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)) return false;
-  const firstOctet = Number(parts[0]);
-  // A connected host must have a unicast address, not unspecified, loopback, multicast or reserved space.
-  return firstOctet > 0 && firstOctet < 224 && firstOctet !== 127;
+  const [firstOctet, secondOctet, thirdOctet, fourthOctet] = parts.map(Number);
+  // Exclude non-forwardable and documentation-only special-purpose ranges.
+  const specialUse =
+    (firstOctet === 192 && secondOctet === 0 && thirdOctet === 0 && fourthOctet !== 9 && fourthOctet !== 10) ||
+    (firstOctet === 192 && secondOctet === 0 && thirdOctet === 2) ||
+    (firstOctet === 192 && secondOctet === 88 && thirdOctet === 99) ||
+    (firstOctet === 198 && (secondOctet === 18 || secondOctet === 19)) ||
+    (firstOctet === 198 && secondOctet === 51 && thirdOctet === 100) ||
+    (firstOctet === 203 && secondOctet === 0 && thirdOctet === 113);
+  // Private and link-local unicast remain valid for local router inventories.
+  return firstOctet > 0 && firstOctet < 224 && firstOctet !== 127 && !specialUse;
 }
 
 function validIpAddress(value) {
@@ -17,7 +25,9 @@ function validIpAddress(value) {
     const hostname = new URL("http://[" + value + "]/").hostname;
     if (!hostname.startsWith("[") || !hostname.endsWith("]")) return false;
     const normalized = hostname.slice(1, -1).toLowerCase();
-    return normalized !== "::" && normalized !== "::1" && !normalized.startsWith("ff");
+    // 2001:db8::/32 is documentation space, not an assignable live host range.
+    return normalized !== "::" && normalized !== "::1" &&
+      !normalized.startsWith("ff") && !normalized.startsWith("2001:db8:");
   } catch {
     return false;
   }
