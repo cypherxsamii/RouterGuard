@@ -484,3 +484,51 @@ test("CWMP parsers reject uppercase X in hexadecimal XML character references", 
   const faultResponse = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Failure &#X3A; retry</faultstring></soap:Fault></soap:Body></soap:Envelope>';
   assert.throws(() => parseCwmpFaultResponse(faultResponse), /invalid_cwmp_fault_response/);
 });
+
+
+test("CWMP XML declaration grammar rejects reordered, duplicated and malformed pseudo-attributes", () => {
+  const validInform = inform();
+  const validFullDeclaration = validInform.replace(
+    '<?xml version="1.0"?>',
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+  );
+  assert.equal(parseCwmpInform(validFullDeclaration).manufacturer, "Example Networks");
+
+  const malformedDeclarations = [
+    '<?xml encoding="UTF-8" version="1.0"?>',
+    '<?xml version="1.0" version="1.0"?>',
+    '<?xml version="1.0" encoding="UTF-8" encoding="UTF-8"?>',
+    '<?xml version="1.0" standalone="yes" encoding="UTF-8"?>',
+    '<?xml version="1.0" standalone="TRUE"?>',
+    '<?xml version=1.0?>',
+    '<?xml version="1.1"?>',
+    '<?xml version="1.0" extra="value"?>'
+  ];
+
+  for (const declaration of malformedDeclarations) {
+    const xml = validInform.replace('<?xml version="1.0"?>', declaration);
+    assert.throws(() => parseCwmpInform(xml), /invalid_cwmp_xml_structure/, declaration);
+  }
+
+  const misplacedDeclaration = validInform.replace('<?xml version="1.0"?>', ' <?xml version="1.0"?>');
+  assert.throws(() => parseCwmpInform(misplacedDeclaration), /invalid_cwmp_xml_structure/);
+
+  const duplicateDeclaration = validInform.replace(
+    '<?xml version="1.0"?>',
+    '<?xml version="1.0"?><?xml version="1.0"?>'
+  );
+  assert.throws(() => parseCwmpInform(duplicateDeclaration), /invalid_cwmp_xml_structure/);
+
+  const parameterResponse = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList/></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(parameterResponse), {});
+  assert.throws(
+    () => parseCwmpParameterValuesResponse(parameterResponse.replace('standalone="yes"', 'standalone="TRUE"')),
+    /invalid_cwmp_parameter_values_response/
+  );
+
+  const faultResponse = '<?xml version="1.0"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><soap:Fault><faultcode>soap:Server</faultcode><faultstring>Temporary failure</faultstring></soap:Fault></soap:Body></soap:Envelope>';
+  assert.throws(
+    () => parseCwmpFaultResponse(faultResponse.replace('<?xml version="1.0"?>', '<?xml version="1.0" version="1.0"?>')),
+    /invalid_cwmp_fault_response/
+  );
+});
