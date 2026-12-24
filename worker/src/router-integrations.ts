@@ -58,7 +58,7 @@ function unverifiedVendorIntegration(id: string, manufacturer: string): RouterIn
     features: [
       feature("router_status", "Router status", "basic"),
       feature("connected_devices", "Connected devices", "basic"),
-      feature("traffic_counters", "Traffic counters", "advanced"),
+      feature("traffic_counters", "Traffic counters", "basic"),
       feature("dns_insights", "DNS insights", "advanced"),
       feature("device_restrictions", "Device restrictions", "advanced"),
       feature("packet_capture", "Packet capture", "pro")
@@ -119,7 +119,7 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
       {
         id: "traffic_counters",
         label: "Traffic counters",
-        minimumPlan: "advanced",
+        minimumPlan: "basic",
         state: "unknown",
         notes: "A supported local API or read-only counter source must be confirmed."
       },
