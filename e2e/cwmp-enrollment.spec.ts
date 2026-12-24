@@ -10,9 +10,9 @@ const profile = {
 const secondProfile = { ...profile, id: 'huawei-profile-87654321', gateway: '192.168.100.2' };
 
 async function prepareWorkspace(page: import('@playwright/test').Page, twoFactorEnabled: boolean) {
-  await page.addInitScript((savedProfile) => {
-    localStorage.setItem('routerguard-router-profiles', JSON.stringify([savedProfile, secondProfile]));
-  }, profile);
+  await page.addInitScript((savedProfiles) => {
+    localStorage.setItem('routerguard-router-profiles', JSON.stringify(savedProfiles));
+  }, [profile, secondProfile]);
   await page.route('**/mock-api/api/auth/get-session', async route => {
     await route.fulfill({
       status: 200,
