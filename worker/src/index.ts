@@ -78,6 +78,26 @@ function scheduleSecurityNotification(ctx: WorkerExecutionContext, env: Env, rec
   }));
 }
 
+async function retireCwmpEnrollmentsOverEntitlement(env: Env, now: string, accountId?: string): Promise<number> {
+  const accountFilter = accountId ? " AND r.account_id=?" : "";
+  const sql =
+    "WITH ranked AS (" +
+    " SELECT r.id, ROW_NUMBER() OVER (PARTITION BY r.account_id ORDER BY r.created_at ASC,r.id ASC) AS enrollment_rank," +
+    " COALESCE((SELECT k.max_routers FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id" +
+    " WHERE a.account_id=r.account_id AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>?" +
+    " ORDER BY CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC,k.expires_at DESC LIMIT 1),1) AS max_routers" +
+    " FROM router_cwmp_enrollments r WHERE r.status IN ('pending','connected') AND r.expires_at>?" + accountFilter +
+    ") UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle'," +
+    " rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0," +
+    " device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL," +
+    " connected_hosts_status='not_requested',updated_at=? WHERE id IN (SELECT id FROM ranked WHERE enrollment_rank>max_routers)";
+  const query = env.DB.prepare(sql);
+  const result = accountId
+    ? await query.bind(now, now, accountId, now, now).run()
+    : await query.bind(now, now, now, now).run();
+  return result.meta?.changes ?? 0;
+}
+
 async function recordAdminAudit(
   env: Env,
   adminAccountId: string,
@@ -241,6 +261,8 @@ export default {
       // Keep only a rolling day of hashed source-IP authentication counters.
       await env.DB.prepare("DELETE FROM router_cwmp_auth_attempts WHERE window_bucket<?")
         .bind(Math.floor((Date.now()-86400000)/600000)).run();
+      // Reconcile active router credentials against the effective plan after revocation or expiry.
+      await retireCwmpEnrollmentsOverEntitlement(env, nowIso);
       const today = nowIso.slice(0, 10);
       const rows = await env.DB.prepare(
         "SELECT DISTINCT a.id AS activationId, u.email, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id JOIN user u ON u.id=a.account_id WHERE a.deactivated_at IS NULL AND k.status='active' AND ((date(k.expires_at)=date(?,'+10 days')) OR (date(k.expires_at)>date(?) AND date(k.expires_at)<=date(?,'+3 days')) OR k.expires_at<=?)"
@@ -393,10 +415,15 @@ export default {
   return cwmpUnauthorizedResponse();
  };
  const credentials=parseBasicAuthorization(request.headers.get("authorization"));if(!credentials)return await rejectUnauthorized();
- type CwmpEnrollmentRow={id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null;rpc_profile:"igd"|"device2";rpc_kind:"device_info"|"hosts_count"|"hosts";rpc_host_count:number;rpc_host_interface_index:number;rpc_host_interface_queue:string;connected_hosts_json:string|null};
+ type CwmpEnrollmentRow={id:string;account_id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null;rpc_profile:"igd"|"device2";rpc_kind:"device_info"|"hosts_count"|"hosts";rpc_host_count:number;rpc_host_interface_index:number;rpc_host_interface_queue:string;connected_hosts_json:string|null};
  let enrollment:CwmpEnrollmentRow|null=null;
- try{enrollment=await env.DB.prepare("SELECT id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
+ try{enrollment=await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
  if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();
+ const quotaNow = new Date().toISOString();
+ if (await retireCwmpEnrollmentsOverEntitlement(env, quotaNow, enrollment.account_id)) {
+  enrollment = await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,quotaNow).first<CwmpEnrollmentRow>();
+  if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();
+ }
  const queueDevice2Fallback=async():Promise<Response>=>{
   const nextId="rg-"+crypto.randomUUID().replace(/-/g,""),queuedAt=new Date().toISOString();
   const queued=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='queued',rpc_id=?,rpc_profile='device2',rpc_kind='device_info',rpc_host_count=0,rpc_host_interface_queue='[]',connected_hosts_json=NULL,rpc_started_at=?,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_profile='igd' AND rpc_kind='device_info' AND status IN ('pending','connected') AND expires_at>?").bind(nextId,queuedAt,queuedAt,enrollment!.id,enrollment!.rpc_id,queuedAt).run();
@@ -1323,7 +1350,8 @@ export default {
           .bind(now,reason,keyId).run();
         if (!changed.meta.changes) return json({ error: "Key not found or already revoked." }, 404, origin ?? undefined);
         await recordAdminAudit(env, session.user.id, "activation_key_revoked", keyId, reason, {});
-        const affected = await env.DB.prepare("SELECT DISTINCT u.email FROM activation_key_activations a JOIN user u ON u.id=a.account_id WHERE a.key_id=? AND a.deactivated_at IS NULL").bind(keyId).all<{email:string}>();
+        const affected = await env.DB.prepare("SELECT DISTINCT u.id AS accountId,u.email FROM activation_key_activations a JOIN user u ON u.id=a.account_id WHERE a.key_id=? AND a.deactivated_at IS NULL").bind(keyId).all<{accountId:string;email:string}>();
+        for (const row of affected.results ?? []) await retireCwmpEnrollmentsOverEntitlement(env, now, row.accountId);
         const mailResults = await Promise.allSettled((affected.results ?? []).map((row) => sendSecurityAlert(env, {
           to: row.email, subject: "RouterGuard plan key revoked", heading: "Your activation key was revoked",
           detail: "An administrator revoked the activation key associated with your RouterGuard plan. Reason: " + reason,
@@ -1385,10 +1413,12 @@ export default {
         const changed = await env.DB.prepare("UPDATE activation_key_activations SET deactivated_at=? WHERE id=? AND account_id=? AND deactivated_at IS NULL")
           .bind(now, activationId, session.user.id).run();
         if (!changed.meta.changes) return json({ error: "Activation not found or already removed." }, 404, origin ?? undefined);
+        await retireCwmpEnrollmentsOverEntitlement(env, now, session.user.id);
         return json({ status: "deactivated" }, 200, origin ?? undefined);
       }
 
       if (url.pathname === "/api/account/entitlement" && request.method === "GET") {
+        await retireCwmpEnrollmentsOverEntitlement(env, now, session.user.id);
         const entitlement = await env.DB.prepare(
           "SELECT a.id AS activationId, k.plan, k.max_routers AS maxRouters, k.expires_at AS expiresAt FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC, k.expires_at DESC LIMIT 1"
         ).bind(session.user.id,now).first<{activationId:string;plan:string;maxRouters:number;expiresAt:string}>();

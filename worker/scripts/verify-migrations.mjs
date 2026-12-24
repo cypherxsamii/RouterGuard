@@ -53,4 +53,14 @@ for (const [table, columns] of Object.entries(requiredColumns)) {
   if (missing.length) throw new Error(`Required columns missing from ${table}: ${missing.join(", ")}`);
 }
 
+// Parse the same deterministic quota-ranking query used by the Worker against local D1.
+assertQuery("CWMP entitlement quota reconciliation",
+  "WITH ranked AS (" +
+  " SELECT r.id, ROW_NUMBER() OVER (PARTITION BY r.account_id ORDER BY r.created_at ASC,r.id ASC) AS enrollment_rank," +
+  " COALESCE((SELECT k.max_routers FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id" +
+  " WHERE a.account_id=r.account_id AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>'2099-01-01T00:00:00.000Z'" +
+  " ORDER BY CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC,k.expires_at DESC LIMIT 1),1) AS max_routers" +
+  " FROM router_cwmp_enrollments r WHERE r.status IN ('pending','connected') AND r.expires_at>'2099-01-01T00:00:00.000Z'" +
+  ") SELECT id FROM ranked WHERE enrollment_rank>max_routers",
+  []);
 process.stdout.write("Local D1 migration and account/CWMP schema checks passed.\\n");
