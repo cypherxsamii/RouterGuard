@@ -579,6 +579,24 @@ test("CWMP parsers reject malformed XML qualified names", () => {
 });
 
 
+test("CWMP XML parser enforces nesting-depth and total-element limits", () => {
+  const valid = inform();
+  const nestedAtLimit = "<Extension>".repeat(62) + "</Extension>".repeat(62);
+  const withinDepthLimit = valid.replace("</cwmp:Inform></soap:Body>", "</cwmp:Inform>" + nestedAtLimit + "</soap:Body>");
+  assert.equal(parseCwmpInform(withinDepthLimit).manufacturer, "Example Networks");
+
+  const overDepthLimit = "<Extension>".repeat(63) + "</Extension>".repeat(63);
+  const excessiveDepth = valid.replace("</cwmp:Inform></soap:Body>", "</cwmp:Inform>" + overDepthLimit + "</soap:Body>");
+  assert.throws(() => parseCwmpInform(excessiveDepth), /invalid_cwmp_xml_structure/);
+
+  const openingElements = valid.match(/<(?!\\?|!|\\/)[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s[^<>]*?)?\\s*\\/?>(?!)/g) || [];
+  const atElementLimit = valid.replace("</cwmp:Inform></soap:Body>", "</cwmp:Inform>" + "<Extension/>".repeat(4096 - openingElements.length) + "</soap:Body>");
+  assert.equal(parseCwmpInform(atElementLimit).manufacturer, "Example Networks");
+
+  const overElementLimit = valid.replace("</cwmp:Inform></soap:Body>", "</cwmp:Inform>" + "<Extension/>".repeat(4097 - openingElements.length) + "</soap:Body>");
+  assert.throws(() => parseCwmpInform(overElementLimit), /invalid_cwmp_xml_structure/);
+});
+
 test("CWMP parsers reject DTDs, entity declarations, and CDATA sections", () => {
   const validInform = inform();
   const forbiddenInformMarkup = [
