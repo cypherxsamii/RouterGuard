@@ -109,3 +109,9 @@ test('frontend does not describe account-profile attestation as proof of router 
   assert.ok(assistant.includes('router-side authorization'));
   assert.ok(!assistant.includes('signed profile ownership check'));
 });
+
+test('basic traffic counters use the Basic tier consistently across backend and dashboard registries',()=>{
+  assert.ok(registry.includes('feature("traffic_counters", "Traffic counters", "basic")'));
+  assert.ok(registry.includes('id: "traffic_counters",\n        label: "Traffic counters",\n        minimumPlan: "basic"'));
+  assert.ok(adapter.includes("id:'counters',label:'Traffic counters',level:'basic'"));
+});
