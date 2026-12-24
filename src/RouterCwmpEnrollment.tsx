@@ -9,11 +9,11 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  const [serialNumber,setSerialNumber]=useState('');
  const [confirmed,setConfirmed]=useState(false);
  const [busy,setBusy]=useState(false);
- const [message,setMessage]=useState('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');
+ const [message,setMessage]=useState('TR-069/CWMP is an unverified onboarding candidate. Continue only after confirming this exact router model and firmware expose owner-editable ACS settings.');
  const [statusError,setStatusError]=useState('');
  const [issued,setIssued]=useState<IssuedConnection|null>(null);
  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
- const supported=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m';
+ const supported=manufacturer.trim().length>=2&&model.trim().length>=2;\n const integrationId=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m'?'huawei-hg8546m':'generic-cwmp-tr069';
  const loadStatus=useCallback(async()=>{
   if(!API_BASE||!mfaEnabled)return;
   try{
@@ -46,12 +46,12 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
   document.addEventListener('visibilitychange',refreshWhenVisible);
   return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refreshWhenVisible);};
  },[loadStatus,mfaEnabled]);
- useEffect(()=>{setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');setMessage('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');},[profileId,manufacturer,model]);
+ useEffect(()=>{setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');setMessage('TR-069/CWMP is an unverified onboarding candidate. Continue only after confirming this exact router model and firmware expose owner-editable ACS settings.');},[profileId,manufacturer,model]);
  async function createEnrollment(){
   if(!API_BASE||!profileId||!supported||!confirmed||!mfaEnabled)return;
   setBusy(true);setMessage('Creating a unique one-time router credential. This action does not change router settings.');
   try{
-   const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,integrationId:'huawei-hg8546m',manufacturer,model,serialNumber:serialNumber.trim(),ownerConfirmed:true})});
+   const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,integrationId,manufacturer,model,serialNumber:serialNumber.trim(),ownerConfirmed:true})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data?.connection?.password)throw new Error(data?.error||'Could not create the router connection.');
    setIssued({id:data.enrollment.id,routerProfileId:profileId,acsUrl:data.connection.acsUrl,username:data.connection.username,password:data.connection.password,expiresAt:data.connection.expiresAt||data.enrollment.expiresAt});
@@ -71,8 +71,8 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  if(!supported||!profileId)return null;
  const active=enrollments.find(item=>item.routerProfileId===profileId&&item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now());
  return <section style={{display:'grid',gap:10,padding:14,border:'1px solid var(--border,#334155)',borderRadius:12,marginBottom:14}}>
-  <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><ShieldCheck size={17}/><b>Customer-side secure router connection (TR-069)</b><span style={{fontSize:12,opacity:.75}}>No PC agent / no extra gateway</span></div>
-  <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard. This is a management connection, not an inline traffic gateway. Exact HG8546M firmware support and editable ACS settings are not yet verified.</p>
+  <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><ShieldCheck size={17}/><b>Customer-side secure router connection (TR-069/CWMP candidate)</b><span style={{fontSize:12,opacity:.75}}>No PC agent / no extra gateway</span></div>
+  <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard, without a PC agent or extra gateway. This is a management-plane candidate, not an inline traffic gateway. {manufacturer} {model} firmware support is not verified. Continue only if you have independently confirmed that this exact model exposes editable TR-069/CWMP ACS settings and supports HTTPS Basic authentication.</p>
   {!mfaEnabled&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>Enable authenticator-based two-factor authentication in Settings before creating or viewing CWMP enrollment credentials.</div>}
   {mfaEnabled&&active&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>
    <b>ACS status: {active.status==='connected'?'CWMP credential authenticated; identity evidence assessed separately':'Waiting for the router to contact RouterGuard'}</b>
@@ -119,7 +119,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
   </div>}
   {mfaEnabled&&!active&&<div style={{display:'grid',gap:8}}>
    <label style={{display:'grid',gap:4,fontSize:12}}>Router serial number (required for exact device binding)<input required maxLength={160} value={serialNumber} onChange={event=>setSerialNumber(event.target.value.slice(0,160))} autoComplete="off" placeholder="Enter the serial shown on the router label or admin portal" style={{padding:9,borderRadius:7,border:'1px solid var(--border,#64748b)',background:'transparent',color:'inherit'}}/></label>
-   <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12}}><input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>I administer this router and am authorized to configure its TR-069 / ACS connection.</label>
+   <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12}}><input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>I administer this router, verified that this exact model/firmware exposes editable TR-069/CWMP ACS settings with HTTPS Basic authentication, and am authorized to configure them without replacing a provider-managed ACS.</label>
    <button type="button" className="outline" onClick={()=>void createEnrollment()} disabled={busy||!confirmed||!serialNumber.trim()}>{busy?'Working…':'Generate RouterGuard ACS credentials'}</button>
   </div>}
   {mfaEnabled&&issued&&issued.routerProfileId===profileId&&<div style={{display:'grid',gap:8,padding:10,border:'1px solid var(--border,#64748b)',borderRadius:8}}>
@@ -128,7 +128,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    <small>The password is shown only in this page session; RouterGuard stores its hash, not the plaintext password. This credential expires automatically after 90 days. If lost, revoke this enrollment and generate a new one.</small>
    <small>Credential expiry: {new Date(issued.expiresAt).toLocaleString()}</small>
    <div style={{display:'grid',gap:5,fontSize:12,marginTop:4}}><b>Where to enter these values</b><ol style={{margin:'2px 0 0',paddingLeft:20,display:'grid',gap:4}}><li>Open the router’s original administrator portal.</li><li>Find its TR-069, CWMP or ACS settings section.</li><li>Enter the ACS URL, username and password shown above.</li><li>Save only if you are authorized to manage that section, then return here and wait for the status to update.</li></ol></div>
-   <small>If the ACS section is missing or locked, do not change unrelated WAN/ISP settings. This method cannot be enabled from RouterGuard alone.</small>
+   <small>If the ACS section is missing or locked, do not change unrelated WAN/ISP settings. This method cannot be enabled from RouterGuard alone. The router must already support owner-configurable TR-069/CWMP on this exact firmware.</small>
   </div>}
   <div className="safe" style={{margin:0,fontSize:12}}>Do not replace an existing provider-managed ACS URL unless you are authorized and understand the effect. If the ACS fields are locked, this no-install method is unavailable on the current firmware.</div>
   {statusError&&<p role="alert" aria-live="polite" style={{margin:0,fontSize:12}}>{statusError}</p>}
