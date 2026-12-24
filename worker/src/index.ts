@@ -502,7 +502,7 @@ export default {
     const inventory=normalizeTr181HostInventory(values,Math.max(1,Math.min(64,enrollment.rpc_host_count||64)),enrollment.rpc_profile);
     if(inventory.returnedCount===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported");
     return await finishHostInventory("available",JSON.stringify(inventory));
-   }catch{return await finishHostInventory("unsupported");}
+   }catch{return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported");}
   }
   const requiredIdentityFields=["manufacturer","model","hardwareVersion","softwareVersion"];
   const completeIdentity=requiredIdentityFields.every(field=>typeof values[field]==="string"&&values[field].trim().length>0);
