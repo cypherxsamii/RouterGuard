@@ -172,6 +172,40 @@ test("read-only GetParameterValues builder supports IGD and TR-181 Device data m
   assert.throws(() => buildGetParameterValuesRequest("rpc-profile-12345678", "urn:dslforum-org:cwmp-1-0", "unsupported"), /invalid_cwmp_request_header/);
 });
 
+test("TR-181 traffic counter RPC builder is bounded and read-only", () => {
+  const request = buildGetParameterValuesRequest("rpc-traffic-12345678", "urn:dslforum-org:cwmp-1-0", "device2", "traffic", 2);
+  assert.match(request, /Device\.Ethernet\.InterfaceNumberOfEntries/);
+  assert.match(request, /Device\.Ethernet\.Interface\.1\.Stats\.BytesSent/);
+  assert.match(request, /Device\.Ethernet\.Interface\.2\.Stats\.PacketsReceived/);
+  assert.doesNotMatch(request, /SetParameterValues|Password|Secret|Enable/);
+  assert.throws(() => buildGetParameterValuesRequest("rpc-traffic-12345678", "urn:dslforum-org:cwmp-1-0", "igd", "traffic", 1), /invalid_cwmp_request_header/);
+  assert.throws(() => buildGetParameterValuesRequest("rpc-traffic-12345678", "urn:dslforum-org:cwmp-1-0", "device2", "traffic", 17), /invalid_cwmp_request_header/);
+});
+
+test("TR-181 traffic parser accepts only bounded Ethernet statistics paths", () => {
+  const xml = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Header><cwmp:ID soap:mustUnderstand="1">rpc-traffic-12345678</cwmp:ID></soap:Header><soap:Body><cwmp:GetParameterValuesResponse><ParameterList>
+    <ParameterValueStruct><Name>Device.Ethernet.InterfaceNumberOfEntries</Name><Value>1</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Ethernet.Interface.1.Name</Name><Value>wan0</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Ethernet.Interface.1.Status</Name><Value>Up</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Ethernet.Interface.1.Stats.BytesSent</Name><Value>18446744073709551615</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Ethernet.Interface.1.Stats.BytesReceived</Name><Value>123456</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Ethernet.Interface.1.Stats.PacketsSent</Name><Value>42</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Ethernet.Interface.1.Stats.PacketsReceived</Name><Value>99</Value></ParameterValueStruct>
+    <ParameterValueStruct><Name>Device.Users.User.1.Password</Name><Value>must-not-be-returned</Value></ParameterValueStruct>
+  </ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>`;
+  assert.deepEqual(parseCwmpParameterValuesResponse(xml, "traffic"), {
+    "Device.Ethernet.InterfaceNumberOfEntries": "1",
+    "Device.Ethernet.Interface.1.Name": "wan0",
+    "Device.Ethernet.Interface.1.Status": "Up",
+    "Device.Ethernet.Interface.1.Stats.BytesSent": "18446744073709551615",
+    "Device.Ethernet.Interface.1.Stats.BytesReceived": "123456",
+    "Device.Ethernet.Interface.1.Stats.PacketsSent": "42",
+    "Device.Ethernet.Interface.1.Stats.PacketsReceived": "99"
+  });
+  const duplicate = xml.replace("</ParameterList>", '<ParameterValueStruct><Name>Device.Ethernet.Interface.1.Stats.BytesSent</Name><Value>1</Value></ParameterValueStruct></ParameterList>');
+  assert.throws(() => parseCwmpParameterValuesResponse(duplicate, "traffic"), /duplicate_cwmp_parameter_value/);
+});
+
 test("CWMP SOAP Header may use a different prefix when it resolves to the SOAP namespace", () => {
   const valid = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-2" xmlns:env="http://schemas.xmlsoap.org/soap/envelope/"><env:Header><cwmp:ID soap:mustUnderstand="1">rpc-12345678</cwmp:ID></env:Header><soap:Body/></soap:Envelope>';
   assert.equal(readCwmpHeaderId(valid), "rpc-12345678");
