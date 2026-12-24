@@ -7,7 +7,7 @@ export function matchesCwmpIdentity(expected: { manufacturer: string; productCla
 export function buildInformResponse(cwmpId: string, cwmpNamespace: string): string;
 export function cwmpUnauthorizedResponse(): Response;
 
-export function parseCwmpParameterValuesResponse(xml: string, mode?: "device_info" | "hosts" | "hosts_count"): Record<string, string>;
-export function buildGetParameterValuesRequest(cwmpId: string, cwmpNamespace: string, profile?: 'igd' | 'device2', requestType?: 'device_info' | 'hosts_count' | 'hosts', hostCount?: number, hostInterfaceIndex?: number): string;
+export function parseCwmpParameterValuesResponse(xml: string, mode?: "device_info" | "hosts" | "hosts_count" | "traffic"): Record<string, string>;
+export function buildGetParameterValuesRequest(cwmpId: string, cwmpNamespace: string, profile?: 'igd' | 'device2', requestType?: 'device_info' | 'hosts_count' | 'hosts' | 'traffic', hostCount?: number, hostInterfaceIndex?: number): string;
 export function readCwmpHeaderId(xml: string): string;
 export function parseCwmpFaultResponse(xml: string): true;
