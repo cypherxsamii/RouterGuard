@@ -12,6 +12,23 @@ function publishedDate(value:string):string{
  return Number.isFinite(date.getTime())?date.toLocaleString():'Date unavailable';
 }
 
+function isNewerVersion(candidate:string,current:string):boolean{
+ const parse=(value:string)=>{
+  const match=value.replace(/^v/,'').match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:-(alpha|beta|rc)(?:\\.(\\d+))?)?$/);
+  if(!match)return null;
+  return {major:Number(match[1]),minor:Number(match[2]),patch:Number(match[3]),stage:match[4]||'',stageNumber:Number(match[5]||0)};
+ };
+ const next=parse(candidate),installed=parse(current);
+ if(!next||!installed)return false;
+ for(const key of ['major','minor','patch'] as const){if(next[key]!==installed[key])return next[key]>installed[key];}
+ if(!next.stage&&!installed.stage)return false;
+ if(!next.stage)return true;
+ if(!installed.stage)return false;
+ const rank={alpha:0,beta:1,rc:2};
+ if(rank[next.stage as keyof typeof rank]!==rank[installed.stage as keyof typeof rank])return rank[next.stage as keyof typeof rank]>rank[installed.stage as keyof typeof rank];
+ return next.stageNumber>installed.stageNumber;
+}
+
 export default function UpdateCenter(){
  const [channel,setChannel]=useState<Channel>(()=>localStorage.getItem('routerguard-update-channel')==='prerelease'?'prerelease':'stable');
  const [releases,setReleases]=useState<Release[]>([]);
@@ -36,7 +53,7 @@ export default function UpdateCenter(){
  const prerelease=releases.find(item=>item.prerelease);
  const selected=channel==='stable'?stable:prerelease;
  const currentTag='v'+CURRENT_VERSION;
- const updateAvailable=Boolean(selected&&selected.tag_name.replace(/^v/,'')!==CURRENT_VERSION);
+ const updateAvailable=Boolean(selected&&isNewerVersion(selected.tag_name,CURRENT_VERSION));
  function changeChannel(value:Channel){setChannel(value);localStorage.setItem('routerguard-update-channel',value);}
  return <section className="panel update-center">
   <div className="paneltitle"><div><h2><Sparkles size={17}/> Update center</h2><p>Check published RouterGuard releases and choose which release channel to follow.</p></div><button type="button" className="admin-refresh" onClick={()=>void checkUpdates()} disabled={loading}><RefreshCw size={13} className={loading?'is-spinning':''}/>{loading?'Checking…':'Check for updates'}</button></div>
@@ -45,7 +62,7 @@ export default function UpdateCenter(){
   {loading&&<p role="status">Checking the public GitHub release list…</p>}
   {error&&<div className="admin-action-error" role="alert">{error} <a href={RELEASE_PAGE} target="_blank" rel="noreferrer">Open releases</a></div>}
   {!loading&&!error&&<div className="update-selected">
-   {selected?<><div className="update-selected-head"><div><span className="eyebrow">{channel==='stable'?'LATEST STABLE RELEASE':'LATEST PRE-RELEASE'}</span><h3>{selected.name||selected.tag_name}</h3></div><span className={'pill '+(channel==='stable'?'available':'unknown')}>{channel==='stable'?'Stable':'Pre-release'}</span></div><b>{selected.tag_name}</b><small>Published {publishedDate(selected.published_at)}</small>{updateAvailable?<p className="update-status"><Sparkles size={14}/> A release newer than the installed version may be available.</p>:<p className="update-status"><CheckCircle2 size={14}/> This channel has no different release from the installed version.</p>}<a className="update-release-link" href={selected.html_url} target="_blank" rel="noreferrer">Read release notes <ExternalLink size={14}/></a></>:<div className="empty-router-data"><Sparkles size={22}/><b>No {channel==='stable'?'stable':'pre-release'} published yet</b><span>Choose the other channel or check again later.</span></div>}
+   {selected?<><div className="update-selected-head"><div><span className="eyebrow">{channel==='stable'?'LATEST STABLE RELEASE':'LATEST PRE-RELEASE'}</span><h3>{selected.name||selected.tag_name}</h3></div><span className={'pill '+(channel==='stable'?'available':'unknown')}>{channel==='stable'?'Stable':'Pre-release'}</span></div><b>{selected.tag_name}</b><small>Published {publishedDate(selected.published_at)}</small>{updateAvailable?<p className="update-status"><Sparkles size={14}/> A newer release is available on this channel.</p>:<p className="update-status"><CheckCircle2 size={14}/> No newer release is available on this channel.</p>}<a className="update-release-link" href={selected.html_url} target="_blank" rel="noreferrer">Read release notes <ExternalLink size={14}/></a></>:<div className="empty-router-data"><Sparkles size={22}/><b>No {channel==='stable'?'stable':'pre-release'} published yet</b><span>Choose the other channel or check again later.</span></div>}
   </div>}
   {stable&&prerelease&&<div className="update-channel-summary"><div><small>LATEST STABLE</small><b>{stable.tag_name}</b></div><div><small>LATEST PRE-RELEASE</small><b>{prerelease.tag_name}</b></div></div>}
   {checkedAt&&<small className="update-checked-at">Last checked {publishedDate(checkedAt)}</small>}
