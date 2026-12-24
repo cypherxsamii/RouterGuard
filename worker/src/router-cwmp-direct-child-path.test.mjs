@@ -16,11 +16,10 @@ test("SOAP Fault detail descendants do not count as direct Fault fields", () => 
       </soap:Fault>
     </soap:Body>
   </soap:Envelope>`;
-
-  assert.throws(() => parseCwmpFaultResponse(xml), /invalid_cwmp_fault_response/);
+  assert.equal(parseCwmpFaultResponse(xml), true);
 });
 
-test("nested SOAP Body paths do not satisfy direct Envelope child checks", () => {
+test("nested Envelope and Body lookalikes are not accepted as SOAP protocol structure", () => {
   const xml = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ext="urn:vendor:diagnostics">
     <soap:Body>
       <soap:Fault>
@@ -38,6 +37,5 @@ test("nested SOAP Body paths do not satisfy direct Envelope child checks", () =>
       </soap:Fault>
     </soap:Body>
   </soap:Envelope>`;
-
-  assert.equal(parseCwmpFaultResponse(xml), true);
+  assert.throws(() => parseCwmpFaultResponse(xml), /invalid_cwmp_fault_response/);
 });
