@@ -1,6 +1,8 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 test('Update Center separates stable and pre-release channels without auto-installing', async ({ page }) => {
+  const packageMetadata = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
   const user = {
     id: 'update-center-user',
     name: 'RouterGuard Update Test',
@@ -36,6 +38,7 @@ test('Update Center separates stable and pre-release channels without auto-insta
   await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
   await page.getByRole('button', { name: 'Updates' }).click();
   await expect(page.getByRole('heading', { name: 'RouterGuard 1.0.0' })).toBeVisible();
+  await expect(page.locator('.update-current b')).toHaveText('v' + packageMetadata.version);
 
   await page.getByLabel('Update channel').selectOption('prerelease');
   await expect(page.getByRole('heading', { name: 'RouterGuard 1.1.0 Beta 1' })).toBeVisible();
