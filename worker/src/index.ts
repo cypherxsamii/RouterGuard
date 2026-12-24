@@ -375,6 +375,7 @@ export default {
     const ipHash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
     const bucket=Math.floor(Date.now()/600000);
     const attempt=await env.DB.prepare("INSERT INTO router_cwmp_auth_attempts (ip_hash,window_bucket,attempts,created_at) VALUES (?,?,1,?) ON CONFLICT(ip_hash,window_bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts").bind(ipHash,bucket,new Date().toISOString()).first<{attempts:number}>();
+    try{await env.DB.prepare("DELETE FROM router_cwmp_auth_attempts WHERE window_bucket<?").bind(bucket-2).run();}catch{}
     if((attempt?.attempts??0)>10)return new Response("Too many CWMP authentication failures.",{status:429,headers:{"cache-control":"no-store","retry-after":String(Math.max(1,Math.ceil(((bucket+1)*600000-Date.now())/1000))) }});
    }catch{return new Response("CWMP authentication temporarily unavailable.",{status:503,headers:{"cache-control":"no-store"}});}
   }
