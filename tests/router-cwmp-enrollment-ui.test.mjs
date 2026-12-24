@@ -28,3 +28,9 @@ test('CWMP UI never presents router control as authorized', () => {
   assert.ok(component.includes('Router control: Not authorized'));
   assert.ok(component.includes('Read-only DeviceInfo complete'));
 });
+
+test('CWMP enrollment UI explains the bounded TR-098 to TR-181 fallback', () => {
+  assert.ok(component.includes('legacy TR-098 data model'));
+  assert.ok(component.includes('one TR-181 Device data-model fallback'));
+  assert.ok(component.includes('identity response is incomplete or unsupported'));
+});
