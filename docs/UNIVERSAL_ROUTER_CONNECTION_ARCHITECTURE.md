@@ -10,14 +10,14 @@ The backend can coordinate authentication, router enrollment, capability checks,
 
 1. **Existing saved identity:** reuse a saved router only as a candidate, never as ownership proof.
 2. **Browser direct discovery:** attempt only documented, permissioned local router interfaces. Mobile, laptop and desktop browsers can use this when their OS/browser, network and router allow it. Ethernet and Wi-Fi are both supported connection transports; neither guarantees browser access.
-3. **Router-initiated cloud management:** where supported and editable by the owner, use customer-authorized CWMP/TR-069 or USP/TR-369 enrollment. RouterGuard's backend can receive authenticated device-initiated messages without a PC relay. The current CWMP implementation is read-only: it checks the legacy InternetGatewayDevice data model first and retries TR-181 Device identity fields when the legacy query faults or returns no allowlisted values. This improves data-model compatibility but does not provide traffic interception or missing router controls.
+3. **Router-initiated cloud management:** where supported and editable by the owner, use customer-authorized CWMP/TR-069 or USP/TR-369 enrollment. RouterGuard's backend can receive authenticated device-initiated messages without a PC relay. The current CWMP implementation is read-only: it checks the legacy InternetGatewayDevice data model first and retries TR-181 Device identity fields when the legacy query faults or returns incomplete allowlisted identity values. This improves data-model compatibility but does not provide traffic interception or missing router controls.
 4. **Vendor protocol adapter:** use a verified vendor API, TR-064, SNMP, RouterOS API, OpenWrt ubus/SSH or another documented interface only when supported on the exact model, hardware revision and firmware.
 5. **Minimal guided setup:** ask only for the missing information or permission required by the selected adapter. Never request generic router passwords or unrelated details.
 6. **Limited mode:** if no supported path exists, show detected network context and compatibility status, but clearly mark live router control unavailable. Never silently fall back to an unapproved PC agent or hardware gateway.
 
 ## Mobile browser access
 
-Mobile browser access is supported when the mobile OS, browser, router and network permit a documented local interface. Some mobile browsers or OS versions may block the local secure channel. If the mobile browser cannot access the router directly and no approved local bridge or router-initiated management channel is available, the portal remains usable in limited mode; live router control is unavailable.
+Mobile browser access is supported when the mobile OS, browser, router and network permit a documented local interface. Some mobile browsers or OS versions may block the local secure channel. If the mobile browser cannot access the router directly and no supported router-initiated management channel is available, the portal remains usable in limited mode; live router control is unavailable. There is no PC agent, localhost bridge, extension pairing or middle-PC relay fallback.
 
 ## Ownership and authorization
 

@@ -1,71 +1,62 @@
 # RouterGuard mobile browser access
 
-## Goal
+## Product requirement
 
-The RouterGuard portal must remain usable on mobile browsers even when the browser cannot install the RouterGuard Chrome extension. Mobile users must not be forced through the desktop extension flow. The same account, router ownership record and plan entitlement model apply on desktop and mobile.
+The RouterGuard web portal must work on mobile browsers without requiring a desktop Chrome extension, PC application, localhost service, native-messaging host, pairing bridge or middle-PC relay. Mobile and desktop use the same account, server-side entitlement and router-authorization rules.
 
-## Mobile connection modes
+## Supported connection modes
 
 ### Mode A — direct mobile browser to router
 
-Use only when the router exposes a documented browser-accessible management interface and the mobile browser permits local-network access. The portal requests permission for the exact router origin, then the firmware-specific adapter performs a read-only ownership challenge before enabling features.
+Use only when the router exposes a documented browser-accessible management interface and the mobile OS/browser permits local-network access.
 
-This mode is not universal. Router CORS, HTTPS certificate errors, browser Local Network Access / Private Network Access restrictions, router login design and old firmware can prevent it.
+- Request access only to the exact router origin and only after the user starts setup.
+- Keep router credentials at the router-origin/browser boundary; never forward them to RouterGuard account APIs.
+- Run only a documented, read-only identity challenge until the exact model, hardware revision, firmware and permissions are verified.
+- Respect browser Local Network Access / Private Network Access, CORS, HTTPS certificate and mixed-content protections. Never bypass these controls.
 
-### Mode B — optional paired PC agent as local bridge
+This mode is not universal. Router firmware, CORS, TLS, browser policy and mobile OS restrictions can prevent direct access.
 
-If direct mobile access is blocked, the user may use the optional RouterGuard PC agent as a local bridge:
+### Mode B — router-initiated cloud management
 
-1. The PC and mobile device must be on the same local network as the router.
-2. The PC agent must be installed, running and paired with the RouterGuard account.
-3. The agent creates a short-lived, single-use pairing QR/code for the mobile browser.
-4. The mobile browser opens the RouterGuard portal and pairs to the agent using a narrowly scoped, expiring local session.
-5. The agent only accepts requests from the official portal origin, requires explicit local-network permission where the browser supports it, and allows only registered router adapter operations.
-6. Router commands are sent from the PC to the router over the local network. They are not proxied through the RouterGuard cloud.
-7. The mobile browser still needs a fresh router-side ownership challenge; QR pairing proves access to the paired agent, not ownership of the physical router.
+Where supported and explicitly configured by the owner, a router may initiate an outbound authenticated management session to RouterGuard, such as CWMP/TR-069. This does not require a PC relay.
 
-The agent must not expose an unauthenticated HTTP listener to the LAN. The implementation must use a browser-compatible authenticated secure channel, strict origin validation, replay protection, short-lived pairing secrets, rate limits, and a local firewall rule. If a browser cannot establish that secure channel, show a guided limitation instead of weakening security.
+The current CWMP path:
+- accepts authenticated router-initiated Inform messages;
+- performs read-only device identity checks;
+- tries legacy TR-098 InternetGatewayDevice fields and retries once with TR-181 Device fields if the first response faults or is incomplete;
+- does not issue configuration writes, reboot commands, firmware downloads, packet capture or traffic enforcement.
 
-### Mode C — no extension and no agent
+A successful account login or cloud enrollment is not proof of router ownership or full network control. Exact hardware and firmware still require live validation.
 
-The portal still provides account, plan, router profile, compatibility results, documentation and local export/import. It must clearly state that live router control is unavailable in this mode. It must not pretend that public IP, network name, manually entered gateway or an account profile proves physical ownership.
+### Mode C — limited portal mode
 
-## Ownership and continuity
+If direct browser access is blocked and no supported router-initiated channel is available, the portal remains usable for:
+- account, MFA and plan management;
+- local router profiles and compatibility information;
+- documentation and support requests;
+- browser-local profile backups and exports.
 
-Router ownership is an account-level router identity authorization, separate from a browser installation or PC-agent pairing.
+Live router control and telemetry must be shown as unavailable. Do not silently fall back to an unapproved agent, extension, local bridge or cloud relay.
 
-- A new PC/agent pairing must not delete the user's existing RouterGuard account, plan, router profile, or valid router ownership record.
-- Pairing a new agent grants that installation a separate revocable device credential.
-- Replacing a PC or reinstalling Windows revokes or expires the old agent credential, not the router ownership record.
-- After the new agent pairs, it must perform a fresh router-side challenge and confirm the same stable router identity before resuming router operations.
-- A second browser/mobile device can reuse the existing account-level ownership only after independently completing that challenge. It must not need the old browser's local encryption key.
-- If the router does not support a reusable authenticated challenge or stable identity, a one-time owner re-verification is required on that device. This is a router limitation, not a plan downgrade.
-- Router reset, replacement, identity mismatch, firmware change that invalidates the challenge, ownership revocation or expired router-side authorization requires re-verification.
+## Ownership and authorization
+
+- A gateway IP, ISP, SSID/BSSID, profile label, QR code or reachable login page is discovery context, not ownership proof.
+- Require a fresh router-authenticated challenge or separately verified owner-controlled enrollment.
+- Require explicit owner consent before enrollment and before every write operation.
+- Keep account ownership, browser sessions and router enrollment credentials separate, revocable and expiring.
+- Router reset, replacement, identity mismatch, firmware change that invalidates authentication or revoked authorization requires re-verification.
+- A second browser or mobile device must authenticate independently. Do not transfer private router credentials through account sync.
 
 ## Mobile UX requirements
 
-- Responsive, compact layout; no long generic manual form.
-- First try supported automatic discovery.
-- Show one clear state: detected, ownership verification required, paired agent available, setup needed, unsupported, or connected.
-- Ask only for fields missing from the selected adapter.
-- Give verified menu paths for the exact model/firmware only. Never invent a path.
-- Offer a QR pairing flow when an agent is available.
-- Keep feature access gated by both the router's tested capability and the user's active plan.
-- Keep local network data and router secrets on the user's device/agent; do not send them to the backend.
-- Always preserve access to the router's original admin page.
-
-## PC agent lifecycle and browser-window behavior
-
-- Closing the agent's visible window must not erase account-level router ownership or profile data.
-- The agent should run as an explicit background service only after the user opts in; the tray/window is only a status UI.
-- If the service stops, mobile and desktop show "local agent unavailable"; no cloud fallback is silently enabled.
-- New PC or Windows reinstall requires installing and pairing that agent again.
-- A new agent is a new device credential. It does not overwrite other valid agents unless the user explicitly revokes them or a device limit requires replacement.
-- A changed public IP, ISP address or PC hostname must not by itself invalidate router ownership.
-- A changed router identity or router-side challenge must invalidate stale ownership.
+- Responsive layout with usable navigation and forms on narrow screens.
+- Explain when browser local-network policy blocks a router interface.
+- Show detected, verification-required, setup-required, unsupported and connected states distinctly.
+- Ask only for information required by the selected verified adapter.
+- Preserve access to the router's original admin page.
+- Keep router profiles and monitoring history in browser-local storage by default; do not upload router credentials or packet content.
 
 ## Important technical limits
 
-No browser-only website can guarantee universal mobile router control. Mobile browsers do not expose a universal API for Wi-Fi SSID/BSSID, default gateway, arbitrary packet capture or privileged router configuration. The optional agent can supply local route information and act as a local bridge, but it must be running and reachable. Some mobile browsers or OS network policies may still block a local secure channel. If so, the portal must report reduced capability and offer supported manual router setup; it must never silently route router credentials or packets through the cloud.
-
-A Chrome extension ZIP does not auto-install into a normal browser. Desktop users must explicitly install it (for example, Load unpacked from an extracted ZIP) unless an organization manages browser installation policies. Mobile Chrome generally does not support installing desktop Chrome extensions. Mobile support therefore cannot depend on the extension.
+Mobile browsers do not expose a universal API for Wi-Fi SSID/BSSID, default gateway, arbitrary packet capture or privileged router configuration. A hosted dashboard and CWMP connection are not packet gateways. If the router has no browser-accessible interface or supported router-initiated channel, full live control is technically unavailable under the no-agent/no-extra-hardware requirement. State the limitation honestly; do not fabricate device lists, traffic or control success.
