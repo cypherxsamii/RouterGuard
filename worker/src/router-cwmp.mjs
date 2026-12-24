@@ -42,6 +42,12 @@ export function parseBasicAuthorization(header) {
     return { username, password };
   } catch { return null; }
 }
+function decodeXmlAttributeValue(value) {
+  // XML attribute-value normalization maps literal tab, LF, and CR to spaces;
+  // character references are expanded afterward and retain their referenced character.
+  const normalized = value.replace(/\r\n?/g, "\n").replace(/[\t\n]/g, " ");
+  return decodeXmlText(normalized, false);
+}
 function decodeXmlText(value, trim = true) {
   if (/<[^>]*>/.test(value)) throw new Error("invalid_cwmp_xml_value");
   const normalized = value.replace(/\r\n?/g, "\n");
@@ -215,13 +221,13 @@ function validateXmlStructure(xml) {
     }
     for (const attribute of attributes) {
       if (attribute.name === "xmlns") {
-        const namespaceValue = decodeXmlText(attribute.value, false);
+        const namespaceValue = decodeXmlAttributeValue(attribute.value);
         if (namespaceValue === "http://www.w3.org/XML/1998/namespace" ||
           namespaceValue === "http://www.w3.org/2000/xmlns/") throw new Error("invalid_cwmp_xml_structure");
         namespaces.set("", namespaceValue);
       } else if (attribute.name.startsWith("xmlns:")) {
         const prefix = attribute.name.slice(6);
-        const namespaceValue = decodeXmlText(attribute.value, false);
+        const namespaceValue = decodeXmlAttributeValue(attribute.value);
         if (!prefix || prefix === "xmlns" ||
           (prefix.toLowerCase().startsWith("xml") && prefix !== "xml") ||
           (prefix === "xml" && namespaceValue !== "http://www.w3.org/XML/1998/namespace") ||
@@ -263,8 +269,8 @@ function elementNamespaceUris(xml, localName) {
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
     const attributes = token.slice(name.length + 1).replace(/\s*\/?>(?:)$/, "");
     for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)) {
-      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3], false));
-      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3], false));
+      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlAttributeValue(attribute[3]));
+      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlAttributeValue(attribute[3]));
     }
     const parts = name.split(":");
     if ((parts.at(-1) || "") === localName) matches.push(namespaces.get(parts.length > 1 ? parts[0] : "") || "");
@@ -286,8 +292,8 @@ function directChildQNameNamespace(xml, parentPath, childLocalName, qname) {
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
     const attributes = token.slice(name.length + 1).replace(/\s*\/>$/, "");
     for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)) {
-      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3], false));
-      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3], false));
+      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlAttributeValue(attribute[3]));
+      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlAttributeValue(attribute[3]));
     }
     const ancestors = stack.map((item) => item.name.split(":").at(-1));
     const expected = parentPath;
@@ -314,8 +320,8 @@ function directChildNamespaceUris(xml, parentPath, childLocalName) {
     const namespaces = new Map(stack.length ? stack[stack.length - 1].namespaces : []);
     const attributes = token.slice(name.length + 1).replace(/\s*\/?>(?:)$/, "");
     for (const attribute of attributes.matchAll(/([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/g)) {
-      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlText(attribute[3], false));
-      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlText(attribute[3], false));
+      if (attribute[1] === "xmlns") namespaces.set("", decodeXmlAttributeValue(attribute[3]));
+      else if (attribute[1].startsWith("xmlns:")) namespaces.set(attribute[1].slice(6), decodeXmlAttributeValue(attribute[3]));
     }
     const ancestorNames = stack.map((item) => item.name.split(":").at(-1));
     const expectedPath = parentPath;
@@ -612,7 +618,7 @@ export function readCwmpHeaderId(xml) {
   const namespaceMap = new Map();
   const collectNamespaces = (attributes) => {
     for (const match of attributes.matchAll(/(?:^|\s)(xmlns(?::([A-Za-z0-9_.-]+))?)\s*=\s*(["'])(.*?)\3/g)) {
-      namespaceMap.set(match[2] || "", decodeXmlText(match[4], false));
+      namespaceMap.set(match[2] || "", decodeXmlAttributeValue(match[4]));
     }
   };
   collectNamespaces(rootAttributes);
@@ -645,7 +651,7 @@ export function readCwmpHeaderId(xml) {
     if (separator < 0 || attribute[1].slice(separator + 1) !== "mustUnderstand") return false;
     return namespaceMap.get(attribute[1].slice(0, separator)) === "http://schemas.xmlsoap.org/soap/envelope/";
   });
-  if (mustUnderstandAttributes.length !== 1 || decodeXmlText(mustUnderstandAttributes[0][3], false) !== "1") {
+  if (mustUnderstandAttributes.length !== 1 || decodeXmlAttributeValue(mustUnderstandAttributes[0][3]) !== "1") {
     throw new Error("invalid_cwmp_xml");
   }
   const id = decodeXmlText(idMatch[3]);
