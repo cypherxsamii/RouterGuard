@@ -47,7 +47,7 @@ test('one-time CWMP credentials are cleared and hidden when MFA or the selected 
   assert.ok(component.includes('routerProfileId:string'));
   assert.ok(component.includes('setIssued({id:data.enrollment.id,routerProfileId:profileId'));
   assert.ok(component.includes('issued.routerProfileId===profileId'));
-  assert.ok(component.includes('if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber(\'\');setConfirmed(false);return;}'));
+  assert.ok(component.includes("if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');return;}"));
   assert.ok(component.includes('[profileId,manufacturer,model]'));
 });
 
