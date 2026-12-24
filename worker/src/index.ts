@@ -483,7 +483,8 @@ export default {
    values=parseCwmpParameterValuesResponse(xml,mode);
   }catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
   if(enrollment.rpc_kind==="hosts_count"){
-   const rawCount=values["Device.Hosts.HostNumberOfEntries"];
+   const countPath=enrollment.rpc_profile==="igd"?"InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries":"Device.Hosts.HostNumberOfEntries";
+   const rawCount=values[countPath];
    if(typeof rawCount!=="string"||!/^\d{1,5}$/.test(rawCount)||Number(rawCount)>65535)return await finishHostInventory("unsupported");
    const count=Number(rawCount);
    if(count===0)return await finishHostInventory("empty",JSON.stringify({reportedCount:0,returnedCount:0,truncated:false,hosts:[]}));
