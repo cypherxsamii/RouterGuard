@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit",
-    "test:migrations": "node scripts/verify-migrations.mjs"
+    "test:migrations": "node scripts/verify-migrations.mjs",
+    "test:email": "node --test src/email/*.test.mjs"
   },
   "dependencies": {
     "better-auth": "^1.6.0"

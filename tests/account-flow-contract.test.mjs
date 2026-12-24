@@ -295,7 +295,7 @@ test('campaign HTML escapes content and only turns safe HTTP(S) URLs into links'
   assert.ok(campaign.includes('escapeHtml(parsed.toString())'), 'validated href values must still be HTML-escaped');
   assert.ok(campaign.includes('escapeHtml(subject)'), 'the subject must be escaped in the HTML heading');
   assert.ok(campaign.includes('escapeHtml(key)'), 'activation keys must be escaped in HTML');
-  assert.ok(campaign.includes('.replace(/[\\r\\n]/g, " ").slice(0, 150)'), 'email subjects must be single-line and length-limited');
+  assert.ok(campaign.includes('.replace(/\\s+/g, " ").slice(0, 150)'), 'email subjects must be single-line and length-limited');
   assert.ok(campaign.includes('body.length > 12000'), 'campaign body size must be bounded');
   assert.ok(campaign.includes('key.length > 180'), 'activation key size must be bounded');
 });

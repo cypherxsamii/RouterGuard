@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Buffer } from "node:buffer";
+import ts from "typescript";
+
+const source = readFileSync(new URL("./campaign.ts", import.meta.url), "utf8");
+const compiled = ts.transpileModule(source, {
+  compilerOptions: {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ES2022,
+  },
+}).outputText;
+const moduleUrl = "data:text/javascript;base64," + Buffer.from(compiled).toString("base64");
+const { composeCampaign } = await import(moduleUrl);
+
+test("campaign body and activation key are HTML-escaped", () => {
+  const draft = composeCampaign('<img src=x onerror="alert(1)"> & welcome', undefined, '<script>alert(1)</script>');
+  assert.ok(draft.html.includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"));
+  assert.ok(draft.html.includes("&amp; welcome"));
+  assert.ok(draft.html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+  assert.ok(!draft.html.includes('<img src=x'));
+  assert.ok(!draft.html.includes('<script>alert(1)</script>'));
+});
+
+test("only safe HTTP(S) links become buttons", () => {
+  const draft = composeCampaign([
+    "Official page: https://routerguard.example/security",
+    "Unsafe scheme: javascript:alert(1)",
+    "Credential URL: https://admin:secret@example.com/private",
+  ].join("\n"));
+  assert.ok(draft.html.includes('href="https://routerguard.example/security"'));
+  assert.ok(draft.html.includes("javascript:alert(1)"));
+  assert.ok(draft.html.includes("https://admin:secret@example.com/private"));
+  assert.ok(!draft.html.includes('href="javascript:'));
+  assert.ok(!draft.html.includes('href="https://admin:secret@example.com'));
+});
+
+test("campaign subject strips line breaks and is bounded", () => {
+  const subject = "Release update\r\nBcc: attacker@example.com";
+  const draft = composeCampaign("A product update.", subject);
+  assert.equal(draft.subject, "Release update Bcc: attacker@example.com");
+  assert.ok(!draft.subject.includes("\r"));
+  assert.ok(!draft.subject.includes("\n"));
+  assert.equal(composeCampaign("A message.", "S".repeat(180)).subject.length, 150);
+});
+
+test("coupon code and discount are rendered as a highlighted offer card", () => {
+  const draft = composeCampaign("Save 25% off with coupon code SAFE25 before checkout.");
+  assert.ok(draft.html.includes("SPECIAL OFFER"));
+  assert.ok(draft.html.includes("25% off"));
+  assert.ok(draft.html.includes("YOUR COUPON CODE"));
+  assert.ok(draft.html.includes(">SAFE25</div>"));
+});
+
+test("campaign input limits reject empty, oversized messages and oversized keys", () => {
+  assert.throws(() => composeCampaign("   "), /between 1 and 12,000 characters/);
+  assert.throws(() => composeCampaign("x".repeat(12001)), /between 1 and 12,000 characters/);
+  assert.throws(() => composeCampaign("Valid message", undefined, "K".repeat(181)), /Activation key is invalid/);
+});
+
+test("plain-text fallback preserves the authored message and activation key", () => {
+  const draft = composeCampaign("Hello users.\n\nVisit https://routerguard.example", undefined, "RG-ABC123");
+  assert.ok(draft.text.includes("Hello users."));
+  assert.ok(draft.text.includes("https://routerguard.example"));
+  assert.ok(draft.text.includes("RG-ABC123"));
+});
