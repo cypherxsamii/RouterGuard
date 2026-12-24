@@ -13,7 +13,8 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  const [statusError,setStatusError]=useState('');
  const [issued,setIssued]=useState<IssuedConnection|null>(null);
  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
- const supported=manufacturer.trim().length>=2&&model.trim().length>=2;\n const integrationId=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m'?'huawei-hg8546m':'generic-cwmp-tr069';
+ const supported=manufacturer.trim().length>=2&&model.trim().length>=2;
+ const integrationId=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m'?'huawei-hg8546m':'generic-cwmp-tr069';
  const loadStatus=useCallback(async()=>{
   if(!API_BASE||!mfaEnabled)return;
   try{
