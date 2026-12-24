@@ -254,3 +254,23 @@ test('CWMP RPC timeout, credential expiry and revocation reset the data-model re
   assert.ok(route.includes("rpc_profile='igd',updated_at=? WHERE id=? AND rpc_state=?"));
   assert.ok(route.includes("rpc_profile=CASE WHEN rpc_state='idle' THEN 'igd' ELSE rpc_profile END"));
 });
+
+test('CWMP enrollment rejects duplicate active serials across different browser profile IDs', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke"')[0] ?? '';
+  const serialCheck = route.indexOf('const duplicateSerial = await env.DB.prepare(');
+  const countCheck = route.indexOf('const count = await env.DB.prepare(', serialCheck);
+  const insert = route.indexOf('INSERT INTO router_cwmp_enrollments', countCheck);
+  assert.ok(serialCheck >= 0 && countCheck > serialCheck && insert > countCheck);
+  const check = route.slice(serialCheck, countCheck);
+  assert.ok(check.includes('lower(expected_manufacturer)=lower(?)'));
+  assert.ok(check.includes('lower(expected_product_class)=lower(?)'));
+  assert.ok(check.includes('lower(expected_serial_number)=lower(?)'));
+  assert.ok(check.includes("status IN ('pending','connected')"));
+  assert.ok(check.includes('expires_at>?'));
+  assert.ok(check.includes('router_already_enrolled'));
+  const insertGuard = route.slice(insert, route.indexOf('.run();', insert));
+  assert.ok(insertGuard.includes('lower(expected_serial_number)=lower(?)'));
+  assert.ok(insertGuard.includes('lower(expected_manufacturer)=lower(?)'));
+  assert.ok(insertGuard.includes('lower(expected_product_class)=lower(?)'));
+  assert.ok(route.includes('const duplicateSerialRace = await env.DB.prepare('));
+});
