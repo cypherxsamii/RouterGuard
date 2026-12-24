@@ -487,7 +487,7 @@ export default {
         // Retire this account's expired rows before checking profile uniqueness or inserting a replacement.
         const cleanupAt = new Date().toISOString();
         await env.DB.prepare(
-          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,device_info_json=NULL,device_info_updated_at=NULL,updated_at=? WHERE account_id=? AND status IN ('pending','connected') AND expires_at<=?"
+          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',device_info_json=NULL,device_info_updated_at=NULL,updated_at=? WHERE account_id=? AND status IN ('pending','connected') AND expires_at<=?"
         ).bind(cleanupAt, cleanupAt, session.user.id, cleanupAt).run();
         const existing = await env.DB.prepare(
           "SELECT id FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1"
@@ -551,7 +551,7 @@ export default {
       if (!/^[0-9a-f-]{36}$/i.test(enrollmentId)) return json({ error: "A valid enrollment ID is required." }, 400, origin ?? undefined);
       try {
         const result = await env.DB.prepare(
-          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,device_info_json=NULL,device_info_updated_at=NULL,updated_at=? WHERE id=? AND account_id=? AND status IN ('pending','connected') AND expires_at>?"
+          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',device_info_json=NULL,device_info_updated_at=NULL,updated_at=? WHERE id=? AND account_id=? AND status IN ('pending','connected') AND expires_at>?"
         ).bind(new Date().toISOString(), new Date().toISOString(), enrollmentId, session.user.id, new Date().toISOString()).run();
         if ((result.meta?.changes ?? 0) !== 1) return json({ error: "Active enrollment not found." }, 404, origin ?? undefined);
         return json({ revoked: true, enrollmentId }, 200, origin ?? undefined);
