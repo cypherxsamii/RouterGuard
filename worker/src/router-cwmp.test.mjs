@@ -688,3 +688,11 @@ test("TR-098 IGD host inventory requests only bounded read-only fields on LANDev
   assert.match(hosts, /InternetGatewayDevice\.LANDevice\.1\.Hosts\.Host\.2\.Active/);
   assert.doesNotMatch(hosts, /Password|Secret|Enable|SetParameterValues/);
 });
+
+
+test("TR-098 host-count parser accepts only the LANDevice.1 count field", () => {
+  const xml = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList><ParameterValueStruct><Name>InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries</Name><Value>3</Value></ParameterValueStruct><ParameterValueStruct><Name>InternetGatewayDevice.LANDevice.1.Host.1.MACAddress</Name><Value>aa:bb:cc:dd:ee:01</Value></ParameterValueStruct><ParameterValueStruct><Name>InternetGatewayDevice.LANDevice.2.Hosts.HostNumberOfEntries</Name><Value>99</Value></ParameterValueStruct></ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(xml, "hosts_count"), {
+    "InternetGatewayDevice.LANDevice.1.Hosts.HostNumberOfEntries": "3"
+  });
+});
