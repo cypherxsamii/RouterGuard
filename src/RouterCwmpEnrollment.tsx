@@ -2,7 +2,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {Copy,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';
 import {getApiBase} from './apiBase';
 type Evidence={channelStatus:'authenticated_fresh'|'not_ready';identityEvidence:'router_reported_identity_authenticated'|'incomplete';observedAt:string|null;deviceInfoComplete:boolean;reasons:string[];routerOwnership:'not_verified';routerControlAuthorized:false};
-type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;observedManufacturer:string|null;observedProductClass:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null;rpcState:'idle'|'queued'|'awaiting_response';rpcProfile:'igd'|'device2';rpcStartedAt:string|null;evidence?:Evidence};
+type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;observedManufacturer:string|null;observedProductClass:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null;connectedHostsJson:string|null;connectedHostsUpdatedAt:string|null;connectedHostsStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';rpcState:'idle'|'queued'|'awaiting_response';rpcProfile:'igd'|'device2';rpcStartedAt:string|null;evidence?:Evidence};
 type IssuedConnection={id:string;routerProfileId:string;acsUrl:string;username:string;password:string;expiresAt:string};
 const API_BASE=getApiBase();
 export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEnabled}:{profileId:string;manufacturer:string;model:string;mfaEnabled:boolean}){
@@ -88,7 +88,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    {active.serialNumber&&<div style={{fontSize:12,marginTop:4}}>Router-reported serial: {active.serialNumber}</div>}
    {active.lastInformAt&&<div style={{fontSize:12,marginTop:4}}>Last contact: {new Date(active.lastInformAt).toLocaleString()}</div>}
    <div style={{fontSize:12,marginTop:4}}>Authenticated contact count: {active.informCount}</div>
-   <div style={{fontSize:12,marginTop:4}}>Read-only query progress: {active.rpcState==='queued'?'Request queued; waiting for the router to poll the ACS.':active.rpcState==='awaiting_response'?(active.rpcProfile==='device2'?'Waiting for the TR-181 DeviceInfo response.':'Waiting for the TR-098 DeviceInfo response.'):'No read-only RPC is currently pending.'}</div>
+   <div style={{fontSize:12,marginTop:4}}>Read-only query progress: {active.rpcState==='queued'?'Request queued; waiting for the router to poll the ACS.':active.rpcState==='awaiting_response'?(active.rpcProfile==='device2'?'Waiting for the TR-181 DeviceInfo response. Connected-host inventory may follow.':'Waiting for the TR-098 DeviceInfo response.'):'No read-only RPC is currently pending.'}</div>
    {active.rpcStartedAt&&<div style={{fontSize:12,marginTop:4}}>Current query started: {new Date(active.rpcStartedAt).toLocaleString()}</div>}
    <div style={{fontSize:12,marginTop:4}}>Credential expires: {new Date(active.expiresAt).toLocaleString()}</div>
    {active.deviceInfoJson&&<div style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
@@ -96,7 +96,23 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
     {Object.entries((()=>{try{return JSON.parse(active.deviceInfoJson||'{}') as Record<string,string>}catch{return {}}})()).map(([key,value])=><div key={key} style={{fontSize:12,marginTop:3}}>{key}: {value}</div>)}
     {active.deviceInfoUpdatedAt&&<small>Updated: {new Date(active.deviceInfoUpdatedAt).toLocaleString()}</small>}
    </div>}
-   <small style={{display:'block',marginTop:5}}>This read-only query is best-effort. RouterGuard tries the legacy TR-098 data model, then one TR-181 Device data-model fallback when the legacy identity response is incomplete or unsupported. It does not expose live traffic, connected-device lists or blocking controls.</small>
+   {active.connectedHostsJson&&<div style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
+    <b style={{fontSize:13}}>Connected devices (TR-181 read-only inventory)</b>
+    {(()=>{try{const inventory=JSON.parse(active.connectedHostsJson) as {reportedCount?:number;returnedCount?:number;truncated?:boolean;hosts?:Array<{macAddress:string;ipAddress:string;hostName:string;active:boolean|null;interfaceType:string}>};return <div style={{display:'grid',gap:7,marginTop:7}}>
+     <small>Router reported: {inventory.reportedCount??0} · Valid entries: {inventory.returnedCount??0}{inventory.truncated?' · Display limited to first 64':''}</small>
+     {(inventory.hosts??[]).map((host,index)=><div key={host.macAddress||index} style={{padding:7,borderRadius:6,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
+      <b style={{fontSize:12}}>{host.hostName||'Unnamed device'}</b>
+      <div style={{fontSize:12}}>IP: {host.ipAddress} · MAC: {host.macAddress}</div>
+      <div style={{fontSize:11,opacity:.8}}>Status: {host.active===null?'Unknown':host.active?'Active':'Inactive'}{host.interfaceType?' · '+host.interfaceType:''}</div>
+     </div>)}
+    </div>}catch{return <small>Stored inventory could not be displayed safely.</small>}})()}
+    {active.connectedHostsUpdatedAt&&<small>Updated: {new Date(active.connectedHostsUpdatedAt).toLocaleString()}</small>}
+   </div>}
+   {active.connectedHostsStatus==='pending'&&<small>Connected-device inventory: request queued / waiting for router response.</small>}
+   {active.connectedHostsStatus==='unsupported'&&<small>Connected-device inventory is unsupported or unavailable on this router’s current TR-181 data model.</small>}
+   {active.connectedHostsStatus==='empty'&&<small>Router reported no valid connected-device entries.</small>}
+   {active.connectedHostsStatus==='error'&&<small>Connected-device inventory could not be refreshed; it will be retried on a later router session.</small>}
+   <small style={{display:'block',marginTop:5}}>RouterGuard tries the legacy TR-098 data model, then one TR-181 Device data-model fallback when the legacy identity response is incomplete or unsupported. Inventory is read-only and best-effort, capped at 64 entries. It does not expose live traffic, connected-device lists or blocking controls.</small>
    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}><button type="button" className="outline" onClick={()=>void loadStatus()} disabled={busy}><RefreshCw size={14}/> Refresh status</button><button type="button" className="outline" onClick={()=>void revoke(active.id)} disabled={busy}><Unplug size={14}/> Revoke</button></div>
   </div>}
   {mfaEnabled&&!active&&<div style={{display:'grid',gap:8}}>

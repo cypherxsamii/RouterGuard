@@ -117,9 +117,13 @@ test('CWMP queued RPC polling and response writes stop after enrollment revocati
   assert.ok(poll.includes("status IN ('pending','connected')"));
   assert.ok(poll.includes('expires_at>?'));
 
-  const fault = acs.slice(acs.indexOf("SET device_info_json='{}'"), acs.indexOf('if(/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse'));
-  assert.ok(fault.includes("status IN ('pending','connected')"));
-  assert.ok(fault.includes('expires_at>?'));
+  const fault = acs.slice(acs.indexOf('if(/<(?:[A-Za-z0-9_.-]+:)?Fault'), acs.indexOf('if(/<(?:[A-Za-z0-9_.-]+:)?GetParameterValuesResponse'));
+  assert.ok(fault.includes('queueDevice2Fallback'));
+  assert.ok(fault.includes('queueHostsCount'));
+  assert.ok(fault.includes('finishHostInventory("unsupported")'));
+  const finishInventory = acs.slice(acs.indexOf('const finishHostInventory=async'), acs.indexOf('const maxCwmpBodyBytes'));
+  assert.ok(finishInventory.includes("status IN ('pending','connected')"));
+  assert.ok(finishInventory.includes('expires_at>?'));
 
   const response = acs.slice(acs.indexOf('SET device_info_json=?'), acs.indexOf('return new Response("Unsupported CWMP RPC message."'));
   assert.ok(response.includes("status IN ('pending','connected')"));

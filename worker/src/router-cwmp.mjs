@@ -468,7 +468,7 @@ function xmlLocalName(qualifiedName) {
 }
 
 export function parseCwmpParameterValuesResponse(xml, mode = "device_info") {
-  if (mode !== "device_info" && mode !== "hosts") throw new Error("invalid_cwmp_parameter_mode");
+  if (mode !== "device_info" && mode !== "hosts" && mode !== "hosts_count") throw new Error("invalid_cwmp_parameter_mode");
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   const safeXml = stripAndValidateXmlComments(xml);
   if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
@@ -524,7 +524,7 @@ export function parseCwmpParameterValuesResponse(xml, mode = "device_info") {
     const fieldValues = fields.filter((child) => xmlLocalName(child.name) === "Value");
     if (names.length > 1) {
       const decodedNames = names.map((child) => decodeXmlText(child.content));
-      const recognizedNames = decodedNames.filter((name) => mode === "hosts" ? isAllowedTr181HostParameter(name) : Object.hasOwn(CWMP_READONLY_PARAMETERS, name));
+      const recognizedNames = decodedNames.filter((name) => mode === "hosts" || mode === "hosts_count" ? (mode === "hosts_count" ? name === "Device.Hosts.HostNumberOfEntries" : isAllowedTr181HostParameter(name)) : Object.hasOwn(CWMP_READONLY_PARAMETERS, name));
       if (recognizedNames.some((name, index) => recognizedNames.indexOf(name) !== index)) {
         throw new Error("invalid_cwmp_parameter_values_response");
       }
@@ -534,7 +534,7 @@ export function parseCwmpParameterValuesResponse(xml, mode = "device_info") {
     if (names.length !== 1 || fieldValues.length !== 1) continue;
     if (fields.length !== 2) throw new Error("invalid_cwmp_parameter_values_response");
     const name = decodeXmlText(names[0].content);
-    const field = mode === "hosts" ? (isAllowedTr181HostParameter(name) ? name : "") : CWMP_READONLY_PARAMETERS[name];
+    const field = mode === "hosts" || mode === "hosts_count" ? ((mode === "hosts_count" ? name === "Device.Hosts.HostNumberOfEntries" : isAllowedTr181HostParameter(name)) ? name : "") : CWMP_READONLY_PARAMETERS[name];
     if (!field) continue;
     const value = decodeXmlText(fieldValues[0].content);
     if (Object.hasOwn(values, field)) throw new Error("duplicate_cwmp_parameter_value");
