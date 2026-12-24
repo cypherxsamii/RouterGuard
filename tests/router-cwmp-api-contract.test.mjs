@@ -128,21 +128,19 @@ test('CWMP Inform cannot connect or queue work after enrollment expiry races wit
 
 test('CWMP RPC fault and parameter responses confirm their conditional database write before returning success', () => {
   const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
-  const faultAt = route.indexOf("const completed=await env.DB.prepare(\"UPDATE router_cwmp_enrollments SET device_info_json='{}'");
-  const valuesAt = route.indexOf('const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET device_info_json=?');
-  assert.ok(faultAt >= 0 && valuesAt > faultAt);
-  for (const position of [faultAt, valuesAt]) {
-    const check = route.indexOf('if((completed.meta?.changes??0)!==1)', position);
-    const success = route.indexOf('return new Response(null,{status:204', position);
-    assert.ok(check > position && success > check);
-    assert.ok(route.slice(check, success).includes('status:409'));
-  }
-  assert.ok(route.includes("AND rpc_state='awaiting_response' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?"));
+  const faultAt = route.indexOf('if(enrollment.rpc_kind==="device_info"&&enrollment.rpc_profile==="igd")');
+  const hostCountAt = route.indexOf('if(enrollment.rpc_kind==="hosts_count")');
+  const finishAt = route.indexOf('const finishHostInventory=async');
+  assert.ok(faultAt >= 0 && hostCountAt > faultAt && finishAt >= 0);
+  assert.ok(route.slice(finishAt).includes("AND rpc_state='awaiting_response' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?"));
+  assert.ok(route.slice(finishAt).includes('if((completed.meta?.changes??0)!==1)'));
+  assert.ok(route.slice(finishAt).includes('status:409'));
 });
 
-test('ACS queues a read-only GetParameterValues RPC and accepts only its matching response',()=>{
+test('ACS queues a bounded read-only connected-host RPC after DeviceInfo',()=>{
  const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
- for(const value of ["rpc_state='queued'","rpc_state='awaiting_response'","readCwmpHeaderId(xml)","parseCwmpParameterValuesResponse(xml)","device_info_json=?"])assert.ok(route.includes(value));
+ for(const value of ["rpc_state='queued'","rpc_state='awaiting_response'","readCwmpHeaderId(xml)","parseCwmpParameterValuesResponse(xml,mode)","rpc_kind='hosts_count'","rpc_kind='hosts'","normalizeTr181HostInventory","device_info_json=?"])assert.ok(route.includes(value));
+ assert.ok(route.includes('enrollment.rpc_kind,enrollment.rpc_host_count||64'));
  assert.equal(route.includes("SetParameterValues"),false);assert.equal(route.includes("Reboot"),false);
 });
 test('CWMP RPC migration adds session state and read-only cache fields',async()=>{
@@ -195,7 +193,7 @@ test('expired and revoked CWMP enrollments never return cached device informatio
   const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson"));
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt"));
-  assert.ok(getRoute.includes('.bind(new Date().toISOString(), new Date().toISOString(), session.user.id).all()'));
+  assert.ok(getRoute.includes('.bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all()'));
 });
 
 test('both scheduled and on-demand expiry cleanup erase cached router information and RPC state', () => {
@@ -238,22 +236,23 @@ test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Devic
   assert.ok(dataModelMigration.includes("ADD COLUMN rpc_profile TEXT NOT NULL DEFAULT 'igd'"));
   assert.ok(dataModelMigration.includes("CHECK (rpc_profile IN ('igd','device2'))"));
   assert.ok(route.includes('rpc_profile:"igd"|"device2"'));
-  assert.ok(route.includes('rpc_profile FROM router_cwmp_enrollments'));
-  assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile)'));
+  assert.ok(route.includes('rpc_kind:"device_info"|"hosts_count"|"hosts"'));
+  assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count FROM router_cwmp_enrollments'));
+  assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64)'));
   assert.ok(route.includes('const queueDevice2Fallback=async()'));
   assert.ok(route.includes("rpc_profile='device2'"));
   assert.ok(route.includes("AND rpc_profile='igd'"));
-  assert.ok(route.includes('if(enrollment.rpc_profile==="igd")return await queueDevice2Fallback()'));
+  assert.ok(route.includes('if(enrollment.rpc_kind==="device_info"&&enrollment.rpc_profile==="igd")return await queueDevice2Fallback()'));
   assert.ok(route.includes('requiredIdentityFields=["manufacturer","model","hardwareVersion","softwareVersion"]'));
   assert.ok(route.includes('!completeIdentity&&enrollment.rpc_profile==="igd"'));
-  assert.ok(route.includes("rpc_profile='igd',updated_at=?"));
+  assert.ok(route.includes("rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,updated_at=?"));
 });
 
 test('CWMP RPC timeout, credential expiry and revocation reset the data-model retry state', () => {
   const scheduled = worker.split('async scheduled(')[1]?.split('async fetch(')[0] ?? '';
   const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
   assert.ok(scheduled.includes("rpc_profile='igd'"));
-  assert.ok(route.includes("rpc_profile='igd',updated_at=? WHERE id=? AND rpc_state=?"));
+  assert.ok(route.includes("rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=?"));
   assert.ok(route.includes("rpc_profile=CASE WHEN rpc_state='idle' THEN 'igd' ELSE rpc_profile END"));
 });
 
