@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const manifest = JSON.parse(await readFile(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
 const worker = await readFile(new URL('../extension/service-worker.js', import.meta.url), 'utf8');
 const readme = await readFile(new URL('../extension/README.md', import.meta.url), 'utf8');
+const popup = await readFile(new URL('../extension/popup.html', import.meta.url), 'utf8');
 
 test('deferred browser connector does not require a PC agent or native messaging', () => {
   assert.equal(manifest.manifest_version, 3);
@@ -21,6 +22,8 @@ test('deferred connector performs no gateway discovery or router communication',
   assert.equal(worker.includes('get_network_context'), false);
   assert.ok(worker.includes('requiresLocalAgent: false'));
   assert.ok(readme.includes('does not require a PC application'));
+  assert.ok(popup.includes('Connector (Deferred)'));
+  assert.equal(popup.includes('optional PC agent'), false);
 });
 
 test('connector has no broad browsing-history or cookie permissions', () => {
