@@ -84,3 +84,23 @@ test("TR-098 IGD inventory uses only LANDevice.1 and normalizes bounded host fie
   assert.equal(result.hosts[0].hostName, "ONT client");
   assert.throws(() => buildTr181HostParameterPaths(1, 64, "unknown"), /invalid_cwmp_host_count/);
 });
+
+
+test("inventory rejects multicast MAC identities but preserves locally administered unicast devices", () => {
+  const result = normalizeTr181HostInventory({
+    "Device.Hosts.HostNumberOfEntries": "2",
+    "Device.Hosts.Host.1.MACAddress": "01:00:5e:00:00:01",
+    "Device.Hosts.Host.1.IPAddress": "192.168.1.30",
+    "Device.Hosts.Host.2.MACAddress": "02:aa:bb:cc:dd:ee",
+    "Device.Hosts.Host.2.IPAddress": "192.168.1.31"
+  });
+  assert.equal(result.reportedCount, 2);
+  assert.equal(result.returnedCount, 1);
+  assert.deepEqual(result.hosts[0], {
+    macAddress: "02:aa:bb:cc:dd:ee",
+    ipAddress: "192.168.1.31",
+    hostName: "",
+    active: null,
+    interfaceType: ""
+  });
+});
