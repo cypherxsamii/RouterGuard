@@ -1,0 +1,112 @@
+import { test, expect } from '@playwright/test';
+
+test('OTP signup, password setup, MFA sign-in, workspace access and logout', async ({ page }) => {
+  const user = {
+    id: 'test-user-otp-mfa',
+    name: 'RouterGuard Test User',
+    email: 'e2e-user@example.test',
+    emailVerified: true,
+    twoFactorEnabled: true,
+  };
+  const session = { id: 'test-session-otp-mfa', expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() };
+  let otpSent = false;
+  let passwordCreated = false;
+  let sessionActive = false;
+  let mfaChallenge = false;
+  const requests: Array<{ path: string; body: Record<string, unknown> | null }> = [];
+
+  await page.route('**/mock-api/api/**', async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const body = request.method() === 'POST'
+      ? request.postDataJSON() as Record<string, unknown>
+      : null;
+    requests.push({ path, body });
+
+    if (path.endsWith('/api/auth/get-session')) {
+      await route.fulfill({
+        status: 200,
+        json: sessionActive ? { session, user } : { session: null, user: null },
+      });
+      return;
+    }
+    if (path.endsWith('/api/auth/email-otp/send-verification-otp')) {
+      otpSent = body?.type === 'sign-in' && body?.email === user.email;
+      await route.fulfill({ status: otpSent ? 200 : 400, json: otpSent ? {} : { message: 'Unexpected signup OTP request.' } });
+      return;
+    }
+    if (path.endsWith('/api/auth/sign-in/email-otp')) {
+      const valid = otpSent && body?.email === user.email && body?.otp === '123456' && body?.name === user.name;
+      await route.fulfill({ status: valid ? 200 : 400, json: valid ? { user } : { message: 'Invalid test OTP.' } });
+      return;
+    }
+    if (path.endsWith('/api/account/set-password')) {
+      const valid = otpSent && typeof body?.newPassword === 'string' && String(body.newPassword).length >= 12;
+      passwordCreated = valid;
+      sessionActive = valid;
+      await route.fulfill({ status: valid ? 200 : 400, json: valid ? { success: true } : { message: 'Password setup requires verified signup.' } });
+      return;
+    }
+    if (path.endsWith('/api/auth/sign-in/email')) {
+      const valid = passwordCreated && body?.email === user.email && body?.password === 'RouterGuard-Test-2026!';
+      mfaChallenge = valid;
+      await route.fulfill({ status: valid ? 200 : 401, json: valid ? { twoFactorRedirect: true } : { message: 'Invalid test credentials.' } });
+      return;
+    }
+    if (path.endsWith('/api/auth/two-factor/verify-totp')) {
+      const valid = mfaChallenge && body?.code === '654321';
+      sessionActive = valid;
+      mfaChallenge = false;
+      await route.fulfill({ status: valid ? 200 : 400, json: valid ? { success: true } : { message: 'Invalid test authenticator code.' } });
+      return;
+    }
+    if (path.endsWith('/api/auth/sign-out')) {
+      sessionActive = false;
+      mfaChallenge = false;
+      await route.fulfill({ status: 200, json: { success: true } });
+      return;
+    }
+
+    await route.fulfill({ status: 404, json: { message: 'Unexpected API request in auth E2E test.' } });
+  });
+
+  await page.goto('/signup');
+  await page.getByLabel('Full name').fill(user.name);
+  await page.getByLabel('Email address').fill(user.email);
+  await page.getByRole('button', { name: 'Send verification code' }).click();
+  await expect(page.getByLabel('Email verification code')).toBeVisible();
+  await page.getByLabel('Email verification code').fill('123456');
+  await page.getByRole('button', { name: 'Verify email' }).click();
+  await expect(page.getByLabel('Create password')).toBeVisible();
+  await page.getByLabel('Create password').fill('RouterGuard-Test-2026!');
+  await page.getByLabel('Confirm password').fill('RouterGuard-Test-2026!');
+  await page.getByRole('button', { name: 'Complete account' }).click();
+
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
+
+  await page.getByRole('button', { name: /Open account settings/ }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in to account' })).toBeVisible();
+
+  await page.goto('/signin');
+  await page.getByLabel('Email address').fill(user.email);
+  await page.getByLabel('Password').fill('RouterGuard-Test-2026!');
+  await page.getByRole('button', { name: 'Sign in to account' }).click();
+  await expect(page.getByLabel('Authenticator code')).toBeVisible();
+  await page.getByLabel('Authenticator code').fill('654321');
+  await page.getByRole('button', { name: 'Verify code' }).click();
+
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
+  expect(requests.some(item => item.path.endsWith('/api/auth/email-otp/send-verification-otp'))).toBeTruthy();
+  expect(requests.some(item => item.path.endsWith('/api/account/set-password'))).toBeTruthy();
+  expect(requests.some(item => item.path.endsWith('/api/auth/sign-in/email'))).toBeTruthy();
+  expect(requests.some(item => item.path.endsWith('/api/auth/two-factor/verify-totp'))).toBeTruthy();
+
+  await page.getByRole('button', { name: /Open account settings/ }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in to account' })).toBeVisible();
+});
