@@ -242,7 +242,8 @@ test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Devic
   assert.ok(route.includes("rpc_profile='device2'"));
   assert.ok(route.includes("AND rpc_profile='igd'"));
   assert.ok(route.includes('if(enrollment.rpc_profile==="igd")return await queueDevice2Fallback()'));
-  assert.ok(route.includes('Object.keys(values).length===0&&enrollment.rpc_profile==="igd"'));
+  assert.ok(route.includes('requiredIdentityFields=["manufacturer","model","hardwareVersion","softwareVersion"]'));
+  assert.ok(route.includes('!completeIdentity&&enrollment.rpc_profile==="igd"'));
   assert.ok(route.includes("rpc_profile='igd',updated_at=?"));
 });
 
