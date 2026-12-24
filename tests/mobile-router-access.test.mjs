@@ -5,26 +5,27 @@ import { readFile } from 'node:fs/promises';
 const mobile = await readFile(new URL('../docs/MOBILE_BROWSER_ROUTER_ACCESS.md', import.meta.url), 'utf8');
 const architecture = await readFile(new URL('../docs/UNIVERSAL_ROUTER_CONNECTION_ARCHITECTURE.md', import.meta.url), 'utf8');
 
-test('mobile browsers have direct, paired-agent and limited connection modes', () => {
+test('mobile browsers use direct router access, router-initiated management or limited portal mode', () => {
   assert.match(mobile, /Mode A — direct mobile browser to router/);
-  assert.match(mobile, /Mode B — optional paired PC agent as local bridge/);
-  assert.match(mobile, /Mode C — no extension and no agent/);
+  assert.match(mobile, /Mode B — router-initiated cloud management/);
+  assert.match(mobile, /Mode C — limited portal mode/);
 });
 
-test('agent replacement does not erase account-level router ownership', () => {
-  assert.match(mobile, /must not delete the user's existing RouterGuard account, plan, router profile, or valid router ownership record/);
-  assert.match(mobile, /separate revocable device credential/);
-  assert.match(mobile, /fresh router-side challenge/);
+test('mobile router access never requires a PC agent, extension, localhost bridge or relay', () => {
+  assert.match(mobile, /without requiring a desktop Chrome extension, PC application, localhost service, native-messaging host, pairing bridge or middle-PC relay/);
+  assert.match(mobile, /Do not silently fall back to an unapproved agent, extension, local bridge or cloud relay/);
+  assert.doesNotMatch(mobile, /optional paired PC agent as local bridge/);
+  assert.doesNotMatch(mobile, /pairing QR\/code/);
 });
 
-test('mobile local bridge requires explicit authenticated pairing and strict origin checks', () => {
-  assert.match(mobile, /short-lived, single-use pairing QR\/code/);
-  assert.match(mobile, /strict origin validation/);
-  assert.match(mobile, /must not expose an unauthenticated HTTP listener/);
+test('mobile ownership remains separate from account login and browser storage', () => {
+  assert.match(mobile, /discovery context, not ownership proof/);
+  assert.match(mobile, /fresh router-authenticated challenge/);
+  assert.match(mobile, /separate, revocable and expiring/);
 });
 
 test('mobile mode never promises universal control when browser or router support is absent', () => {
   assert.match(architecture, /Mobile browser/);
   assert.match(architecture, /live router control is unavailable/);
-  assert.match(architecture, /Some mobile browsers or OS versions may block the local secure channel/);
+  assert.match(architecture, /no PC agent, localhost bridge, extension pairing or middle-PC relay fallback/);
 });
