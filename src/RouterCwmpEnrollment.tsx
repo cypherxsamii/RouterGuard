@@ -10,6 +10,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  const [confirmed,setConfirmed]=useState(false);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');
+ const [statusError,setStatusError]=useState('');
  const [issued,setIssued]=useState<IssuedConnection|null>(null);
  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
  const supported=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m';
@@ -20,22 +21,23 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    const data=await response.json().catch(()=>({}));
    if(!response.ok){
     const serverMessage=typeof data?.error==='string'?data.error:'';
-    if(response.status===401)setMessage('Your verified session is no longer available. Sign in again to view router connection status.');
-    else if(response.status===403)setMessage(serverMessage||'Router connection status is restricted. Verify your account access and authenticator MFA.');
-    else setMessage(serverMessage||'Router connection status could not be refreshed. Try again shortly.');
+    if(response.status===401)setStatusError('Your verified session is no longer available. Sign in again to view router connection status.');
+    else if(response.status===403)setStatusError(serverMessage||'Router connection status is restricted. Verify your account access and authenticator MFA.');
+    else setStatusError(serverMessage||'Router connection status could not be refreshed. Try again shortly.');
     return;
    }
    if(!Array.isArray(data.enrollments)){
-    setMessage('Router connection status returned an invalid response. Try refreshing.');
+    setStatusError('Router connection status returned an invalid response. Try refreshing.');
     return;
    }
    setEnrollments(data.enrollments as Enrollment[]);
+   setStatusError('');
   }catch{
-   setMessage('Router connection status could not be reached. Check your internet connection and try refreshing.');
+   setStatusError('Router connection status could not be reached. Check your internet connection and try refreshing.');
   }
  },[mfaEnabled]);
- useEffect(()=>{if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);return;}void loadStatus();const timer=window.setInterval(()=>{void loadStatus();},15000);return()=>window.clearInterval(timer);},[loadStatus,mfaEnabled]);
- useEffect(()=>{setIssued(null);setSerialNumber('');setConfirmed(false);setMessage('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');},[profileId,manufacturer,model]);
+ useEffect(()=>{if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');return;}void loadStatus();const timer=window.setInterval(()=>{void loadStatus();},15000);return()=>window.clearInterval(timer);},[loadStatus,mfaEnabled]);
+ useEffect(()=>{setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');setMessage('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');},[profileId,manufacturer,model]);
  async function createEnrollment(){
   if(!API_BASE||!profileId||!supported||!confirmed||!mfaEnabled)return;
   setBusy(true);setMessage('Creating a unique one-time router credential. This action does not change router settings.');
@@ -102,6 +104,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    <small>If the ACS section is missing or locked, do not change unrelated WAN/ISP settings. This method cannot be enabled from RouterGuard alone.</small>
   </div>}
   <div className="safe" style={{margin:0,fontSize:12}}>Do not replace an existing provider-managed ACS URL unless you are authorized and understand the effect. If the ACS fields are locked, this no-install method is unavailable on the current firmware.</div>
+  {statusError&&<p role="alert" aria-live="polite" style={{margin:0,fontSize:12}}>{statusError}</p>}
   <p aria-live="polite" style={{margin:0,fontSize:12}}>{message}</p>
  </section>;
 }
