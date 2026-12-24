@@ -49,7 +49,10 @@ test("invalid, duplicate and incomplete host rows are omitted", () => {
     "Device.Hosts.Host.3.IPAddress": "10.0.0.2"
   });
   assert.equal(result.returnedCount, 1);
-  assert.equal(result.hosts[0].ipAddress, "10.0.0.2");
+  // The first valid MAC is retained even though its IP is invalid; the
+  // duplicate MAC row is then discarded rather than replacing that identity.
+  assert.equal(result.hosts[0].macAddress, "aa:bb:cc:dd:ee:ff");
+  assert.equal(result.hosts[0].ipAddress, "");
 });
 
 test("inventory caps rows and rejects malformed counts", () => {
@@ -116,8 +119,8 @@ test("inventory accepts only usable unicast IPv4 and IPv6 host addresses", () =>
   });
   const result = normalizeTr181HostInventory(values);
   assert.equal(result.reportedCount, 6);
-  assert.equal(result.returnedCount, 1);
-  assert.equal(result.hosts[0].ipAddress, "fd00::10");
+  assert.equal(result.returnedCount, 6);
+  assert.deepEqual(result.hosts.map((host) => host.ipAddress), ["", "", "", "", "", "fd00::10"]);
 });
 
 
@@ -135,7 +138,7 @@ test("inventory rejects IPv4 special-use and documentation-only ranges", () => {
   });
   const result = normalizeTr181HostInventory(values);
   assert.deepEqual(result.hosts.map((host) => host.ipAddress), [
-    "192.0.0.9", "192.0.0.10", "192.168.1.40", "169.254.1.2"
+    "", "", "", "", "", "", "", "192.0.0.9", "192.0.0.10", "192.168.1.40", "169.254.1.2"
   ]);
 });
 
@@ -148,5 +151,25 @@ test("inventory rejects IPv6 documentation prefix but accepts global and unique-
     values[prefix + "IPAddress"] = address;
   });
   const result = normalizeTr181HostInventory(values);
-  assert.deepEqual(result.hosts.map((host) => host.ipAddress), ["2001:4860::1", "fd00::20"]);
+  assert.deepEqual(result.hosts.map((host) => host.ipAddress), ["", "2001:4860::1", "fd00::20"]);
+});
+
+
+test("inventory retains valid MAC-only devices when the router has no usable IP address", () => {
+  const result = normalizeTr181HostInventory({
+    "Device.Hosts.HostNumberOfEntries": "2",
+    "Device.Hosts.Host.1.MACAddress": "02:aa:bb:cc:dd:41",
+    "Device.Hosts.Host.1.HostName": "sleeping phone",
+    "Device.Hosts.Host.1.Active": "0",
+    "Device.Hosts.Host.2.MACAddress": "02:aa:bb:cc:dd:42",
+    "Device.Hosts.Host.2.IPAddress": "not-an-ip",
+    "Device.Hosts.Host.2.HostName": "unknown address"
+  });
+  assert.equal(result.reportedCount, 2);
+  assert.equal(result.returnedCount, 2);
+  assert.deepEqual(result.hosts.map((host) => host.ipAddress), ["", ""]);
+  assert.deepEqual(result.hosts.map((host) => host.macAddress), [
+    "02:aa:bb:cc:dd:41", "02:aa:bb:cc:dd:42"
+  ]);
+  assert.equal(result.hosts[0].active, false);
 });

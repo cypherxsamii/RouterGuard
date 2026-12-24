@@ -103,7 +103,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
      <small>Router reported: {inventory.reportedCount??0} · Valid entries: {inventory.returnedCount??0}{inventory.truncated?' · Display limited to first 64':''}</small>
      {(inventory.hosts??[]).map((host,index)=><div key={host.macAddress||index} style={{padding:7,borderRadius:6,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
       <b style={{fontSize:12}}>{host.hostName||'Unnamed device'}</b>
-      <div style={{fontSize:12}}>IP: {host.ipAddress} · MAC: {host.macAddress}</div>
+      <div style={{fontSize:12}}>IP: {host.ipAddress||"Unavailable"} · MAC: {host.macAddress}</div>
       <div style={{fontSize:11,opacity:.8}}>Status: {host.active===null?'Unknown':host.active?'Active':'Inactive'}{host.interfaceType?' · '+host.interfaceType:''}</div>
      </div>)}
     </div>}catch{return <small>Stored inventory could not be displayed safely.</small>}})()}
