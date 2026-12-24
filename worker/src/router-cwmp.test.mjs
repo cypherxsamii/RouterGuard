@@ -645,7 +645,7 @@ test("TR-181 host RPC requests remain read-only and bounded", () => {
   assert.match(hosts, /xsd:string\[11\]/);
   assert.doesNotMatch(hosts, /SetParameterValues|AddObject|DeleteObject|Password|Secret/);
   const igdCount = buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "igd", "hosts_count");
-  assert.match(igdCount, /InternetGatewayDevice\\.LANDevice\\.1\\.Hosts\\.HostNumberOfEntries/);
+  assert.match(igdCount, /InternetGatewayDevice\.LANDevice\.1\.Hosts\.HostNumberOfEntries/);
   assert.throws(() => buildGetParameterValuesRequest("rpc-hosts-12345678", "urn:dslforum-org:cwmp-1-0", "device2", "hosts", 65), /invalid_cwmp_request_header/);
 });
 
