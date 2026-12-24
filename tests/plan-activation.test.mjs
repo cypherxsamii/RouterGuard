@@ -31,3 +31,19 @@ test('CWMP router quota comes from the same highest-priority active key as the e
  assert.ok(enrollment.includes(expected));
  assert.ok(entitlement.includes(expected));
 });
+
+test('Plans & Access broadcasts only the normalized server-authoritative effective plan',()=>{
+ const refresh=plan.slice(plan.indexOf('async function refresh()'),plan.indexOf('useEffect(()=>{void refresh();},[])'));
+ assert.ok(refresh.includes("const rawPlan=String(data.plan||'basic').toLowerCase()"));
+ assert.ok(refresh.includes("const effectivePlan=rawPlan==='advanced'||rawPlan==='pro'?rawPlan:'basic'"));
+ assert.ok(refresh.includes("detail:{plan:effectivePlan}"));
+ assert.ok(refresh.includes('return effectivePlan'));
+});
+
+test('redeeming a lower-tier key cannot overwrite a higher effective account plan',()=>{
+ const redeem=plan.slice(plan.indexOf('async function redeem('),plan.indexOf('const [requestTier'));
+ assert.ok(redeem.includes('const effectivePlan=await refresh()'));
+ assert.ok(redeem.includes('Your ${effectivePlan.toUpperCase()} plan is active.'));
+ assert.ok(!redeem.includes('detail:{plan:String(data.plan'));
+ assert.ok(redeem.includes('account plan could not be refreshed'));
+});

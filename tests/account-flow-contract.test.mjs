@@ -247,7 +247,7 @@ test('activation grants drive the live plan display and can be removed by their 
   assert.ok(activationPanel.includes('Remove activation'));
   assert.ok(activationPanel.includes('Refresh plan'));
   assert.ok(planCenter.includes("fetch(API+'/api/account/entitlement'"));
-  assert.ok(planCenter.includes("setCurrentPlan(String(data.plan||'basic').toLowerCase())"));
+  assert.ok(planCenter.includes("setCurrentPlan(effectivePlan)"), "plan UI must use the server-resolved effective entitlement");
   assert.ok(!planCenter.includes('Current plan: Basic · Free'), 'plan display must not be hard-coded to Basic');
   const admin = read('../src/AdminPanel.tsx');
   assert.ok(admin.includes('refreshKeys()'));
