@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {Activity,AlertTriangle,ArrowUpRight,Check,ChevronDown,CircleHelp,Cpu,Globe,HardDrive,Info,LayoutDashboard,LockKeyhole,Menu,Network,PanelLeftClose,PanelLeftOpen,Pencil,Router,Settings,Trash2,Shield,ShieldCheck,Signal,Wifi,X,Sun,Moon} from 'lucide-react';
+import {Activity,AlertTriangle,ArrowUpRight,Check,ChevronDown,CircleHelp,Cpu,Download,Globe,HardDrive,Info,LayoutDashboard,LockKeyhole,Menu,Network,PanelLeftClose,PanelLeftOpen,Pencil,Router,Settings,Trash2,Shield,ShieldCheck,Signal,Wifi,X,Sun,Moon} from 'lucide-react';
 import {assessCapabilities} from './adapters/registry';
 import PlanCenter from './PlanCenter';
 import DefaultSettings from './DefaultSettings';
