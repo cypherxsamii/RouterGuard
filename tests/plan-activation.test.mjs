@@ -47,3 +47,34 @@ test('redeeming a lower-tier key cannot overwrite a higher effective account pla
  assert.ok(!redeem.includes('detail:{plan:String(data.plan'));
  assert.ok(redeem.includes('account plan could not be refreshed'));
 });
+
+
+test('router credentials are retired deterministically when the effective plan quota shrinks',()=>{
+ const helper=worker.split('async function retireCwmpEnrollmentsOverEntitlement(')[1]?.split('async function recordAdminAudit(')[0]??'';
+ for(const value of [
+  'ROW_NUMBER() OVER (PARTITION BY r.account_id ORDER BY r.created_at ASC,r.id ASC)',
+  "a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>?",
+  "CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC",
+  'LIMIT 1),1) AS max_routers',
+  'enrollment_rank>max_routers',
+  "status='revoked'",
+  'rpc_state=\'idle\'', 'rpc_id=NULL', 'device_info_json=NULL',
+  'connected_hosts_json=NULL', "connected_hosts_status='not_requested'"
+ ]) assert.ok(helper.includes(value),value);
+ assert.ok(helper.includes('return result.meta?.changes ?? 0'));
+});
+
+test('quota reconciliation runs after key revocation, user deactivation, expiry and before entitlement is returned',()=>{
+ assert.ok(worker.includes('await retireCwmpEnrollmentsOverEntitlement(env, nowIso);'));
+ assert.ok(worker.includes('await retireCwmpEnrollmentsOverEntitlement(env, now, row.accountId)'));
+ assert.ok(worker.includes('await retireCwmpEnrollmentsOverEntitlement(env, now, session.user.id);'));
+ assert.ok(worker.includes('await retireCwmpEnrollmentsOverEntitlement(env, now, session.user.id);\n        const entitlement ='));
+});
+
+test('CWMP ACS rechecks router quota before accepting another authenticated router poll',()=>{
+ const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
+ assert.ok(route.includes('account_id:string'));
+ assert.ok(route.includes('SELECT id,account_id,secret_hash'));
+ assert.ok(route.includes('retireCwmpEnrollmentsOverEntitlement(env, quotaNow, enrollment.account_id)'));
+ assert.ok(route.includes('if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();'));
+});
