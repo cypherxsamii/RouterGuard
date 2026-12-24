@@ -1,0 +1,43 @@
+name: RouterGuard production operations dispatcher
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch-approved-operation:
+    if: >-
+      github.event.issue.number == 391 &&
+      github.event.issue.pull_request == null &&
+      github.event.comment.user.login == 'cypherxsamii' &&
+      (github.event.comment.body == '/migrate-production' ||
+       github.event.comment.body == '/deploy-production')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch one allowlisted production workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMAND: ${{ github.event.comment.body }}
+        run: |
+          set -euo pipefail
+          case "$COMMAND" in
+            /migrate-production)
+              workflow="d1-migrations.yml"
+              input="confirm_database=routerguard-auth"
+              ;;
+            /deploy-production)
+              workflow="deploy-worker.yml"
+              input="confirm_deploy=deploy-routerguard"
+              ;;
+            *)
+              echo "Command not allowlisted."
+              exit 1
+              ;;
+          esac
+
+          gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref main -f "$input"
+          echo "Dispatched $workflow from main."
