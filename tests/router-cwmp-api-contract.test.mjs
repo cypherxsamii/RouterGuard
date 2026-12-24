@@ -9,6 +9,8 @@ const expiryMigration = await readFile(new URL('../worker/migrations/0009_router
 const dataModelMigration = await readFile(new URL('../worker/migrations/0013_router_cwmp_data_model_fallback.sql', import.meta.url), 'utf8');
 const registry = await readFile(new URL('../worker/src/router-integrations.ts', import.meta.url), 'utf8');
 const ui = await readFile(new URL('../src/RouterCwmpEnrollment.tsx', import.meta.url), 'utf8');
+const onboarding = await readFile(new URL('../docs/CUSTOMER_MANAGED_CWMP_ONBOARDING.md', import.meta.url), 'utf8');
+const discovery = await readFile(new URL('../docs/ROUTER_DISCOVERY_AUTHORIZED_ACCESS.md', import.meta.url), 'utf8');
 
 test('CWMP enrollment requires verified account session, MFA and explicit owner authorization', () => {
   const route = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke"')[0] ?? '';
@@ -273,4 +275,18 @@ test('CWMP enrollment rejects duplicate active serials across different browser 
   assert.ok(insertGuard.includes('lower(expected_manufacturer)=lower(?)'));
   assert.ok(insertGuard.includes('lower(expected_product_class)=lower(?)'));
   assert.ok(route.includes('const duplicateSerialRace = await env.DB.prepare('));
+});
+
+test('CWMP onboarding documentation matches mandatory serial binding and the implemented read-only fallback', () => {
+  assert.ok(onboarding.includes('A serial number is mandatory'));
+  assert.ok(onboarding.includes('TR-098'));
+  assert.ok(onboarding.includes('TR-181'));
+  assert.ok(onboarding.includes('GetParameterValues'));
+  assert.equal(onboarding.includes('optional serial'), false);
+  assert.ok(discovery.includes('serial number supplied at enrollment'));
+  assert.ok(discovery.includes('exactly one TR-181'));
+  assert.ok(discovery.includes('currently expected CWMP ID'));
+  assert.ok(discovery.includes('does not authorize router control'));
+  assert.equal(discovery.includes('acknowledges only the CWMP Inform'), false);
+  assert.equal(discovery.includes('\\\\n\\\\n'), false);
 });
