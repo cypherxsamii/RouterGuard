@@ -55,7 +55,7 @@ function decodeXmlText(value, trim = true) {
     if (!Number.isInteger(number) || !isValidXmlCharacter(number)) throw new Error("invalid_cwmp_xml_character");
     return String.fromCodePoint(number);
   }).replace(/&[^;\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); });
-  return trim ? decoded.trim() : decoded;
+  return trim ? decoded.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "") : decoded;
 }
 function readElement(xml, localName) {
   const match = xml.match(new RegExp("<((?:[A-Za-z0-9_.-]+:)?" + localName + ")(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1\\s*>", "i"));
