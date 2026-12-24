@@ -42,7 +42,10 @@ test("does not leak a namespace declaration from one sibling into another", () =
 test("rejects an identity child moved into a different default namespace", () => {
   const xml = validInform.replace(
     "<dev:Manufacturer>",
-    '<dev:Manufacturer xmlns="urn:attacker:default">'
+    '<Manufacturer xmlns="urn:attacker:default">'
+  ).replace(
+    "</dev:Manufacturer>",
+    "</Manufacturer>"
   );
   assert.throws(() => parseCwmpInform(xml), /cwmp_device_identity_invalid/);
 });
