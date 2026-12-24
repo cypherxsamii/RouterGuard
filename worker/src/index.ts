@@ -492,7 +492,8 @@ export default {
   if(enrollment.rpc_kind==="hosts_count"){
    if(enrollment.rpc_profile==="igd"){
     const selected=Array.from({length:4},(_,index)=>({index:index+1,value:values["InternetGatewayDevice.LANDevice."+(index+1)+".Hosts.HostNumberOfEntries"]}))
-     .find(item=>typeof item.value==="string"&&/^\d{1,5}$/.test(item.value)&&Number(item.value)>0&&Number(item.value)<=65535);
+     .filter(item=>typeof item.value==="string"&&/^\d{1,5}$/.test(item.value)&&Number(item.value)>0&&Number(item.value)<=65535)
+     .sort((left,right)=>Number(right.value)-Number(left.value)||left.index-right.index)[0];
     if(selected)return await queueHosts(Number(selected.value),selected.index);
     return await queueDevice2HostsFallback();
    }
