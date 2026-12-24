@@ -82,3 +82,8 @@ test('CWMP status failures clear stale enrollment data and invalidate credential
   assert.ok(component.includes("if(!Array.isArray(data.enrollments)){\n    setEnrollments([]);"));
   assert.ok(component.includes("}catch{\n   setEnrollments([]);"));
 });
+
+test('CWMP UI identifies the TR-098 LAN interface used for a connected-device snapshot',()=>{
+ assert.ok(component.includes('interfaceIndex?:number'));
+ assert.ok(component.includes('TR-098 LAN interface: {inventory.interfaceIndex}'));
+});
