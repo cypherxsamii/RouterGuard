@@ -8,6 +8,6 @@ export function buildInformResponse(cwmpId: string, cwmpNamespace: string): stri
 export function cwmpUnauthorizedResponse(): Response;
 
 export function parseCwmpParameterValuesResponse(xml: string): Record<string, string>;
-export function buildGetParameterValuesRequest(cwmpId: string, cwmpNamespace: string): string;
+export function buildGetParameterValuesRequest(cwmpId: string, cwmpNamespace: string, profile?: 'igd' | 'device2'): string;
 export function readCwmpHeaderId(xml: string): string;
 export function parseCwmpFaultResponse(xml: string): true;
