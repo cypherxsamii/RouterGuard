@@ -40,6 +40,19 @@ Enrollment requires a verified RouterGuard account with authenticator MFA, expli
 
 Do not overwrite an existing provider-managed ACS setting unless the customer is authorized and understands the impact. A successful Inform proves the authenticated device-to-ACS credential and the reported identity binding; it does not establish legal ownership, prove exact firmware compatibility or authorize router control.
 
+## Dashboard enrollment workflow
+
+For the registered Huawei HG8546M candidate, the Overview page exposes the CWMP enrollment panel when that exact saved router profile is selected. The panel is hidden for other models until a matching integration is registered; it must not imply universal TR-069 support.
+
+- The account must have verified email and authenticator-based MFA. The Worker enforces MFA independently of the UI.
+- The user enters the exact router serial number and explicitly confirms they administer the router and are authorized to change its TR-069/ACS settings.
+- RouterGuard creates a unique 90-day enrollment credential. The plaintext password is displayed once in the current browser component session; only its hash is stored by the Worker. Switching router profiles clears the transient one-time credential display.
+- The user must manually enter the ACS URL, username and password in the router's own management page. RouterGuard never edits the router's ACS settings from the browser.
+- The dashboard polls enrollment status while the panel is open and displays authenticated Inform evidence, read-only DeviceInfo results and the current RPC state. A reported identity is not proof of legal ownership or authorization to control the router.
+- Revoking an enrollment disables that credential at the ACS. The user must separately remove or replace the ACS values on the router if they no longer want it contacting RouterGuard.
+
+The panel does not establish that the HG8546M's ISP firmware exposes editable ACS settings. If the fields are locked or provider-managed, do not overwrite them; the no-install enrollment route is unavailable on that device.
+
 ## Read-only CWMP DeviceInfo polling
 
 After an authenticated Inform, the ACS acknowledges the Inform and queues one bounded read-only `GetParameterValues` request for:
