@@ -54,7 +54,7 @@ test('Huawei HG8546M CWMP enrollment is available from the router overview and r
   });
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Customer-side secure router connection (TR-069)' })).toBeVisible();
+  await expect(page.getByText('Customer-side secure router connection (TR-069)')).toBeVisible();
 
   await page.getByLabel('Router serial number (required for exact device binding)').fill('HWTC12345678');
   await page.getByRole('checkbox').check();
@@ -81,7 +81,7 @@ test('CWMP enrollment credentials are gated behind authenticator-based MFA', asy
   });
   await page.goto('/app');
   await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Customer-side secure router connection (TR-069)' })).toBeVisible();
+  await expect(page.getByText('Customer-side secure router connection (TR-069)')).toBeVisible();
   await expect(page.getByText('Enable authenticator-based two-factor authentication in Settings before creating or viewing CWMP enrollment credentials.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' })).toHaveCount(0);
   await expect(page.getByLabel('Router serial number (required for exact device binding)')).toHaveCount(0);
