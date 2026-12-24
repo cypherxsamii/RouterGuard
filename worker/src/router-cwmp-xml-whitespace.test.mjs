@@ -14,21 +14,21 @@ function assertInvalid(xml) {
 }
 
 test("rejects non-XML Unicode whitespace between an element name and attribute", () => {
-  assertInvalid(validInform.replace("<soap:Envelope ", "<soap:Envelope\\u00a0"));
+  assertInvalid(validInform.replace("<soap:Envelope ", "<soap:Envelope\u00a0"));
 });
 
 test("rejects non-XML Unicode whitespace around an attribute equals sign", () => {
-  assertInvalid(validInform.replace('soap:mustUnderstand="1"', 'soap:mustUnderstand\\u00a0= "1"'));
+  assertInvalid(validInform.replace('soap:mustUnderstand="1"', 'soap:mustUnderstand\u00a0= "1"'));
 });
 
 test("rejects vertical tab as markup whitespace", () => {
-  assertInvalid(validInform.replace("<soap:Envelope ", "<soap:Envelope\\u000b"));
+  assertInvalid(validInform.replace("<soap:Envelope ", "<soap:Envelope\u000b"));
 });
 
 test("accepts XML whitespace characters in attribute syntax", () => {
   const xml = validInform.replace(
     'xmlns:cwmp="urn:dslforum-org:cwmp-1-2"',
-    'xmlns:cwmp\\t=\\r"urn:dslforum-org:cwmp-1-2"'
+    'xmlns:cwmp\t=\r"urn:dslforum-org:cwmp-1-2"'
   );
   assert.equal(parseCwmpInform(xml).serialNumber, "SN-12345");
 });
