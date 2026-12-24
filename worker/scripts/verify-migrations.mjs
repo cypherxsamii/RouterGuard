@@ -30,7 +30,7 @@ SELECT 'column:activation_keys.' || name FROM pragma_table_info('activation_keys
 WHERE name IN ('max_routers')
 UNION ALL
 SELECT 'column:router_cwmp_enrollments.' || name FROM pragma_table_info('router_cwmp_enrollments')
-WHERE name IN ('expires_at', 'revoked_at', 'rpc_state', 'rpc_id', 'rpc_namespace', 'device_info_json', 'device_info_updated_at', 'rpc_started_at');
+WHERE name IN ('expires_at', 'revoked_at', 'rpc_state', 'rpc_id', 'rpc_namespace', 'device_info_json', 'device_info_updated_at', 'rpc_started_at', 'rpc_profile');
 
 `;
 const output = run(["wrangler", "d1", "execute", "routerguard-auth", "--local", "--command", query]);
