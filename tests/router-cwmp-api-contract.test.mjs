@@ -344,18 +344,19 @@ test('ACS retries Device2 inventory when no TR-098 LAN interface reports a valid
  assert.ok(fallback>selection);
  assert.ok(route.includes("rpc_profile='device2',rpc_kind='hosts_count'"));
 });
-test('ACS selects and persists the first non-empty TR-098 LAN interface',()=>{
+test('ACS discovers all four TR-098 LAN interfaces and queues every non-empty interface',()=>{
  const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
  assert.ok(route.includes('rpc_host_interface_index'));
  assert.ok(route.includes('Array.from({length:4}'));
  assert.ok(route.includes('Number(item.value)>0'));
- assert.ok(route.includes('queueHosts(Number(selected.value),selected.index)'));
+ assert.ok(route.includes('queueHosts(Math.min(first.count,64),first.index,interfaces.slice(1)'));
  assert.ok(route.includes('enrollment.rpc_host_interface_index||1'));
 });
 
 test('ACS aggregates all non-empty TR-098 LAN interfaces into one bounded inventory',()=>{
  const route=worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0]??'';
- assert.ok(route.includes('interfaceIndexes:interfaces.map(item=>item.index)'));
+ assert.ok(route.includes('interfaceIndexes:[interfaces[0].index]'));
+ assert.ok(route.includes('aggregate.interfaceIndexes.push(next.index)'));
  assert.ok(route.includes('rpc_host_interface_queue'));
  assert.ok(route.includes('remaining.slice(1)'));
  assert.ok(route.includes('new Set(aggregate.hosts.map(host=>host.macAddress))'));
