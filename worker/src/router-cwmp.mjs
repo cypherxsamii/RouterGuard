@@ -61,7 +61,7 @@ function decodeXmlText(value, trim = true) {
     const number = isHex ? Number.parseInt(code.slice(2), 16) : Number.parseInt(code.slice(1), 10);
     if (!Number.isInteger(number) || !isValidXmlCharacter(number)) throw new Error("invalid_cwmp_xml_character");
     return String.fromCodePoint(number);
-  }).replace(/&[^;\s]+;/g, () => { throw new Error("unsupported_cwmp_xml_entity"); });
+  });
   return trim ? decoded.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "") : decoded;
 }
 function readElement(xml, localName) {
