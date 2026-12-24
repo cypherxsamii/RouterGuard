@@ -41,3 +41,15 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing GitHub secret: CLOUDFLARE_API_TOKEN"; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Missing GitHub variable: CLOUDFLARE_ACCOUNT_ID"; exit 1; }
           npx wrangler deploy --config wrangler.toml
+
+      - name: Smoke-test deployed Worker health, readiness and integration registry
+        env:
+          WORKER_URL: https://routerguard.noreplylumichatai.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 3 --max-time 15 "$WORKER_URL/health" -o /tmp/routerguard-health.json
+          node --input-type=module -e 'import fs from "node:fs"; const d=JSON.parse(fs.readFileSync("/tmp/routerguard-health.json","utf8")); if(d.service!=="routerguard"||d.status!=="ok") throw new Error("Worker health smoke test failed: "+JSON.stringify(d)); console.log("Worker health endpoint is healthy.");'
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 3 --max-time 15 "$WORKER_URL/ready" -o /tmp/routerguard-ready.json
+          node --input-type=module -e 'import fs from "node:fs"; const d=JSON.parse(fs.readFileSync("/tmp/routerguard-ready.json","utf8")); if(d.service!=="routerguard"||d.status!=="ready"||!d.checks||Object.values(d.checks).some(v=>v!==true)) throw new Error("Worker readiness smoke test failed: "+JSON.stringify(d)); console.log("Worker readiness and all configured dependencies are ready.");'
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --max-time 15 "$WORKER_URL/api/router-integrations" -o /tmp/routerguard-integrations.json
+          node --input-type=module -e 'import fs from "node:fs"; const d=JSON.parse(fs.readFileSync("/tmp/routerguard-integrations.json","utf8")); if(!Array.isArray(d.integrations)||d.integrations.length<1) throw new Error("Router integration registry smoke test failed."); console.log("Router integration registry endpoint is responding.");'
