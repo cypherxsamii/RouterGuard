@@ -112,7 +112,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    {active.connectedHostsStatus==='unsupported'&&<small>Connected-device inventory is unsupported or unavailable on this router’s current TR-181 data model.</small>}
    {active.connectedHostsStatus==='empty'&&<small>Router reported no valid connected-device entries.</small>}
    {active.connectedHostsStatus==='error'&&<small>Connected-device inventory could not be refreshed; it will be retried on a later router session.</small>}
-   <small style={{display:'block',marginTop:5}}>RouterGuard tries the legacy TR-098 data model, then one TR-181 Device data-model fallback when the legacy identity response is incomplete or unsupported. Inventory is read-only and best-effort, capped at 64 entries. It does not expose live traffic or provide device-blocking controls.</small>
+   <small style={{display:'block',marginTop:5}}>RouterGuard tries the legacy TR-098 data model, then one TR-181 Device data-model fallback when the legacy identity response is incomplete or unsupported. Inventory is read-only and best-effort, capped at 64 entries. It does not expose live traffic, connected-device lists or blocking controls.</small>
    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}><button type="button" className="outline" onClick={()=>void loadStatus()} disabled={busy}><RefreshCw size={14}/> Refresh status</button><button type="button" className="outline" onClick={()=>void revoke(active.id)} disabled={busy}><Unplug size={14}/> Revoke</button></div>
   </div>}
   {mfaEnabled&&!active&&<div style={{display:'grid',gap:8}}>
