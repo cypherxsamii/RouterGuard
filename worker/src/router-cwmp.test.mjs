@@ -669,3 +669,12 @@ test("TR-181 host response parser returns only bounded Device.Hosts read-only pa
   assert.equal(Object.keys(result).some((key) => key.includes("Password")), false);
   assert.throws(() => parseCwmpParameterValuesResponse(xml, "unknown"), /invalid_cwmp_parameter_mode/);
 });
+
+
+test("TR-181 host-count parser accepts only the bounded count field", () => {
+  const xml = '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList><ParameterValueStruct><Name>Device.Hosts.HostNumberOfEntries</Name><Value>64</Value></ParameterValueStruct><ParameterValueStruct><Name>Device.Hosts.Host.1.MACAddress</Name><Value>aa:bb:cc:dd:ee:01</Value></ParameterValueStruct><ParameterValueStruct><Name>Device.Users.User.1.Password</Name><Value>secret</Value></ParameterValueStruct></ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
+  assert.deepEqual(parseCwmpParameterValuesResponse(xml, "hosts_count"), {
+    "Device.Hosts.HostNumberOfEntries": "64"
+  });
+  assert.throws(() => parseCwmpParameterValuesResponse(xml, "unknown"), /invalid_cwmp_parameter_mode/);
+});
