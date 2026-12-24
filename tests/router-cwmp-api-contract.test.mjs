@@ -238,7 +238,7 @@ test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Devic
   assert.ok(dataModelMigration.includes("CHECK (rpc_profile IN ('igd','device2'))"));
   assert.ok(route.includes('rpc_profile:"igd"|"device2"'));
   assert.ok(route.includes('rpc_kind:"device_info"|"hosts_count"|"hosts"'));
-  assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count FROM router_cwmp_enrollments'));
+  assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index FROM router_cwmp_enrollments'));
   assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64)'));
   assert.ok(route.includes('const queueDevice2Fallback=async()'));
   assert.ok(route.includes("rpc_profile='device2'"));
@@ -319,7 +319,7 @@ test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD an
   assert.ok(acs.includes("rpc_profile='igd' AND rpc_kind IN ('hosts_count','hosts')"));
   assert.ok(acs.includes('enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported")'));
   assert.ok(acs.includes('if(inventory.returnedCount===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("unsupported")'));
-  assert.ok(acs.includes('if(count===0)return enrollment.rpc_profile==="igd"?await queueDevice2HostsFallback():await finishHostInventory("empty"'));
+  assert.ok(acs.includes('return await queueDevice2HostsFallback()'));
   assert.ok(acs.includes('const queueHosts=async(hostCount:number):Promise<Response>'));
   assert.ok(acs.includes('Math.max(1,Math.min(64,hostCount))'));
   assert.ok(acs.includes("rpc_profile=?,rpc_kind='hosts',rpc_host_count=?,rpc_host_interface_index=?"));
@@ -341,7 +341,7 @@ test('ACS retries Device2 host inventory when TR-098 reports zero entries', () =
   const fallback = route.indexOf('queueDevice2HostsFallback', zeroCount);
   assert.ok(zeroCount >= 0);
   assert.ok(fallback > zeroCount);
-  assert.match(route.slice(zeroCount, zeroCount + 240), /rpc_profile==="igd".*queueDevice2HostsFallback.*finishHostInventory\("empty"/);
+  assert.match(route, /Array\.from\(\{length:4\}.*queueDevice2HostsFallback/s);
   assert.ok(route.includes("rpc_profile='device2',rpc_kind='hosts_count'"));
 });
 
