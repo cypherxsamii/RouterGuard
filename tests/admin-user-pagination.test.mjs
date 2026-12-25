@@ -5,6 +5,8 @@ import { readFile } from 'node:fs/promises';
 const worker = await readFile(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
 const admin = await readFile(new URL('../src/AdminPanel.tsx', import.meta.url), 'utf8');
 
+// Contract coverage for the paged admin directory and recipient selector.
+
 test('admin user endpoint validates offsets and returns bounded 200-row pages with hasMore', () => {
   const route = worker.split('if (adminAccountRoute && url.pathname === "/api/admin/users" && request.method === "GET")')[1]?.split('const accountAccessParts')[0] ?? '';
   assert.ok(route.includes('Number.isSafeInteger(parsedOffset)'));
