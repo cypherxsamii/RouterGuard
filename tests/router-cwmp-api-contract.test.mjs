@@ -8,6 +8,7 @@ const migration = await readFile(new URL('../worker/migrations/0008_router_cwmp_
 const expiryMigration = await readFile(new URL('../worker/migrations/0009_router_cwmp_credential_expiry.sql', import.meta.url), 'utf8');
 const dataModelMigration = await readFile(new URL('../worker/migrations/0013_router_cwmp_data_model_fallback.sql', import.meta.url), 'utf8');
 const connectedHostsMigration = await readFile(new URL('../worker/migrations/0014_router_cwmp_connected_hosts.sql', import.meta.url), 'utf8');
+const trafficMigration = await readFile(new URL('../worker/migrations/0017_router_cwmp_traffic_snapshots.sql', import.meta.url), 'utf8');
 const registry = await readFile(new URL('../worker/src/router-integrations.ts', import.meta.url), 'utf8');
 const ui = await readFile(new URL('../src/RouterCwmpEnrollment.tsx', import.meta.url), 'utf8');
 const onboarding = await readFile(new URL('../docs/CUSTOMER_MANAGED_CWMP_ONBOARDING.md', import.meta.url), 'utf8');
@@ -99,7 +100,7 @@ test('customer UI explains no-install management-plane and provider ACS warning'
   assert.ok(ui.includes('window.setInterval'));
   assert.ok(ui.includes('Authenticated contact count'));
   assert.ok(ui.includes('RouterGuard stores its hash, not the plaintext password'));
-  assert.ok(ui.includes('does not expose live traffic'));
+  assert.ok(ui.includes('not live packet inspection'));
 
 });
 
@@ -375,4 +376,22 @@ test('production readiness requires complete CWMP enrollment, RPC and multi-inte
  ]) assert.ok(ready.includes(required), 'missing readiness requirement: '+required);
  assert.ok(ready.includes('if (!required.every((column) => available.has(column)))'));
  assert.ok(ready.includes('status: ready ? "ready" : "not-ready"'));
+});
+
+
+test('CWMP ACS queues, persists and exposes bounded authenticated TR-181 traffic snapshots', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  for (const required of [
+    "rpc_kind='traffic'", "rpc_profile='device2'", "rpc_host_count=16",
+    'normalizeTr181TrafficCounters(values,16)', 'finishTrafficInventory("unsupported")',
+    'traffic_counters_json=?', "traffic_counters_status='pending'"
+  ]) assert.ok(route.includes(required), required);
+  assert.ok(worker.includes('AS trafficCountersJson'));
+  assert.ok(worker.includes('AS trafficCountersUpdatedAt'));
+  for (const field of ['traffic_counters_json', 'traffic_counters_updated_at', 'traffic_counters_status']) {
+    assert.ok(trafficMigration.includes(field));
+  }
+  assert.ok(ui.includes('Ethernet traffic counters (TR-181 read-only snapshot)'));
+  assert.ok(ui.includes('cumulative counters'));
+  assert.ok(ui.includes('Display limited to 16'));
 });
