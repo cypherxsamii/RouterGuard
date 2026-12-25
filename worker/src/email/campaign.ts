@@ -85,7 +85,7 @@ function renderBody(body: string, insertAfterFirstParagraph = ""): string {
   return blocks.join("");
 }
 
-export function composeCampaign(message: string, suppliedSubject?: string, activationKey?: string): CampaignDraft {
+export function composeCampaign(message: string, suppliedSubject?: string, activationKey?: string, design: { badgeAngle?: number; badgeSize?: number; badgePosition?: string; imageUrl?: string } = {}): CampaignDraft {
   const body = message.trim();
   if (!body || body.length > 12000) throw new Error("Write a message between 1 and 12,000 characters.");
   const key = activationKey?.trim() || "";
@@ -100,8 +100,14 @@ export function composeCampaign(message: string, suppliedSubject?: string, activ
   const highlightedCode = key || couponMatch?.[1] || "";
   const codeLabel = key ? "YOUR ACTIVATION KEY" : "YOUR COUPON CODE";
   const codeValue = key ? safeKey : escapeHtml(highlightedCode);
+  const badgeAngle = Number.isFinite(design.badgeAngle) ? Math.max(-90, Math.min(90, Number(design.badgeAngle))) : -45;
+  const badgeSize = Number.isFinite(design.badgeSize) ? Math.max(8, Math.min(18, Number(design.badgeSize))) : 10;
+  const badgePosition = design.badgePosition === "right" ? "right:-8px;left:auto;top:18px" : design.badgePosition === "top" ? "left:50%;right:auto;top:-15px" : "left:-8px;right:auto;top:18px";
+  let imageUrl = "";
+  if (typeof design.imageUrl === "string" && design.imageUrl.trim()) { try { const parsed = new URL(design.imageUrl.trim()); if (parsed.protocol === "https:" && !parsed.username && !parsed.password) imageUrl = parsed.toString(); } catch { /* Ignore unsafe image URLs. */ } }
+  const offerImage = imageUrl ? '<img src="' + escapeHtml(imageUrl) + '" alt="Campaign artwork" style="display:block;width:100%;max-width:360px;height:auto;margin:0 auto 18px;border-radius:10px">' : "";
   const offerCard = highlightedCode
-    ? '<div style="position:relative;margin:34px 0 28px;padding-left:14px"><div style="position:absolute;z-index:2;left:-8px;top:18px;transform:rotate(-45deg);transform-origin:center;background:#f2b94b;color:#172337;padding:8px 15px;border-radius:4px;font-size:10px;font-weight:800;letter-spacing:2px;white-space:nowrap">SPECIAL OFFER</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:430px;margin:0 auto;background:#102b43;border:2px dashed #42cbb4;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.25)"><tr><td align="center" style="padding:28px 18px 22px">' +
+    ? '<div style="position:relative;margin:34px 0 28px;padding-left:14px"><div style="position:absolute;z-index:2;' + badgePosition + ';transform:rotate(' + badgeAngle + 'deg);transform-origin:center;background:#f2b94b;color:#172337;padding:8px 15px;border-radius:4px;font-size:' + badgeSize + 'px;font-weight:800;letter-spacing:2px;white-space:nowrap">SPECIAL OFFER</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:430px;margin:0 auto;background:#102b43;border:2px dashed #42cbb4;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.25)"><tr><td align="center" style="padding:28px 18px 22px">' +
       (discount ? '<div style="font-size:34px;line-height:1.15;font-weight:800;color:#fff;margin:8px 0 6px">' + escapeHtml(discount) + '</div>' : '') +
       '<div style="font-size:11px;letter-spacing:2px;color:#91b8c9;font-weight:bold;margin:5px 0 12px">' + codeLabel + '</div><div style="display:inline-block;padding:13px 20px;background:#f5f8fc;border:1px solid #b6d9e0;border-radius:8px;color:#102d43;font-family:Consolas,monospace;font-size:21px;font-weight:800;letter-spacing:2px;word-break:break-all">' + codeValue + '</div><div style="font-size:11px;color:#9fb7c8;margin-top:13px">Copy the code and apply it at checkout</div></td></tr></table></div>'
     : "";
