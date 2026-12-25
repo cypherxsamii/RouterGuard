@@ -123,9 +123,19 @@ test('CWMP Inform cannot connect or queue work after enrollment expiry races wit
   assert.ok(informAt >= 0 && informEnd > informAt);
   const informUpdate = route.slice(informAt, informEnd);
   assert.ok(informUpdate.includes("AND expires_at>?"));
-  assert.ok(informUpdate.includes('.bind(identity.manufacturer'));
+  assert.ok(informUpdate.includes('.bind(pollCooldownCutoff,enrollment.id,identity.manufacturer'));
   assert.ok(informUpdate.includes('enrollment.id,now,identity.serialNumber'));
+  assert.ok(informUpdate.includes("MAX(COALESCE(device_info_updated_at,''),COALESCE(connected_hosts_updated_at,''),COALESCE(traffic_counters_updated_at,''))<=?"));
   assert.ok(route.indexOf('if((result.meta?.changes??0)!==1)') > informEnd);
+});
+
+test('CWMP polling is throttled to one completed collection cycle per minute without suppressing Inform acknowledgements', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  assert.ok(route.includes('const pollCooldownCutoff=new Date(Date.parse(now)-60_000).toISOString()'));
+  assert.ok(route.includes("rpc_state='idle' AND MAX(COALESCE(device_info_updated_at,''),COALESCE(connected_hosts_updated_at,''),COALESCE(traffic_counters_updated_at,''))<=?"));
+  assert.ok(route.includes("CASE WHEN (SELECT due FROM poll_due)=1 THEN 'queued' ELSE rpc_state END"));
+  assert.ok(route.includes("last_inform_at=?,updated_at=?,inform_count=inform_count+1"));
+  assert.ok(route.includes("rpc_host_interface_queue=CASE WHEN (SELECT due FROM poll_due)=1 THEN '[]' ELSE rpc_host_interface_queue END"));
 });
 
 test('CWMP RPC fault and parameter responses confirm their conditional database write before returning success', () => {
