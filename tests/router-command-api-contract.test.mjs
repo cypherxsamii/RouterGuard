@@ -50,3 +50,10 @@ test('router command policy receives the server-resolved integration identity', 
   assert.match(route, /item\.id === body\.integrationId/);
   assert.doesNotMatch(route, /integrationId:\s*body\.integrationId\s*,\s*adapterVerified/);
 });
+
+
+test('router command preflight uses the same five-minute DeviceInfo freshness window as CWMP evidence', () => {
+  const route = workerSource.split('if (url.pathname === "/api/router/commands/authorize"')[1]?.split('if (url.pathname === "/api/security/events")')[0] ?? '';
+  assert.match(route, /Date\.now\(\) - deviceInfoTime <= 5 \* 60 \* 1000/);
+  assert.doesNotMatch(route, /Date\.now\(\) - deviceInfoTime <= 10 \* 60 \* 1000/);
+});
