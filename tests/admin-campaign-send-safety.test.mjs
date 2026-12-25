@@ -134,3 +134,14 @@ test('admin panel restores campaign history and loads an individual saved delive
   assert.ok(admin.includes('Load report'));
   assert.ok(admin.includes('loadCampaignHistory();'));
 });
+
+
+test('campaign delivery prunes completed history beyond 100 per admin but preserves in-flight SMTP attempts', () => {
+  const sendRoute = worker.slice(worker.indexOf('const campaignClaim ='), worker.indexOf('if (userKeyRoute)'));
+  assert.ok(sendRoute.includes('DELETE FROM campaign_sends WHERE admin_account_id=? AND id IN ('));
+  assert.ok(sendRoute.includes('ORDER BY c.created_at DESC,c.id DESC LIMIT -1 OFFSET 100'));
+  assert.ok(sendRoute.includes("r.status IN ('pending','sending')"));
+  assert.ok(sendRoute.includes('Campaign history retention cleanup failed.'));
+  assert.ok(sendRoute.indexOf('await recordAdminAudit(env, session.user.id, "campaign_delivery_attempted"') < sendRoute.indexOf('DELETE FROM campaign_sends'));
+  assert.ok(sendRoute.indexOf('DELETE FROM campaign_sends') < sendRoute.indexOf('return json({ status: failed ? "partial" : "accepted"'));
+});
