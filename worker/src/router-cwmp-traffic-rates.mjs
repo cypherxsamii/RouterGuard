@@ -34,10 +34,24 @@ export function calculateTr181TrafficRates(current, previous, elapsedMs) {
     previousByIndex.set(item.index, item);
   }
   const currentIndexCounts = new Map();
+  const currentNameCounts = new Map();
   for (const item of current.interfaces) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    if (Number.isInteger(item.index) && item.index > 0) {
+      currentIndexCounts.set(item.index, (currentIndexCounts.get(item.index) || 0) + 1);
+    }
+    if (typeof item.name === "string" && item.name.trim()) {
+      const name = item.name.trim();
+      currentNameCounts.set(name, (currentNameCounts.get(name) || 0) + 1);
+    }
+  }
+  const previousNameCounts = new Map();
+  for (const item of previousInterfaces) {
     if (!item || typeof item !== "object" || Array.isArray(item) ||
-        !Number.isInteger(item.index) || item.index <= 0) continue;
-    currentIndexCounts.set(item.index, (currentIndexCounts.get(item.index) || 0) + 1);
+        !Number.isInteger(item.index) || item.index <= 0 ||
+        typeof item.name !== "string" || !item.name.trim()) continue;
+    const name = item.name.trim();
+    previousNameCounts.set(name, (previousNameCounts.get(name) || 0) + 1);
   }
   const interfaces = current.interfaces.map(item => {
     const safeItem = item && typeof item === "object" && !Array.isArray(item) ? item : {};
@@ -45,6 +59,11 @@ export function calculateTr181TrafficRates(current, previous, elapsedMs) {
     const indexValid = Number.isInteger(safeItem.index) && safeItem.index > 0 &&
       currentIndexCounts.get(safeItem.index) === 1;
     if (!indexValid) {
+      result.rateStatus = "incomplete";
+      return result;
+    }
+    const currentName = typeof safeItem.name === "string" ? safeItem.name.trim() : "";
+    if (currentName && currentNameCounts.get(currentName) > 1) {
       result.rateStatus = "incomplete";
       return result;
     }
@@ -62,7 +81,12 @@ export function calculateTr181TrafficRates(current, previous, elapsedMs) {
       result.rateStatus = "incomplete";
       return result;
     }
-    if (safeItem.name.trim() !== prior.name.trim()) return result;
+    const previousName = prior.name.trim();
+    if (previousNameCounts.get(previousName) > 1) {
+      result.rateStatus = "incomplete";
+      return result;
+    }
+    if (currentName !== previousName) return result;
     const currentRx = validCounter(item.bytesReceived);
     const previousRx = validCounter(prior.bytesReceived);
     const currentTx = validCounter(item.bytesSent);
