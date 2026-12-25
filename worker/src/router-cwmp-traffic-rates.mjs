@@ -27,7 +27,7 @@ export function calculateTr181TrafficRates(current, previous, elapsedMs) {
   const interfaces = current.interfaces.map(item => {
     const prior = previousByIndex.get(item.index);
     const result = { ...item, rxBytesPerSecond: null, txBytesPerSecond: null, rateStatus: "baseline" };
-    if (!intervalValid || !prior) return result;
+    if (!intervalValid || !prior || (item.name && prior.name && item.name !== prior.name)) return result;
     const currentRx = validCounter(item.bytesReceived);
     const previousRx = validCounter(prior.bytesReceived);
     const currentTx = validCounter(item.bytesSent);
