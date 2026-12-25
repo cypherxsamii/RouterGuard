@@ -53,6 +53,16 @@ test("coupon code and discount are rendered as a highlighted offer card", () => 
   assert.ok(draft.html.includes(">SAFE25</div>"));
 });
 
+test("Roman Urdu offer notes preserve the exact coupon code and keep the offer badge aligned", () => {
+  const draft = composeCampaign("Coupon CODE ha Gaurd50 ismy 50% off ha new year k liye limited ha jo k 10 Jan tak valid rahy ga");
+  assert.ok(draft.html.includes("SPECIAL OFFER"));
+  assert.ok(draft.html.includes("50% off"));
+  assert.ok(draft.html.includes(">Gaurd50</div>"));
+  assert.ok(!draft.html.includes(">CODE</div>"));
+  assert.ok(!draft.html.includes("transform:rotate(-3deg)"));
+  assert.ok(!draft.html.includes("transform:rotate(-45deg)"));
+});
+
 test("campaign input limits reject empty, oversized messages and oversized keys", () => {
   assert.throws(() => composeCampaign("   "), /between 1 and 12,000 characters/);
   assert.throws(() => composeCampaign("x".repeat(12001)), /between 1 and 12,000 characters/);
