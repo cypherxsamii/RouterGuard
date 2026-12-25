@@ -79,8 +79,9 @@ function persistLocalTrafficHistory(enrollments:Enrollment[]){
    },now);
    if(!sample)continue;
    const samples=history[enrollment.id]??[];
-   if(samples[samples.length-1]?.observedAt!==sample.observedAt)samples.push(sample);
-   history[enrollment.id]=samples.slice(-288);
+   const mergedSamples=[...samples.filter(existing=>existing.observedAt!==sample.observedAt),sample]
+    .sort((left,right)=>Date.parse(left.observedAt)-Date.parse(right.observedAt));
+   history[enrollment.id]=mergedSamples.slice(-288);
   }
   window.localStorage.setItem(TRAFFIC_HISTORY_KEY,JSON.stringify(history));
  }catch{/* Local history is optional; router monitoring must keep working if storage is unavailable. */}
