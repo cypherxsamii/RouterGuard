@@ -24,7 +24,15 @@ type TrafficHistorySample={observedAt:string;interfaces:Array<{index:number;name
 function getTrafficInterfaceMetadata(snapshotJson:string|null):Array<{index:number;name:string}>{
  try{
   const parsed=JSON.parse(snapshotJson||'{}') as {interfaces?:Array<{index:number;name:string}>};
-  return Array.isArray(parsed.interfaces)?parsed.interfaces.filter(item=>Number.isInteger(item.index)&&item.index>0).map(item=>({index:item.index,name:typeof item.name==='string'?item.name:''})):[];
+  if(!Array.isArray(parsed.interfaces))return [];
+  const candidates=parsed.interfaces.filter(item=>item&&Number.isInteger(item.index)&&item.index>0&&typeof item.name==='string'&&item.name.trim()).map(item=>({index:item.index,name:item.name.trim()}));
+  const indexCounts=new Map<number,number>();
+  const nameCounts=new Map<string,number>();
+  for(const item of candidates){
+   indexCounts.set(item.index,(indexCounts.get(item.index)??0)+1);
+   nameCounts.set(item.name,(nameCounts.get(item.name)??0)+1);
+  }
+  return candidates.filter(item=>indexCounts.get(item.index)===1&&nameCounts.get(item.name)===1);
  }catch{return [];}
 }
 function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,interfaceName:string,field:'txBytesPerSecond'|'rxBytesPerSecond'):string[]{
