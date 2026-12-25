@@ -8,7 +8,7 @@ test("accepts a valid rewritten JSON campaign draft", () => {
 test("malformed output produces professional copy, not copied notes", () => {
   const concept = "Release notice\nNew dashboard features are available.";
   const result = normalizeCampaignAiDraft("not valid JSON", concept);
-  assert.equal(result.subject, "Discover the latest RouterGuard update");
+  assert.equal(result.subject, "Discover what's new in RouterGuard");
   assert.match(result.message, /Hello RouterGuard community/);
   assert.match(result.message, /RouterGuard/);
   assert.notEqual(result.message, concept);
@@ -21,7 +21,7 @@ test("model echo is rejected", () => {
   assert.notEqual(result.message, concept);
 });
 test("fallback adapts subject to offer and security notes", () => {
-  assert.equal(normalizeCampaignAiDraft("", "Coupon SAFE25 gives 25% off the Advanced plan.").subject, "A special RouterGuard offer for you");
+  assert.equal(normalizeCampaignAiDraft("", "Coupon SAFE25 gives 25% off the Advanced plan.").subject, "Enjoy a special RouterGuard offer");
   assert.equal(normalizeCampaignAiDraft("", "Security maintenance notice.").subject, "Important security update from RouterGuard");
 });
 
