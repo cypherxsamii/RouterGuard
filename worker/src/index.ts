@@ -887,9 +887,38 @@ export default {
       };
       const featureId = typeof body.action === "string" ? featureByAction[body.action] : undefined;
       const feature = featureId ? integration.features.find((item) => item.id === featureId) : undefined;
-      const capabilityAssessment = assessRouterCapability(integration, null, featureId, null);
+      const routerEvidence = await env.DB.prepare(
+        "SELECT observed_manufacturer AS observedManufacturer,observed_product_class AS observedProductClass,observed_serial_number AS observedSerialNumber,last_inform_at AS lastInformAt,device_info_json AS deviceInfoJson,device_info_updated_at AS deviceInfoUpdatedAt FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status='connected' AND expires_at>? ORDER BY last_inform_at DESC LIMIT 1"
+      ).bind(session.user.id, body.routerProfileId, now).first<{
+        observedManufacturer: string | null;
+        observedProductClass: string | null;
+        observedSerialNumber: string | null;
+        lastInformAt: string | null;
+        deviceInfoJson: string | null;
+        deviceInfoUpdatedAt: string | null;
+      }>();
+      let deviceInfo: Record<string, unknown> | null = null;
+      try {
+        const parsed = routerEvidence?.deviceInfoJson ? JSON.parse(routerEvidence.deviceInfoJson) : null;
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) deviceInfo = parsed as Record<string, unknown>;
+      } catch { deviceInfo = null; }
+      const informTime = Date.parse(routerEvidence?.lastInformAt ?? "");
+      const deviceInfoTime = Date.parse(routerEvidence?.deviceInfoUpdatedAt ?? "");
+      const freshAuthenticatedInform = Number.isFinite(informTime) && informTime <= Date.now() && Date.now() - informTime <= 5 * 60 * 1000;
+      const freshDeviceInfo = Number.isFinite(deviceInfoTime) && deviceInfoTime <= Date.now() && Date.now() - deviceInfoTime <= 10 * 60 * 1000;
+      const reportedModel = routerEvidence?.observedProductClass ?? null;
+      const reportedFirmware = typeof deviceInfo?.softwareVersion === "string" ? deviceInfo.softwareVersion : null;
+      const reportedHardwareRevision = typeof deviceInfo?.hardwareVersion === "string" ? deviceInfo.hardwareVersion : null;
+      const exactModelIdentity = Boolean(
+        routerEvidence?.observedManufacturer?.toLowerCase() === integration.manufacturer.toLowerCase() &&
+        reportedModel && integration.models.some((model) => model !== "*" && model.toLowerCase() === reportedModel.toLowerCase()) &&
+        routerEvidence?.observedSerialNumber
+      );
+      const routerIdentityVerified = Boolean(exactModelIdentity && freshAuthenticatedInform && freshDeviceInfo);
+      const capabilityAssessment = assessRouterCapability(integration, reportedModel, featureId, reportedFirmware, reportedHardwareRevision);
+      if (!routerIdentityVerified) capabilityAssessment.reasons.unshift("A fresh authenticated CWMP Inform and DeviceInfo snapshot for this exact account profile is required.");
       const adapterVerified = capabilityAssessment.adapterVerified && integration.firmware.status === "verified";
-      const capabilityVerified = capabilityAssessment.capabilityVerified;
+      const capabilityVerified = routerIdentityVerified && capabilityAssessment.capabilityVerified;
       const decision = authorizeRouterCommand({
         routerProfileId: body.routerProfileId,
         gateway: body.gateway,
@@ -901,7 +930,7 @@ export default {
         integrationId: integration.id,
         adapterVerified,
         capabilityVerified,
-        routerIdentityVerified: false,
+        routerIdentityVerified,
         routerSideAuthorizationVerified: false,
         recoveryPrepared: false
       });
