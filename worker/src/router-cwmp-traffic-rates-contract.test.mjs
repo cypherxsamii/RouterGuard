@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const worker = await readFile(new URL("./index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../migrations/0018_router_cwmp_traffic_history.sql", import.meta.url), "utf8");
-const ui = await readFile(new URL("../../../src/RouterCwmpEnrollment.tsx", import.meta.url), "utf8");
+const ui = await readFile(new URL("../../src/RouterCwmpEnrollment.tsx", import.meta.url), "utf8");
 const verifier = await readFile(new URL("../scripts/verify-migrations.mjs", import.meta.url), "utf8");
 
 test("authenticated CWMP traffic responses derive and persist bounded per-interface rates", () => {
