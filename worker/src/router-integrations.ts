@@ -16,6 +16,7 @@ export interface RouterIntegrationDefinition {
   adapterVersion: string;
   verificationStatus: "not_verified" | "verified" | "disabled";
   hardwareRevisionsReported: string[];
+  testedHardwareRevisions: string[];
   firmware: {
     status: "unknown" | "partially_verified" | "verified";
     ownerReportedVersions: string[];
@@ -49,6 +50,7 @@ function unverifiedVendorIntegration(id: string, manufacturer: string): RouterIn
     id, manufacturer, models: ["*"], adapterVersion: "0.1.0",
     verificationStatus: "not_verified",
     hardwareRevisionsReported: [],
+    testedHardwareRevisions: [],
     firmware: { status: "unknown", ownerReportedVersions: [], testedVersions: [], supportedRanges: [] },
     managementChannels: [],
     localAccess: {
@@ -80,6 +82,7 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
     adapterVersion: "0.1.0",
     verificationStatus: "not_verified",
     hardwareRevisionsReported: ["180F.A"],
+    testedHardwareRevisions: [],
     firmware: {
       status: "unknown",
       ownerReportedVersions: ["V5R020C00S255"],
