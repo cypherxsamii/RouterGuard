@@ -7,11 +7,11 @@ type IssuedConnection={id:string;routerProfileId:string;acsUrl:string;username:s
 const API_BASE=getApiBase();
 const TRAFFIC_HISTORY_KEY='routerguard-traffic-history-v1';
 type WifiCount={reportedCount:number;boundedCount:number;truncated:boolean};
-type WifiInventory={dataModel:'TR-181 Device.WiFi';radios:WifiCount|null;ssids:WifiCount|null;accessPoints:WifiCount|null;partial:boolean};
+type WifiInventory={dataModel:'TR-181 Device.WiFi'|'TR-098 InternetGatewayDevice';radios:WifiCount|null;ssids:WifiCount|null;accessPoints:WifiCount|null;wlanConfigurations?:WifiCount|null;partial:boolean};
 function parseWifiInventory(snapshotJson:string|null):WifiInventory|null{
  try{
   const parsed=JSON.parse(snapshotJson||'null') as WifiInventory|null;
-  if(!parsed||parsed.dataModel!=='TR-181 Device.WiFi')return null;
+  if(!parsed||(parsed.dataModel!=='TR-181 Device.WiFi'&&parsed.dataModel!=='TR-098 InternetGatewayDevice'))return null;
   return parsed;
  }catch{return null;}
 }
@@ -233,7 +233,10 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
      {active?.wifiInventoryStatus==='unsupported'&&<div>Standard TR-181 Wi-Fi counts were not reported by this router.</div>}
      {active?.wifiInventoryStatus==='error'&&<div>Wi-Fi inventory request failed; it can retry on a later router session.</div>}
      {wifiInventory&&<div style={{fontSize:12,marginTop:5}}>
-      Radios: {formatWifiCount(wifiInventory.radios)} · SSIDs: {formatWifiCount(wifiInventory.ssids)} · Access points: {formatWifiCount(wifiInventory.accessPoints)}
+      <div>Data model: {wifiInventory.dataModel}</div>
+      {wifiInventory.dataModel==='TR-098 InternetGatewayDevice'
+       ? <div>WLAN configurations: {formatWifiCount(wifiInventory.wlanConfigurations??null)}</div>
+       : <div>Radios: {formatWifiCount(wifiInventory.radios)} · SSIDs: {formatWifiCount(wifiInventory.ssids)} · Access points: {formatWifiCount(wifiInventory.accessPoints)}</div>}
       {wifiInventory.partial&&<div>Partial inventory: some count parameters were not reported.</div>}
      </div>}
      {active?.wifiInventoryUpdatedAt&&<small>Last Wi-Fi snapshot: {new Date(active.wifiInventoryUpdatedAt).toLocaleString()}</small>}
