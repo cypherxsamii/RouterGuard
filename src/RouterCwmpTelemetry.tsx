@@ -16,6 +16,7 @@ function counter(value:string|null){if(value===null)return 'Unavailable';if(type
 
 export default function RouterCwmpTelemetry({profileId,mfaEnabled,view}:{profileId:string;mfaEnabled:boolean;view:'devices'|'traffic'}){
  const [enrollment,setEnrollment]=useState<Enrollment|null>(null);
+ const [identityNotice,setIdentityNotice]=useState('');
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState('');
  const [lastRefresh,setLastRefresh]=useState('');
@@ -28,8 +29,14 @@ export default function RouterCwmpTelemetry({profileId,mfaEnabled,view}:{profile
    if(!response.ok)throw new Error(typeof data?.error==='string'?data.error:'Authenticated router telemetry is unavailable.');
    if(!Array.isArray(data?.enrollments))throw new Error('Router telemetry returned an invalid response.');
    const now=Date.now();
-   const match=(data.enrollments as Enrollment[]).find(item=>item?.routerProfileId===profileId&&item.status==='connected'&&Date.parse(item.expiresAt)>now)??null;
-   setEnrollment(match);setError('');setLastRefresh(new Date().toLocaleTimeString());
+   const candidate=(data.enrollments as Enrollment[]).find(item=>item?.routerProfileId===profileId&&item.status==='connected'&&Number.isFinite(Date.parse(item.expiresAt))&&Date.parse(item.expiresAt)>now)??null;
+   const informAt=candidate?.lastInformAt?Date.parse(candidate.lastInformAt):Number.NaN;
+   const freshInform=Number.isFinite(informAt)&&informAt<=now&&now-informAt<=5*60*1000;
+   const identityReady= candidate?.evidence?.channelStatus==='authenticated_fresh'&&freshInform;
+   const match=identityReady?candidate:null;
+   setEnrollment(match);
+   setIdentityNotice(candidate&&!identityReady?(candidate.evidence?.reasons?.join(' ')||'Fresh authenticated router identity evidence is required.'): '');
+   setError('');setLastRefresh(new Date().toLocaleTimeString());
   }catch(e){setError(e instanceof Error?e.message:'Could not refresh router telemetry.');}
   finally{setLoading(false);}
  },[profileId,mfaEnabled]);
@@ -51,7 +58,7 @@ export default function RouterCwmpTelemetry({profileId,mfaEnabled,view}:{profile
  return <section className="panel" aria-live="polite">
   <div className="paneltitle"><div><h2>{view==='devices'?<><Network size={17}/> Router-reported device inventory</>:<><Activity size={17}/> Router-reported Ethernet traffic</>}</h2><p>Authenticated CWMP snapshots · profile-specific · read-only</p></div><button type="button" className="outline" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={14}/>{loading?'Refreshing…':'Refresh'}</button></div>
   {error&&<p role="alert">{error}</p>}
-  {!enrollment&&!error&&<div className="empty-router-data"><Network size={24}/><b>No authenticated CWMP enrollment for this profile</b><span>Open Network overview → Router discovery to set up an authorized TR-069 connection. No sample telemetry is displayed.</span></div>}
+  {!enrollment&&!error&&<div className="empty-router-data"><Network size={24}/><b>{identityNotice?'Telemetry withheld: router identity evidence is not ready':'No authenticated CWMP enrollment for this profile'}</b><span>{identityNotice||'Open Network overview → Router discovery to set up an authorized TR-069 connection. No sample telemetry is displayed.'}</span></div>}
   {enrollment&&<>
    <div style={panelStyle}><b>Connection evidence: {enrollment.evidence?.channelStatus==='authenticated_fresh'?'Fresh authenticated identity':'Identity evidence not fresh / incomplete'}</b><div style={{fontSize:11,marginTop:4}}>Last authenticated router contact: {dateLabel(enrollment.lastInformAt)}</div><div style={{fontSize:11,marginTop:4}}>Snapshot refresh: {lastRefresh||'—'} · Automatic refresh every 30 seconds while visible</div>{evidenceReasons.length>0&&<ul>{evidenceReasons.map((reason,index)=><li key={index}>{reason}</li>)}</ul>}<small>Router ownership and permission to change settings remain unverified. This page is read-only.</small></div>
    {view==='devices'?<>
