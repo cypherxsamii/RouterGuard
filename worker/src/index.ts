@@ -12,6 +12,7 @@ import { assessCwmpEnrollmentEvidence } from "./router-cwmp-evidence.mjs";
 import { normalizeTr181HostInventory } from "./router-cwmp-hosts.mjs";
 import { normalizeTr181TrafficCounters } from "./router-cwmp-traffic.mjs";
 import { calculateTr181TrafficRates } from "./router-cwmp-traffic-rates.mjs";
+import { normalizeTr181WifiInventoryCounts } from "./router-cwmp-wifi.mjs";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -92,7 +93,7 @@ async function retireCwmpEnrollmentsOverEntitlement(env: Env, now: string, accou
     ") UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle'," +
     " rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0," +
     " device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL," +
-    " connected_hosts_status='not_requested',traffic_counters_json=NULL,traffic_counters_updated_at=NULL,traffic_counters_status='not_requested',updated_at=? WHERE id IN (SELECT id FROM ranked WHERE enrollment_rank>max_routers)";
+    " connected_hosts_status='not_requested',traffic_counters_json=NULL,traffic_counters_updated_at=NULL,traffic_counters_status='not_requested',wifi_inventory_json=NULL,wifi_inventory_updated_at=NULL,wifi_inventory_status='not_requested',updated_at=? WHERE id IN (SELECT id FROM ranked WHERE enrollment_rank>max_routers)";
   const query = env.DB.prepare(sql);
   const result = accountId
     ? await query.bind(now, now, accountId, now, now).run()
@@ -364,7 +365,8 @@ export default {
             "device_info_json", "device_info_updated_at", "rpc_started_at", "rpc_profile",
             "rpc_kind", "rpc_host_count", "connected_hosts_json", "connected_hosts_updated_at",
             "connected_hosts_status", "rpc_host_interface_index", "rpc_host_interface_queue",
-            "traffic_counters_json", "traffic_counters_updated_at", "traffic_counters_status"
+            "traffic_counters_json", "traffic_counters_updated_at", "traffic_counters_status",
+            "wifi_inventory_json", "wifi_inventory_updated_at", "wifi_inventory_status"
           ],
           router_cwmp_auth_attempts: ["ip_hash", "window_bucket", "attempts", "created_at"]
         };
@@ -418,9 +420,9 @@ export default {
   return cwmpUnauthorizedResponse();
  };
  const credentials=parseBasicAuthorization(request.headers.get("authorization"));if(!credentials)return await rejectUnauthorized();
- type CwmpEnrollmentRow={id:string;account_id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null;rpc_profile:"igd"|"device2";rpc_kind:"device_info"|"hosts_count"|"hosts"|"traffic";rpc_host_count:number;rpc_host_interface_index:number;rpc_host_interface_queue:string;connected_hosts_json:string|null;traffic_counters_json:string|null;traffic_counters_updated_at:string|null;traffic_counters_status:"not_requested"|"pending"|"available"|"empty"|"unsupported"|"error"};
+ type CwmpEnrollmentRow={id:string;account_id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null;rpc_profile:"igd"|"device2";rpc_kind:"device_info"|"hosts_count"|"hosts"|"traffic"|"wifi";rpc_host_count:number;rpc_host_interface_index:number;rpc_host_interface_queue:string;connected_hosts_json:string|null;traffic_counters_json:string|null;traffic_counters_updated_at:string|null;traffic_counters_status:"not_requested"|"pending"|"available"|"empty"|"unsupported"|"error";wifi_inventory_json:string|null;wifi_inventory_updated_at:string|null;wifi_inventory_status:"not_requested"|"pending"|"available"|"unsupported"|"error"};
  let enrollment:CwmpEnrollmentRow|null=null;
- try{enrollment=await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
+ try{enrollment=await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status,wifi_inventory_json,wifi_inventory_updated_at,wifi_inventory_status FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
  if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();
  const quotaNow = new Date().toISOString();
  if (await retireCwmpEnrollmentsOverEntitlement(env, quotaNow, enrollment.account_id)) {
