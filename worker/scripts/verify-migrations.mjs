@@ -25,7 +25,7 @@ const requiredTables = [
   "user", "session", "account", "verification", "twoFactor",
   "activation_keys", "activation_key_activations", "admin_audit_events",
   "account_access_controls", "account_security_events", "campaign_sends",
-  "activation_expiry_notifications", "support_requests",
+  "activation_expiry_notifications", "campaign_send_recipients", "support_requests",
   "router_cwmp_enrollments", "router_cwmp_auth_attempts" 
 ];
 for (const table of requiredTables) {
