@@ -1430,10 +1430,16 @@ export default {
         return json({ error: "Verify your email before using activation keys" }, 403, origin ?? undefined);
       }
       if (adminAccountRoute && url.pathname === "/api/admin/users" && request.method === "GET") {
+        const rawOffset = url.searchParams.get("offset");
+        const parsedOffset = rawOffset === null ? 0 : Number(rawOffset);
+        if (!Number.isSafeInteger(parsedOffset) || parsedOffset < 0 || parsedOffset > 1000000) {
+          return json({ error: "Invalid user-list offset." }, 400, origin ?? undefined);
+        }
         const rows = await env.DB.prepare(
-          "SELECT u.id, u.name, u.email, u.emailVerified, u.createdAt, COALESCE(c.status,'active') AS status, c.reason FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin' ORDER BY u.createdAt DESC LIMIT 200"
-        ).all();
-        return json({ users: rows.results ?? [] }, 200, origin ?? undefined);
+          "SELECT u.id, u.name, u.email, u.emailVerified, u.createdAt, COALESCE(c.status,'active') AS status, c.reason FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin' ORDER BY u.createdAt DESC, u.id DESC LIMIT 201 OFFSET ?"
+        ).bind(parsedOffset).all();
+        const page = rows.results ?? [];
+        return json({ users: page.slice(0, 200), hasMore: page.length > 200 }, 200, origin ?? undefined);
       }
       const accountAccessParts = url.pathname.split("/");
       const accountAccessMatch = accountAccessParts.length === 6 && ["disable", "enable"].includes(accountAccessParts[5]) ? { id: accountAccessParts[4], action: accountAccessParts[5] } : null;
