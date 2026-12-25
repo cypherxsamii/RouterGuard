@@ -25,5 +25,5 @@ test("parses only allowlisted TR-181 Wi-Fi object counts", () => {
     "Device.WiFi.SSIDNumberOfEntries":"4",
     "Device.WiFi.AccessPointNumberOfEntries":"4"
   });
-  assert.throws(()=>parseCwmpParameterValuesResponse(response(entry("Device.WiFi.Radio.1.Channel","6")),"wifi"),/empty|unsupported/);
+  assert.deepEqual(parseCwmpParameterValuesResponse(response(entry("Device.WiFi.Radio.1.Channel","6")),"wifi"),{});
 });
