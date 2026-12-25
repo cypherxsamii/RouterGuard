@@ -51,8 +51,8 @@ test('all-recipient and selected-recipient sends recheck verified, non-admin, en
 test('campaign delivery returns per-recipient outcomes and records aggregate admin audit data', () => {
   assert.ok(campaignRoute.includes('for (let offset = 0; offset < recipients.length; offset += 3)'));
   assert.ok(campaignRoute.includes('Promise.allSettled(batchEmails.map'));
-  assert.ok(campaignRoute.includes('{ email, status: "sent" }'));
-  assert.ok(campaignRoute.includes('{ email, status: "failed"'));
+  assert.ok(campaignRoute.includes('result.status === "fulfilled" ? { email, status: "sent" as const }'));
+  assert.ok(campaignRoute.includes('status: "failed" as const, error: result.reason'));
   assert.ok(campaignRoute.includes('sent, failed, recipientCount: results.length, deliveryStatus: failed ? "partial" : "accepted"'));
   assert.ok(campaignRoute.includes('return json({ status: failed ? "partial" : "accepted", sent, failed, results }'));
 });
