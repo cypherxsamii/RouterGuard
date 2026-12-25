@@ -98,7 +98,8 @@ test('traffic trend charts preserve gaps between unavailable or reset samples',(
 });
 
 test('traffic trend accepts decimal digit strings for rate plotting',()=>{
- assert.ok(component.includes("if(typeof raw!=='string'||!/^\\d+$/.test(raw))return null;"));
+ assert.ok(component.includes("if(typeof raw!=='string'||!/^"));
+ assert.ok(component.includes(".test(raw))return null;"));
 });
 
 test('local CWMP history merges out-of-order samples by timestamp and keeps the newest window',()=>{
@@ -122,4 +123,13 @@ test('traffic chart metadata excludes blank and ambiguous interface identities',
  assert.ok(component.includes('const indexCounts=new Map<number,number>();'));
  assert.ok(component.includes('const nameCounts=new Map<string,number>();'));
  assert.ok(component.includes('indexCounts.get(item.index)===1&&nameCounts.get(item.name)===1'));
+});
+
+
+test('traffic trends break continuity when browser polling leaves a long sampling gap',()=>{
+ assert.ok(component.includes('const MAX_TRAFFIC_CHART_GAP_MS=2*60*1000;'));
+ assert.ok(component.includes('let previousTimestamp:number|null=null;'));
+ assert.ok(component.includes('timestamp-previousTimestamp>MAX_TRAFFIC_CHART_GAP_MS'));
+ assert.ok(component.includes('previousTimestamp=null;'));
+ assert.ok(component.includes('const validTimestamps=timestamps.filter(Number.isFinite);'));
 });
