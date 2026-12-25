@@ -11,7 +11,7 @@ function isRecord(value) {
 
 function normalizeRate(value) {
   if (value === null) return null;
-  if (typeof value !== 'string' || !/^\\d{1,20}$/.test(value)) return undefined;
+  if (typeof value !== 'string' || !/^\d{1,20}$/.test(value)) return undefined;
   try {
     if (BigInt(value) > UINT64_MAX) return undefined;
   } catch {
@@ -31,12 +31,12 @@ export function normalizeTrafficHistorySample(value, now = Date.now()) {
   for (const candidate of value.interfaces.slice(0, MAX_INTERFACES_PER_SAMPLE)) {
     if (!isRecord(candidate) || !Number.isInteger(candidate.index) || candidate.index < 1 || candidate.index > 65535) continue;
     if (seenIndexes.has(candidate.index)) continue;
+    seenIndexes.add(candidate.index);
     if (typeof candidate.name !== 'string' || candidate.name.length > 80) continue;
     if (typeof candidate.rateStatus !== 'string' || !RATE_STATUSES.has(candidate.rateStatus)) continue;
     const tx = normalizeRate(candidate.txBytesPerSecond);
     const rx = normalizeRate(candidate.rxBytesPerSecond);
     if (tx === undefined || rx === undefined) continue;
-    seenIndexes.add(candidate.index);
     interfaces.push({
       index: candidate.index,
       name: candidate.name,
