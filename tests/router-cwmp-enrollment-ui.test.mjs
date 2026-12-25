@@ -115,3 +115,11 @@ test('traffic trends do not combine different interfaces that reuse the same ind
  assert.ok(component.includes("trafficLinePoints(trafficHistorySamples,item.index,item.name,'txBytesPerSecond')"));
  assert.ok(component.includes("trafficLinePoints(trafficHistorySamples,item.index,item.name,'rxBytesPerSecond')"));
 });
+
+
+test('traffic chart metadata excludes blank and ambiguous interface identities',()=>{
+ assert.ok(component.includes("typeof item.name==='string'&&item.name.trim()"));
+ assert.ok(component.includes('const indexCounts=new Map<number,number>();'));
+ assert.ok(component.includes('const nameCounts=new Map<string,number>();'));
+ assert.ok(component.includes('indexCounts.get(item.index)===1&&nameCounts.get(item.name)===1'));
+});
