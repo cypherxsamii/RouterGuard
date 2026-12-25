@@ -7,6 +7,12 @@ type IssuedConnection={id:string;routerProfileId:string;acsUrl:string;username:s
 const API_BASE=getApiBase();
 const TRAFFIC_HISTORY_KEY='routerguard-traffic-history-v1';
 type TrafficHistorySample={observedAt:string;interfaces:Array<{index:number;name:string;txBytesPerSecond:string|null;rxBytesPerSecond:string|null;rateStatus:string}>};
+function getTrafficInterfaceMetadata(snapshotJson:string|null):Array<{index:number;name:string}>{
+ try{
+  const parsed=JSON.parse(snapshotJson||'{}') as {interfaces?:Array<{index:number;name:string}>};
+  return Array.isArray(parsed.interfaces)?parsed.interfaces.filter(item=>Number.isInteger(item.index)&&item.index>0).map(item=>({index:item.index,name:typeof item.name==='string'?item.name:''})):[];
+ }catch{return [];}
+}
 function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,field:'txBytesPerSecond'|'rxBytesPerSecond'){
  const values=samples.map(sample=>{
   const item=sample.interfaces.find(entry=>entry.index===interfaceIndex);
@@ -187,7 +193,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
     </div>}catch{return <small>Traffic snapshot could not be displayed safely.</small>}})()}
     {active.trafficCountersUpdatedAt&&<small>Updated: {new Date(active.trafficCountersUpdatedAt).toLocaleString()}</small>}
     <small>Browser-local history: {trafficHistoryCount} snapshots retained for up to 24 hours (maximum 288). This history is not uploaded to RouterGuard storage.</small>
-    {trafficHistorySamples.length>1&&(inventory.interfaces??[]).map(item=>{
+    {trafficHistorySamples.length>1&&getTrafficInterfaceMetadata(active.trafficCountersJson).map(item=>{
      const uploadPoints=trafficLinePoints(trafficHistorySamples,item.index,'txBytesPerSecond');
      const downloadPoints=trafficLinePoints(trafficHistorySamples,item.index,'rxBytesPerSecond');
      return <div key={'history-'+item.index} style={{marginTop:9,padding:8,borderRadius:7,background:'var(--surface-2,rgba(148,163,184,.06))'}}>
