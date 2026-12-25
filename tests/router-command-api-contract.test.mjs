@@ -22,7 +22,7 @@ test('router command plan comes from active server-side entitlement, not request
 
 test('router preflight never proxies a router request and reports unverified adapters', () => {
   const route = workerSource.split('if (url.pathname === "/api/router/commands/authorize"')[1]?.split('if (url.pathname === "/api/security/events")')[0] ?? '';
-  assert.match(route, /integration\.verificationStatus === "verified"/);
+  assert.match(route, /assessRouterCapability\(integration, null, featureId, null\)/);\n  assert.match(route, /capabilityAssessment\.adapterVerified/);\n  assert.match(route, /capabilityAssessment,/);
   assert.match(route, /featureStatus/);
   assert.match(route, /No router request was made/);
   assert.doesNotMatch(route, /fetch\s*\(/);
