@@ -57,7 +57,9 @@ test('campaign retry prepares a fresh idempotency key and targets only failed re
   assert.ok(retry.includes("result.status==='failed'"));
   assert.ok(retry.includes('crypto.randomUUID()'));
   assert.ok(retry.includes("setRecipientMode('selected')"));
-  assert.ok(retry.includes('setCampaignRecipients(failedRecipients)'));
+  assert.ok(retry.includes('setCampaignRecipients(firstBatch)'));
+  assert.ok(retry.includes('failedRecipients.slice(0,MAX_CAMPAIGN_RECIPIENTS)'));
+  assert.ok(admin.includes('async function prepareNextCampaignRetryBatch()'));
   assert.ok(retry.includes("'/api/admin/email/campaign/preview'"));
   assert.ok(admin.includes('Prepare retry for {campaignResults.filter(result=>result.status===\'failed\').length} failed recipient(s)'));
   assert.ok(retry.includes('Previously successful recipients will not be included.'));
