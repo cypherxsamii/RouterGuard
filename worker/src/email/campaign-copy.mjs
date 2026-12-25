@@ -1,17 +1,17 @@
 function hasRomanUrdu(value) {
-  return /\\b(?:hai|ha|hy|isy|meri|mera|liye|tak|rahy|rhy|kr|kry|ma|mein|ap|aap|ko|ki|ka|kay|bhi|jo|ye|yeh|bohat|acha|karo|kro|bna|bana|chahiye|wala|wali|hoga|hog[aie]|isey)\\b/i.test(value)
-    || /\\b(?:k\\s+liye|tak\\s+valid|new\\s+year\\s+k)\\b/i.test(value);
+  return /\b(?:hai|ha|hy|isy|meri|mera|liye|tak|rahy|rhy|kr|kry|ma|mein|ap|aap|ko|ki|ka|kay|bhi|jo|ye|yeh|bohat|acha|karo|kro|bna|bana|chahiye|wala|wali|hoga|hog[aie]|isey)\b/i.test(value)
+    || /\b(?:k\s+liye|tak\s+valid|new\s+year\s+k)\b/i.test(value);
 }
 
 function professionalFallback(concept) {
   const source = concept.trim();
   const lower = source.toLowerCase();
-  const codeMatch = source.match(/(?:coupon|promo(?:tion)?|discount)\\s*(?:code)?\\s*(?:(?:is|hai|ha|h[ae]y|:|=|-|#)\\s*)+([A-Z0-9][A-Z0-9_-]{3,31})/i)
-    || source.match(/(?:coupon|promo(?:tion)?|discount)\\s+(?:code\\s+)?([A-Z0-9][A-Z0-9_-]{3,31})/i);
+  const codeMatch = source.match(/(?:coupon|promo(?:tion)?|discount)\s*(?:code)?\s*(?:(?:is|hai|ha|h[ae]y|:|=|-|#)\s*)+([A-Z0-9][A-Z0-9_-]{3,31})/i)
+    || source.match(/(?:coupon|promo(?:tion)?|discount)\s+(?:code\s+)?([A-Z0-9][A-Z0-9_-]{3,31})/i);
   const code = codeMatch?.[1] || "";
-  const discount = source.match(/\\b(\\d{1,2}(?:\\.\\d{1,2})?\\s*%\\s*(?:off|discount)?)\\b/i)?.[1]?.replace(/\\s+/g," ") || "";
-  const date = source.match(/\\b(\\d{1,2}\\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?))\\b/i)?.[1] || "";
-  const isOffer = /coupon|promo|discount|offer|save|%\\s*off/i.test(lower);
+  const discount = source.match(/\b(\d{1,2}(?:\.\d{1,2})?\s*%\s*(?:off|discount)?)\b/i)?.[1]?.replace(/\s+/g," ") || "";
+  const date = source.match(/\b(\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?))\b/i)?.[1] || "";
+  const isOffer = /coupon|promo|discount|offer|save|%\s*off/i.test(lower);
   const isSecurity = /security|suspicious|protect|privacy|incident|maintenance/i.test(lower);
   const isRelease = /release|launch|new feature|update|dashboard/i.test(lower);
   const subject = isOffer ? "Enjoy a special RouterGuard offer"
@@ -37,7 +37,7 @@ function professionalFallback(concept) {
     lines.push("We’re getting in touch with an update from RouterGuard.", "", "Please sign in to your account for the latest verified information.");
   }
   lines.push("", "Thank you for being part of the RouterGuard community.", "", "Best regards,", "The RouterGuard Team");
-  return { subject, message: lines.join("\\n").slice(0,12000), fallback:true };
+  return { subject, message: lines.join("\n").slice(0,12000), fallback:true };
 }
 
 function isUnrewrittenDraft(subject, message, concept) {
@@ -48,14 +48,14 @@ function isUnrewrittenDraft(subject, message, concept) {
 
 export function normalizeCampaignAiDraft(raw, concept) {
   if (typeof raw !== "string" || !raw.trim()) return professionalFallback(concept);
-  const cleaned = raw.trim().replace(/^\x60\x60\x60(?:json)?\\s*/i, "").replace(/\\s*\x60\x60\x60$/, "");
+  const cleaned = raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
   const candidates = [cleaned];
   const firstBrace = cleaned.indexOf("{"), lastBrace = cleaned.lastIndexOf("}");
   if (firstBrace >= 0 && lastBrace > firstBrace) candidates.push(cleaned.slice(firstBrace, lastBrace + 1));
   for (const candidate of candidates) {
     try {
       const parsed = JSON.parse(candidate);
-      const subject = typeof parsed?.subject === "string" ? parsed.subject.trim().replace(/[\\r\\n]/g, " ").slice(0,150) : "";
+      const subject = typeof parsed?.subject === "string" ? parsed.subject.trim().replace(/[\r\n]/g, " ").slice(0,150) : "";
       const message = typeof parsed?.message === "string" ? parsed.message.trim() : "";
       if (subject && message && message.length <= 12000 && !isUnrewrittenDraft(subject,message,concept)) return {subject,message,fallback:false};
     } catch { /* Try extracted JSON, then the English factual fallback. */ }
