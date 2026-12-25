@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const worker = readFileSync(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
-const migration = readFileSync(new URL('../worker/migrations/0013_better_auth_persistent_rate_limits.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../worker/migrations/0020_better_auth_persistent_rate_limits.sql', import.meta.url), 'utf8');
 const readiness = worker.slice(worker.indexOf('const requiredColumns'), worker.indexOf('databaseReady = true;'));
 
 test('Better Auth rate limits use shared D1 storage in Cloudflare Workers', () => {
