@@ -44,8 +44,11 @@ function contactActions(body: string, subject: string): string {
   if (phone.length >= 8 && phone.length <= 15) {
     actions.push('<a href="https://wa.me/' + phone + '" style="display:inline-block;margin:6px 5px;padding:13px 20px;border-radius:8px;background:#168a52;color:#fff;font-size:14px;font-weight:bold;text-decoration:none">Chat on WhatsApp</a>');
   }
-  const contactEmail = emailMatch?.[0] || "routerguard.official@gmail.com";
-  actions.push('<a href="mailto:' + escapeHtml(contactEmail) + '?subject=' + encodeURIComponent(subject) + '" style="display:inline-block;margin:6px 5px;padding:13px 20px;border-radius:8px;background:#1769aa;color:#fff;font-size:14px;font-weight:bold;text-decoration:none">Email RouterGuard</a>');
+  const brandEmail = "routerguard.official@gmail.com";
+  actions.push('<a href="mailto:' + brandEmail + '?subject=' + encodeURIComponent(subject) + '" style="display:inline-block;margin:6px 5px;padding:13px 20px;border-radius:8px;background:#1769aa;color:#fff;font-size:14px;font-weight:bold;text-decoration:none">Email RouterGuard</a>');
+  if (emailMatch && emailMatch[0].toLowerCase() !== brandEmail) {
+    actions.push('<a href="mailto:' + escapeHtml(emailMatch[0]) + '?subject=' + encodeURIComponent(subject) + '" style="display:inline-block;margin:6px 5px;padding:13px 20px;border-radius:8px;background:#315b83;color:#fff;font-size:14px;font-weight:bold;text-decoration:none">Additional contact</a>');
+  }
   return actions.length ? '<table role="presentation" cellspacing="0" cellpadding="0" style="margin:22px 0 4px"><tr><td>' + actions.join("") + '</td></tr></table>' : "";
 }
 
