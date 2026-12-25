@@ -1,5 +1,5 @@
 function hasRomanUrdu(value) {
-  return /\\b(?:hai|ha|hy|isy|is|my|meri|mera|liye|k|tak|rahy|rhy|kr|kry|or|ma|mein|ap|aap|ko|ki|ka|kay|bhi|jo|ye|yeh|bohat|acha|karo|kro|bna|bana|chahiye|wala|wali|hoga|hog[aie]|isy|isey)\\b/i.test(value)
+  return /\\b(?:hai|ha|hy|isy|meri|mera|liye|tak|rahy|rhy|kr|kry|ma|mein|ap|aap|ko|ki|ka|kay|bhi|jo|ye|yeh|bohat|acha|karo|kro|bna|bana|chahiye|wala|wali|hoga|hog[aie]|isey)\\b/i.test(value)
     || /\\b(?:k\\s+liye|tak\\s+valid|new\\s+year\\s+k)\\b/i.test(value);
 }
 
