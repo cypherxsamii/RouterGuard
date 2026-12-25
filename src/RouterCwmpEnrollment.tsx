@@ -19,7 +19,9 @@ function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,
  const valid=values.filter((value):value is number=>value!==null);
  if(valid.length<2||values.length<2)return '';
  const max=Math.max(1,...valid);
- return values.map((value,index)=>value===null?null:`${(index/(values.length-1))*600},${110-(value/max)*100}`).filter((point):point is string=>point!==null).join(' ');
+ const timestamps=samples.map(sample=>Date.parse(sample.observedAt));
+ const first=Math.min(...timestamps),last=Math.max(...timestamps),span=Math.max(1,last-first);
+ return values.map((value,index)=>value===null?null:`${((timestamps[index]-first)/span)*600},${110-(value/max)*100}`).filter((point):point is string=>point!==null).join(' ');
 }
 function persistLocalTrafficHistory(enrollments:Enrollment[]){
  try{
