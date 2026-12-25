@@ -26,7 +26,7 @@ const requiredTables = [
   "activation_keys", "activation_key_activations", "admin_audit_events",
   "account_access_controls", "account_security_events", "campaign_sends",
   "activation_expiry_notifications", "campaign_send_recipients", "support_requests",
-  "router_cwmp_enrollments", "router_cwmp_auth_attempts" 
+  "router_cwmp_enrollments", "router_cwmp_auth_attempts", "rateLimit"
 ];
 for (const table of requiredTables) {
   assertQuery(`Required table ${table}`,
@@ -36,6 +36,7 @@ for (const table of requiredTables) {
 
 const requiredColumns = {
   user: ["role", "twoFactorEnabled"],
+  rateLimit: ["id", "key", "count", "lastRequest"],
   twoFactor: ["secret", "backupCodes", "verified", "failedVerificationCount", "lockedUntil"],
   activation_keys: ["max_routers"],
   campaign_send_recipients: ["request_id", "email", "status", "error", "updated_at"],

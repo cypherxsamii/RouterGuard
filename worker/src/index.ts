@@ -131,6 +131,18 @@ function createAuth(env: Env, ctx: WorkerExecutionContext) {
     secret: env.BETTER_AUTH_SECRET,
     database: env.DB,
     trustedOrigins: allowedOrigins(env),
+    // D1-backed counters survive Worker isolate recycling and are shared across instances.
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      window: 60,
+      max: 100,
+      customRules: {
+        "/sign-in/email": { window: 60, max: 3 },
+        "/request-password-reset": { window: 300, max: 3 },
+        "/reset-password": { window: 300, max: 5 }
+      }
+    },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -353,6 +365,7 @@ export default {
           session: ["id", "userId", "token", "expiresAt"],
           account: ["id", "userId", "accountId", "providerId", "password"],
           verification: ["id", "identifier", "value", "expiresAt"],
+          rateLimit: ["id", "key", "count", "lastRequest"],
           twoFactor: ["id", "userId", "secret", "backupCodes", "verified", "failedVerificationCount", "lockedUntil"],
           account_access_controls: ["account_id", "status"],
           activation_keys: ["id", "key_hash", "max_activations", "max_routers", "activation_count"],
