@@ -40,3 +40,19 @@ test("rate arithmetic preserves counters beyond JavaScript safe integer precisio
   assert.equal(result.interfaces[0].rxBytesPerSecond, "1000");
   assert.equal(result.interfaces[0].txBytesPerSecond, "1000");
 });
+
+
+test("does not derive rates for malformed or duplicate current interface indexes", () => {
+  const previous = snapshot("100", "200");
+  const duplicate = snapshot("300", "400");
+  duplicate.interfaces.push({ ...duplicate.interfaces[0], bytesReceived: "500", bytesSent: "600" });
+  const duplicateResult = calculateTr181TrafficRates(duplicate, previous, 1000);
+  assert.equal(duplicateResult.interfaces[0].rateStatus, "available");
+  assert.equal(duplicateResult.interfaces[1].rateStatus, "incomplete");
+  assert.equal(duplicateResult.interfaces[1].rxBytesPerSecond, null);
+
+  const malformed = { interfaces: [null, { name: "missing-index", bytesReceived: "300", bytesSent: "400" }] };
+  const malformedResult = calculateTr181TrafficRates(malformed, previous, 1000);
+  assert.equal(malformedResult.interfaces[0].rateStatus, "incomplete");
+  assert.equal(malformedResult.interfaces[1].rateStatus, "incomplete");
+});
