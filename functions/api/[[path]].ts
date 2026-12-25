@@ -22,10 +22,15 @@ export async function onRequest(context: PagesContext): Promise<Response> {
   headers.delete("content-length");
 
   try {
+    // Buffer browser POST bodies before proxying. Passing the incoming request's
+    // ReadableStream directly into a second Request can fail in edge runtimes
+    // for streamed JSON requests, surfacing in the admin UI as "Failed to fetch".
+    const hasBody = !["GET", "HEAD"].includes(context.request.method);
+    const requestBody = hasBody ? await context.request.arrayBuffer() : undefined;
     const upstreamRequest = new Request(upstreamUrl.toString(), {
       method: context.request.method,
       headers,
-      body: ["GET", "HEAD"].includes(context.request.method) ? undefined : context.request.body,
+      body: requestBody,
       redirect: "manual",
     });
     const upstream = await fetch(upstreamRequest, { cache: "no-store" });
@@ -54,9 +59,14 @@ export async function onRequest(context: PagesContext): Promise<Response> {
       statusText: upstream.statusText,
       headers: responseHeaders,
     });
-  } catch {
+  } catch (error) {
+    console.error("RouterGuard Pages API proxy failed.", {
+      path: incoming.pathname,
+      method: context.request.method,
+      message: error instanceof Error ? error.message : "unknown error",
+    });
     return Response.json(
-      { error: "Account service is temporarily unavailable. Please retry." },
+      { error: "The RouterGuard API proxy could not complete this request. Please retry." },
       { status: 502, headers: { "cache-control": "no-store" } },
     );
   }
