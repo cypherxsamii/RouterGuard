@@ -479,16 +479,17 @@ export default {
     enrichedJson=JSON.stringify(rateSnapshot);
    }catch{return new Response("CWMP traffic snapshot could not be normalized.",{status:422,headers:{"cache-control":"no-store"}});}
   }
-  const statements=[env.DB.prepare("UPDATE router_cwmp_enrollments SET traffic_counters_json=?,traffic_counters_updated_at=?,traffic_counters_status=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,rpc_host_interface_queue='[]',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='traffic' AND status IN ('pending','connected') AND expires_at>?").bind(enrichedJson,completedAt,status,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt)];
+  const statements=[];
   if(rateSnapshot){
    for(const item of rateSnapshot.interfaces){
-    statements.push(env.DB.prepare("INSERT INTO router_cwmp_traffic_history (id,enrollment_id,observed_at,interface_index,interface_name,interface_status,bytes_sent,bytes_received,packets_sent,packets_received,tx_bytes_per_second,rx_bytes_per_second,rate_status,sample_interval_ms) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM router_cwmp_enrollments WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?)").bind(crypto.randomUUID(),enrollment!.id,completedAt,item.index,item.name,item.status,item.bytesSent,item.bytesReceived,item.packetsSent,item.packetsReceived,item.txBytesPerSecond,item.rxBytesPerSecond,item.rateStatus,rateSnapshot.sampleIntervalMs,enrollment!.id,enrollment!.rpc_id,completedAt));
+    statements.push(env.DB.prepare("INSERT INTO router_cwmp_traffic_history (id,enrollment_id,observed_at,interface_index,interface_name,interface_status,bytes_sent,bytes_received,packets_sent,packets_received,tx_bytes_per_second,rx_bytes_per_second,rate_status,sample_interval_ms) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM router_cwmp_enrollments WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='traffic' AND status IN ('pending','connected') AND expires_at>?)").bind(crypto.randomUUID(),enrollment!.id,completedAt,item.index,item.name,item.status,item.bytesSent,item.bytesReceived,item.packetsSent,item.packetsReceived,item.txBytesPerSecond,item.rxBytesPerSecond,item.rateStatus,rateSnapshot.sampleIntervalMs,enrollment!.id,enrollment!.rpc_id,completedAt));
     statements.push(env.DB.prepare("DELETE FROM router_cwmp_traffic_history WHERE enrollment_id=? AND interface_index=? AND id NOT IN (SELECT id FROM router_cwmp_traffic_history WHERE enrollment_id=? AND interface_index=? ORDER BY observed_at DESC,id DESC LIMIT 288)").bind(enrollment!.id,item.index,enrollment!.id,item.index));
    }
    statements.push(env.DB.prepare("DELETE FROM router_cwmp_traffic_history WHERE enrollment_id=? AND observed_at<?").bind(enrollment!.id,new Date(Date.parse(completedAt)-86400000).toISOString()));
   }
+  statements.push(env.DB.prepare("UPDATE router_cwmp_enrollments SET traffic_counters_json=?,traffic_counters_updated_at=?,traffic_counters_status=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,rpc_host_interface_queue='[]',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='traffic' AND status IN ('pending','connected') AND expires_at>?").bind(enrichedJson,completedAt,status,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt));
   const results=await env.DB.batch(statements);
-  if((results[0]?.meta?.changes??0)!==1)return new Response("CWMP traffic response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
+  if((results[results.length-1]?.meta?.changes??0)!==1)return new Response("CWMP traffic response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  };
  const maxCwmpBodyBytes=65536;
