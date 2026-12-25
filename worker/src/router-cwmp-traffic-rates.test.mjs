@@ -26,6 +26,9 @@ test("does not infer a rate from a baseline, invalid interval, missing counter o
   assert.equal(calculateTr181TrafficRates(snapshot("100", "100"), snapshot("0", "0"), 5000000).interfaces[0].rateStatus, "baseline");
   assert.equal(calculateTr181TrafficRates(snapshot(null, "100"), snapshot("0", "0"), 5000).interfaces[0].rateStatus, "incomplete");
   assert.equal(calculateTr181TrafficRates(snapshot("10", "100"), snapshot("20", "50"), 5000).interfaces[0].rateStatus, "counter_reset");
+  const renamed = snapshot("200", "200");
+  renamed.interfaces[0].name = "wan-renumbered";
+  assert.equal(calculateTr181TrafficRates(renamed, snapshot("100", "100"), 5000).interfaces[0].rateStatus, "baseline");
 });
 
 test("rate arithmetic preserves counters beyond JavaScript safe integer precision", () => {
