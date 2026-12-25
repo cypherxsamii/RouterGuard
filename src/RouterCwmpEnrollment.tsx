@@ -169,7 +169,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  const wifiInventory=parseWifiInventory(active?.wifiInventoryJson??null);
  return <section style={{display:'grid',gap:10,padding:14,border:'1px solid var(--border,#334155)',borderRadius:12,marginBottom:14}}>
   <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><ShieldCheck size={17}/><b>Customer-side secure router connection (TR-069)</b><span style={{fontSize:12,opacity:.75}}>No PC agent / no extra gateway</span></div>
-  <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard. This is a management connection, not an inline traffic gateway. Exact HG8546M firmware support and editable ACS settings are not yet verified.</p>
+  <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard. This is a management connection, not an inline traffic gateway. Exact model/firmware support and editable ACS settings are not yet verified.</p>
   {!mfaEnabled&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>Enable authenticator-based two-factor authentication in Settings before creating or viewing CWMP enrollment credentials.</div>}
   {mfaEnabled&&active&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>
    <b>ACS status: {active.status==='connected'?'CWMP credential authenticated; identity evidence assessed separately':'Waiting for the router to contact RouterGuard'}</b>
