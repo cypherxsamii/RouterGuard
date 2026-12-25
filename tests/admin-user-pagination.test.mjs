@@ -34,4 +34,7 @@ test('admin panel appends additional user pages without replacing prior users or
   assert.ok(admin.includes("onClick={()=>void loadUsers(true)}"));
   assert.ok(admin.includes('Load more users'));
   assert.ok(admin.includes('Load more accounts'));
+  assert.ok(admin.includes("recipientMode==='all'&&totalVerifiedAccounts>MAX_CAMPAIGN_RECIPIENTS"));
+  assert.ok(admin.includes('Load account pages and select up to '+"'+MAX_CAMPAIGN_RECIPIENTS+'"+' recipients'));
+  assert.ok(admin.includes("totalVerifiedAccounts===0||totalVerifiedAccounts>MAX_CAMPAIGN_RECIPIENTS"));
 });
