@@ -103,7 +103,8 @@ test('campaign status endpoint is admin-owned and reports stale SMTP attempts as
   assert.ok(worker.includes('url.pathname === "/api/admin/email/campaign/status"'));
   assert.ok(campaignRoute.includes('campaign_sends WHERE id=? AND admin_account_id=?'));
   assert.ok(campaignRoute.includes('FROM campaign_send_recipients WHERE request_id=?'));
-  assert.ok(campaignRoute.includes('row.status === "sending" && nowMs - Date.parse(row.updatedAt) > 120000'));
+  assert.ok(campaignRoute.includes('const updatedAtMs = Date.parse(row.updatedAt)'));
+  assert.ok(campaignRoute.includes('!Number.isFinite(updatedAtMs) || updatedAtMs > nowMs || nowMs - updatedAtMs > 120000'));
   assert.ok(campaignRoute.includes('staleSending ? "unknown" : row.status'));
   assert.ok(campaignRoute.includes('unknown:results.filter(row=>row.status==="unknown").length'));
 });
@@ -123,7 +124,8 @@ test('campaign history is restricted to the signed-in MFA admin and returns only
   assert.ok(historyRoute.includes('ORDER BY c.created_at DESC LIMIT 20'));
   assert.ok(historyRoute.includes("r.status='sent'"));
   assert.ok(historyRoute.includes("r.status='failed'"));
-  assert.ok(historyRoute.includes("r.status='sending' AND julianday('now')-julianday(r.updated_at)>2.0/1440.0"));
+  assert.ok(historyRoute.includes("julianday(r.updated_at) IS NULL OR julianday(r.updated_at)>julianday('now') OR julianday(r.updated_at)<=julianday('now','-2 minutes')"));
+  assert.ok(historyRoute.includes("julianday(r.updated_at)>julianday('now','-2 minutes')"));
   assert.ok(historyRoute.includes('return json({ campaigns: rows.results ?? [] }'));
 });
 
@@ -133,4 +135,14 @@ test('admin panel restores campaign history and loads an individual saved delive
   assert.ok(admin.includes('Recent campaign history'));
   assert.ok(admin.includes('Load report'));
   assert.ok(admin.includes('loadCampaignHistory();'));
+});
+
+ 
+test("malformed or future SMTP timestamps fail closed as unknown in both status and history", () => {
+  const statusBlock = campaignRoute.slice(campaignRoute.indexOf('if (url.pathname.endsWith("/status"))'), campaignRoute.indexOf('if (url.pathname.endsWith("/generate"))'));
+  assert.ok(statusBlock.includes("!Number.isFinite(updatedAtMs)"));
+  assert.ok(statusBlock.includes("updatedAtMs > nowMs"));
+  const historyRoute = worker.split('if (adminCampaignRoute && request.method === "GET" && url.pathname.endsWith("/history"))')[1]?.split('if (adminCampaignRoute && request.method === "POST")')[0] ?? "";
+  assert.ok(historyRoute.includes("julianday(r.updated_at) IS NULL"));
+  assert.ok(historyRoute.includes("julianday(r.updated_at)>julianday('now')"));
 });

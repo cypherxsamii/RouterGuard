@@ -1287,8 +1287,8 @@ export default {
           "COALESCE(SUM(CASE WHEN r.status='sent' THEN 1 ELSE 0 END),0) AS sent," +
           "COALESCE(SUM(CASE WHEN r.status='failed' THEN 1 ELSE 0 END),0) AS failed," +
           "COALESCE(SUM(CASE WHEN r.status='pending' THEN 1 ELSE 0 END),0) AS pending," +
-          "COALESCE(SUM(CASE WHEN r.status='sending' AND julianday('now')-julianday(r.updated_at)>2.0/1440.0 THEN 1 ELSE 0 END),0) AS unknown," +
-          "COALESCE(SUM(CASE WHEN r.status='sending' AND julianday('now')-julianday(r.updated_at)<=2.0/1440.0 THEN 1 ELSE 0 END),0) AS sending " +
+          "COALESCE(SUM(CASE WHEN r.status='sending' AND (julianday(r.updated_at) IS NULL OR julianday(r.updated_at)>julianday('now') OR julianday(r.updated_at)<=julianday('now','-2 minutes')) THEN 1 ELSE 0 END),0) AS unknown," +
+          "COALESCE(SUM(CASE WHEN r.status='sending' AND julianday(r.updated_at) IS NOT NULL AND julianday(r.updated_at)<=julianday('now') AND julianday(r.updated_at)>julianday('now','-2 minutes') THEN 1 ELSE 0 END),0) AS sending " +
           "FROM campaign_sends c LEFT JOIN campaign_send_recipients r ON r.request_id=c.id " +
           "WHERE c.admin_account_id=? GROUP BY c.id ORDER BY c.created_at DESC LIMIT 20"
         ).bind(session.user.id).all<{requestId:string;createdAt:string;recipientCount:number;sent:number;failed:number;pending:number;unknown:number;sending:number}>();
@@ -1304,7 +1304,8 @@ export default {
           const rows = await env.DB.prepare("SELECT email,status,error,updated_at AS updatedAt FROM campaign_send_recipients WHERE request_id=? ORDER BY email").bind(body.requestId).all<{email:string;status:string;error:string|null;updatedAt:string}>();
           const nowMs = Date.now();
           const results = (rows.results ?? []).map((row) => {
-            const staleSending = row.status === "sending" && nowMs - Date.parse(row.updatedAt) > 120000;
+            const updatedAtMs = Date.parse(row.updatedAt);
+            const staleSending = row.status === "sending" && (!Number.isFinite(updatedAtMs) || updatedAtMs > nowMs || nowMs - updatedAtMs > 120000);
             return { email: row.email, status: staleSending ? "unknown" : row.status, error: row.error ?? undefined };
           });
           return json({ requestId:body.requestId,results,sent:results.filter(row=>row.status==="sent").length,failed:results.filter(row=>row.status==="failed").length,unknown:results.filter(row=>row.status==="unknown").length,pending:results.filter(row=>row.status==="pending").length,sending:results.filter(row=>row.status==="sending").length },200,origin ?? undefined);
