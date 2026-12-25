@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const admin = await readFile(new URL('../src/AdminPanel.tsx', import.meta.url), 'utf8');
+const worker = await readFile(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
+
+test('campaign UI excludes disabled accounts from all and selected recipient lists', () => {
+  assert.ok(admin.includes("users.filter(user=>user.emailVerified&&user.status!=='disabled')"));
+  assert.equal(admin.includes('users.filter(user=>user.emailVerified)'), false);
+});
+
+test('campaign send-all query excludes disabled non-admin accounts server-side', () => {
+  assert.ok(worker.includes("SELECT lower(u.email) AS email FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled' ORDER BY u.createdAt"));
+});
+
+test('selected campaign recipients are revalidated against active account access', () => {
+  assert.ok(worker.includes("SELECT lower(u.email) AS email FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled' AND lower(u.email) IN ("));
+});

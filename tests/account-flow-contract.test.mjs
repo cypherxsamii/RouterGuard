@@ -267,13 +267,13 @@ test('AI campaign writer is branded, admin-MFA gated, and leaves the generated d
   assert.ok(workerConfig.includes('[ai]'));
 });
 
-test('admin Gmail campaigns are MFA-gated, previewable, branded, and limited to verified user recipients', () => {
+test('admin Gmail campaigns are MFA-gated, previewable, branded, and limited to verified active user recipients', () => {
   const admin = read('../src/AdminPanel.tsx');
   const campaign = read('../worker/src/email/campaign.ts');
   const gmail = read('../worker/src/email/gmail.ts');
   assert.ok(worker.includes('/api/admin/email/campaign/preview'));
   assert.ok(worker.includes('/api/admin/email/campaign/send'));
-  assert.ok(worker.includes('emailVerified=1 AND COALESCE(role,\'user\') <> \'admin\''));
+  assert.ok(worker.includes("u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled'"));
   assert.ok(worker.includes('composeCampaign(body.message'));
   assert.ok(admin.includes('Actual RouterGuard email preview'));
   assert.ok(admin.includes('Send campaign'));
