@@ -32,7 +32,7 @@ function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,
   const item=sample.interfaces.find(entry=>entry.index===interfaceIndex);
   if(!item||item.rateStatus!=='available')return null;
   const raw=item[field];
-  if(typeof raw!=='string'||!/^\\d+$/.test(raw))return null;
+  if(typeof raw!=='string'||!/^\d+$/.test(raw))return null;
   const value=Number(raw);
   return Number.isFinite(value)?value:null;
  });
