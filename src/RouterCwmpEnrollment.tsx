@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {Copy,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';
 import {getApiBase} from './apiBase';
+import {normalizeTrafficHistorySample,readLocalTrafficHistory} from './routerCwmpTrafficHistory.mjs';
 type Evidence={channelStatus:'authenticated_fresh'|'not_ready';identityEvidence:'router_reported_identity_authenticated'|'incomplete';observedAt:string|null;deviceInfoComplete:boolean;reasons:string[];routerOwnership:'not_verified';routerControlAuthorized:false};
 type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;observedManufacturer:string|null;observedProductClass:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null;connectedHostsJson:string|null;connectedHostsUpdatedAt:string|null;connectedHostsStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';trafficCountersJson:string|null;trafficCountersUpdatedAt:string|null;trafficCountersStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';wifiInventoryJson:string|null;wifiInventoryUpdatedAt:string|null;wifiInventoryStatus:'not_requested'|'pending'|'available'|'unsupported'|'error';rpcState:'idle'|'queued'|'awaiting_response';rpcProfile:'igd'|'device2';rpcKind?:'device_info'|'hosts_count'|'hosts'|'traffic'|'wifi';rpcStartedAt:string|null;evidence?:Evidence};
 type IssuedConnection={id:string;routerProfileId:string;acsUrl:string;username:string;password:string;expiresAt:string};
@@ -56,24 +57,31 @@ function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,
 
 function persistLocalTrafficHistory(enrollments:Enrollment[]){
  try{
+  const now=Date.now();
+  const activeEnrollments=enrollments.filter(item=>item.status!=='revoked'&&new Date(item.expiresAt).getTime()>now);
+  const activeIds=activeEnrollments.map(item=>item.id);
   const raw=window.localStorage.getItem(TRAFFIC_HISTORY_KEY);
-  const history=raw?JSON.parse(raw) as Record<string,Array<{observedAt:string;interfaces:Array<{index:number;name:string;txBytesPerSecond:string|null;rxBytesPerSecond:string|null;rateStatus:string}>}>>:{};
-  const cutoff=Date.now()-86400000;
-  for(const enrollment of enrollments){
+  const history=readLocalTrafficHistory(raw,activeIds,now);
+  for(const enrollment of activeEnrollments){
    if(!enrollment.trafficCountersJson||!enrollment.trafficCountersUpdatedAt)continue;
-   const observedAt=enrollment.trafficCountersUpdatedAt;
-   const observedMs=Date.parse(observedAt);
-   if(!Number.isFinite(observedMs)||observedMs<cutoff)continue;
-   const snapshot=JSON.parse(enrollment.trafficCountersJson) as {interfaces?:Array<{index:number;name:string;txBytesPerSecond?:string|null;rxBytesPerSecond?:string|null;rateStatus?:string}>};
+   let snapshot:{interfaces?:Array<{index:number;name:string;txBytesPerSecond?:string|null;rxBytesPerSecond?:string|null;rateStatus?:string}>};
+   try{snapshot=JSON.parse(enrollment.trafficCountersJson) as typeof snapshot;}catch{continue;}
    if(!Array.isArray(snapshot.interfaces))continue;
-   const samples=Array.isArray(history[enrollment.id])?history[enrollment.id]:[];
-   if(samples[samples.length-1]?.observedAt!==observedAt){
-    samples.push({observedAt,interfaces:snapshot.interfaces.map(item=>({index:item.index,name:item.name,txBytesPerSecond:item.txBytesPerSecond??null,rxBytesPerSecond:item.rxBytesPerSecond??null,rateStatus:item.rateStatus||'baseline'}))});
-   }
-   history[enrollment.id]=samples.filter(item=>Date.parse(item.observedAt)>=cutoff).slice(-288);
+   const sample=normalizeTrafficHistorySample({
+    observedAt:enrollment.trafficCountersUpdatedAt,
+    interfaces:snapshot.interfaces.map(item=>({
+     index:item.index,
+     name:item.name,
+     txBytesPerSecond:item.txBytesPerSecond??null,
+     rxBytesPerSecond:item.rxBytesPerSecond??null,
+     rateStatus:item.rateStatus||'baseline'
+    }))
+   },now);
+   if(!sample)continue;
+   const samples=history[enrollment.id]??[];
+   if(samples[samples.length-1]?.observedAt!==sample.observedAt)samples.push(sample);
+   history[enrollment.id]=samples.slice(-288);
   }
-  const activeIds=new Set(enrollments.filter(item=>item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now()).map(item=>item.id));
-  for(const id of Object.keys(history))if(!activeIds.has(id))delete history[id];
   window.localStorage.setItem(TRAFFIC_HISTORY_KEY,JSON.stringify(history));
  }catch{/* Local history is optional; router monitoring must keep working if storage is unavailable. */}
 }
@@ -139,9 +147,8 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
   if(!active){setTrafficHistoryCount(0);setTrafficHistorySamples([]);return;}
   try{
    const raw=window.localStorage.getItem(TRAFFIC_HISTORY_KEY);
-   const history=raw?JSON.parse(raw) as Record<string,TrafficHistorySample[]>:{};
-   const cutoff=Date.now()-86400000;
-   const samples=(history[active.id]||[]).filter(item=>Date.parse(item.observedAt)>=cutoff);
+   const history=readLocalTrafficHistory(raw,[active.id],Date.now());
+   const samples=history[active.id]??[];
    setTrafficHistoryCount(samples.length);
    setTrafficHistorySamples(samples);
   }catch{setTrafficHistoryCount(0);setTrafficHistorySamples([]);}
