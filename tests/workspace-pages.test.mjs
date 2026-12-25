@@ -45,6 +45,8 @@ test('device and traffic workspaces render authenticated CWMP snapshots for the 
  assert.ok(telemetry.includes('hostsFresh?parse'));
  assert.ok(telemetry.includes('trafficFresh?parse'));
  assert.ok(telemetry.includes('wifiFresh?parse'));
+ assert.ok(telemetry.includes("setEnrollment(null);setIdentityNotice('');\n  void refresh();"));
+ assert.ok(telemetry.includes("catch(e){setEnrollment(null);setIdentityNotice('');setError("));
  assert.ok(telemetry.includes('snapshot is older than 10 minutes')||telemetry.includes('snapshot is older than 10 minutes'));
  assert.ok(!telemetry.includes('block_device'));
  assert.ok(!telemetry.includes('set_qos'));
