@@ -260,7 +260,10 @@ test('AI campaign writer is branded, admin-MFA gated, and leaves the generated d
   assert.ok(worker.includes('env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast"'));
   assert.ok(worker.includes("You are RouterGuard's official marketing copywriter"));
   assert.ok(worker.includes('Do not invent or alter coupon codes, discount amounts, dates, plan names, eligibility'));
-  assert.ok(worker.includes('return json({ subject, message }'));
+  assert.ok(worker.includes('return json({ subject: draft.subject, message: draft.message, fallback: draft.fallback }'));
+  assert.ok(worker.includes('normalizeCampaignAiDraft("", concept)'));
+  const campaignCopy = read('../worker/src/email/campaign-copy.mjs');
+  assert.ok(campaignCopy.includes('return fallbackDraft(concept)'));
   assert.ok(admin.includes("request('/api/admin/email/campaign/generate'"));
   assert.ok(admin.includes('Email body — edit manually anytime'));
   assert.ok(admin.includes('setCampaignMessage(data.message)'));
