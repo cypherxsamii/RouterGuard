@@ -103,7 +103,7 @@ test('campaign status endpoint is admin-owned and reports stale SMTP attempts as
   assert.ok(worker.includes('url.pathname === "/api/admin/email/campaign/status"'));
   assert.ok(campaignRoute.includes('campaign_sends WHERE id=? AND admin_account_id=?'));
   assert.ok(campaignRoute.includes('FROM campaign_send_recipients WHERE request_id=?'));
-  assert.ok(campaignRoute.includes("row.status === "sending" && nowMs - Date.parse(row.updatedAt) > 120000"));
+  assert.ok(campaignRoute.includes('row.status === "sending" && nowMs - Date.parse(row.updatedAt) > 120000'));
   assert.ok(campaignRoute.includes('staleSending ? "unknown" : row.status'));
   assert.ok(campaignRoute.includes('unknown:results.filter(row=>row.status==="unknown").length'));
 });
