@@ -93,4 +93,23 @@ test("does not attribute rates when either snapshot lacks a stable interface nam
   assert.equal(previousMissingResult.interfaces[0].rateStatus, "incomplete");
   assert.equal(previousMissingResult.interfaces[0].rxBytesPerSecond, null);
   assert.equal(previousMissingResult.interfaces[0].txBytesPerSecond, null);
+
+  const currentWhitespace = snapshot("300", "500");
+  currentWhitespace.interfaces[0].name = "   ";
+  const whitespaceCurrentResult = calculateTr181TrafficRates(currentWhitespace, currentNamed, 1000);
+  assert.equal(whitespaceCurrentResult.interfaces[0].rateStatus, "incomplete");
+  assert.equal(whitespaceCurrentResult.interfaces[0].rxBytesPerSecond, null);
+  assert.equal(whitespaceCurrentResult.interfaces[0].txBytesPerSecond, null);
+
+  const previousWhitespace = snapshot("100", "200");
+  previousWhitespace.interfaces[0].name = "  ";
+  const whitespacePreviousResult = calculateTr181TrafficRates(currentNamed, previousWhitespace, 1000);
+  assert.equal(whitespacePreviousResult.interfaces[0].rateStatus, "incomplete");
+  assert.equal(whitespacePreviousResult.interfaces[0].rxBytesPerSecond, null);
+  assert.equal(whitespacePreviousResult.interfaces[0].txBytesPerSecond, null);
+
+  const paddedPrevious = snapshot("100", "200");
+  paddedPrevious.interfaces[0].name = " wan ";
+  const trimmedMatchResult = calculateTr181TrafficRates(currentNamed, paddedPrevious, 1000);
+  assert.equal(trimmedMatchResult.interfaces[0].rateStatus, "available");
 });
