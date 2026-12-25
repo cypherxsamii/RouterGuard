@@ -1,5 +1,5 @@
-import {useMemo,useState} from 'react';
-import {Activity,Download,ExternalLink,Network,ShieldCheck} from 'lucide-react';
+import {useMemo} from 'react';
+import {Download,ExternalLink,Network,ShieldCheck} from 'lucide-react';
 import type {Capability,RouterIdentity} from './types';
 import {identifyAdapter} from './adapters/registry';
 import {assessFeatureAccess,type RouterPlan} from './routerAccessPolicy';
@@ -12,9 +12,8 @@ export function DevicesPage({gateway,profileId,mfaEnabled}:{gateway:string;profi
  const canOpen=isPrivateGateway(gateway);
  return <div className="workspace-feature-page">
   <section className="panel">
-   <div className="paneltitle"><div><h2><Network size={17}/> Connected devices</h2><p>Device inventory for the selected router profile.</p></div><span className="pill unknown">Not connected</span></div>
-   <div className="empty-router-data"><Network size={25}/><b>No verified device inventory</b><span>RouterGuard has no confirmed device-list integration for this router yet. No sample devices or guessed IP/MAC addresses are shown.</span></div>
-   <div className="panelbottom"><span>Read-only · No device changes</span><button type="button" disabled={!canOpen} onClick={()=>{const url=buildRouterManagementUrl(gateway,'auto','','');if(url)window.open(url,'_blank','noopener,noreferrer')}}>Open router device list <ExternalLink size={14}/></button></div>
+   <div className="paneltitle"><div><h2><Network size={17}/> Router web interface</h2><p>Open the router's own management page in a separate tab.</p></div><span className="pill">Manual</span></div>
+   <div className="panelbottom"><span>Uses the saved private gateway · No credentials are sent to RouterGuard</span><button type="button" disabled={!canOpen} onClick={()=>{const url=buildRouterManagementUrl(gateway,'auto','','');if(url)window.open(url,'_blank','noopener,noreferrer')}}>Open router interface <ExternalLink size={14}/></button></div>
   </section>
   <RouterCwmpTelemetry profileId={profileId} mfaEnabled={mfaEnabled} view="devices"/>
   <section className="panel"><h2>What becomes available after adapter verification?</h2><ul><li>Connected and disconnected device inventory</li><li>Verified IP and MAC addresses, hostname and connection type</li><li>First-seen and last-seen timestamps where the router exposes them</li><li>Local device labels and owner notes</li><li>Advanced blocking and schedules only with owner approval and supported firmware</li></ul><p className="plan-footnote">Device identity data stays local by default. RouterGuard will not scan other networks or bypass router permissions.</p></section>
@@ -22,13 +21,7 @@ export function DevicesPage({gateway,profileId,mfaEnabled}:{gateway:string;profi
 }
 
 export function TrafficPage({profileId,mfaEnabled}:{profileId:string;mfaEnabled:boolean}){
- const [range,setRange]=useState('24h');
  return <div className="workspace-feature-page">
-  <section className="panel">
-   <div className="paneltitle"><div><h2><Activity size={17}/> Live network traffic</h2><p>Verified upload and download telemetry for the selected network.</p></div><label className="field">TIME RANGE<select value={range} onChange={event=>setRange(event.target.value)}><option value="1h">Last hour</option><option value="24h">Last 24 hours</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option></select></label></div>
-   <div className="empty-router-data"><Activity size={25}/><b>Traffic telemetry is not available</b><span>No supported router counter or monitoring integration is connected. RouterGuard will not fabricate rates, graphs or usage totals.</span></div>
-   <div className="traffic-metrics"><div><small>DOWNLOAD</small><b>—</b><span>Waiting for verified counters</span></div><div><small>UPLOAD</small><b>—</b><span>Waiting for verified counters</span></div><div><small>DATA USED</small><b>—</b><span>Selected range: {range}</span></div></div>
-  </section>
   <RouterCwmpTelemetry profileId={profileId} mfaEnabled={mfaEnabled} view="traffic"/>
   <section className="panel"><h2>Privacy controls</h2><ul><li>Basic traffic counters are read-only.</li><li>Per-device usage is shown only when the router provides verified counters.</li><li>Packet capture is a separate opt-in Pro capability and must remain local with retention limits.</li><li>No traffic history is uploaded to cloud storage by this page.</li></ul></section>
  </div>;
