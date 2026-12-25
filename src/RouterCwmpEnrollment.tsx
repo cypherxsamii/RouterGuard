@@ -27,9 +27,10 @@ function getTrafficInterfaceMetadata(snapshotJson:string|null):Array<{index:numb
   return Array.isArray(parsed.interfaces)?parsed.interfaces.filter(item=>Number.isInteger(item.index)&&item.index>0).map(item=>({index:item.index,name:typeof item.name==='string'?item.name:''})):[];
  }catch{return [];}
 }
-function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,field:'txBytesPerSecond'|'rxBytesPerSecond'):string[]{
+function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,interfaceName:string,field:'txBytesPerSecond'|'rxBytesPerSecond'):string[]{
+ if(!interfaceName.trim())return [];
  const values=samples.map(sample=>{
-  const item=sample.interfaces.find(entry=>entry.index===interfaceIndex);
+  const item=sample.interfaces.find(entry=>entry.index===interfaceIndex&&entry.name===interfaceName);
   if(!item||item.rateStatus!=='available')return null;
   const raw=item[field];
   if(typeof raw!=='string'||!/^\d+$/.test(raw))return null;
@@ -263,8 +264,8 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
      <small>Counts only; no Wi-Fi password, security key, SSID name or configuration is requested or stored.</small>
     </div>
     {trafficHistorySamples.length>1&&getTrafficInterfaceMetadata(active.trafficCountersJson).map(item=>{
-     const uploadPoints=trafficLinePoints(trafficHistorySamples,item.index,'txBytesPerSecond');
-     const downloadPoints=trafficLinePoints(trafficHistorySamples,item.index,'rxBytesPerSecond');
+     const uploadPoints=trafficLinePoints(trafficHistorySamples,item.index,item.name,'txBytesPerSecond');
+     const downloadPoints=trafficLinePoints(trafficHistorySamples,item.index,item.name,'rxBytesPerSecond');
      return <div key={'history-'+item.index} style={{marginTop:9,padding:8,borderRadius:7,background:'var(--surface-2,rgba(148,163,184,.06))'}}>
       <b style={{fontSize:12}}>24-hour rate trend · {item.name||'Interface '+item.index}</b>
       {uploadPoints.length||downloadPoints.length?<svg viewBox="0 0 600 120" role="img" aria-label={'Local upload and download rate trend for '+(item.name||'interface '+item.index)} style={{display:'block',width:'100%',height:100,marginTop:5}}>
