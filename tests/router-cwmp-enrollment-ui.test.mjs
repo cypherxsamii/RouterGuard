@@ -87,3 +87,12 @@ test('CWMP UI identifies the TR-098 LAN interface used for a connected-device sn
  assert.ok(component.includes('interfaceIndex?:number'));
  assert.ok(component.includes('TR-098 LAN interface: {inventory.interfaceIndex}'));
 });
+
+ 
+test('traffic trend charts preserve gaps between unavailable or reset samples',()=>{
+ assert.ok(component.includes('const segments:string[][]=[];'));
+ assert.ok(component.includes('if(segment.length>=2)segments.push(segment);'));
+ assert.ok(component.includes("uploadPoints.map((points,index)=><polyline"));
+ assert.ok(component.includes("downloadPoints.map((points,index)=><polyline"));
+ assert.ok(component.includes('uploadPoints.length||downloadPoints.length'));
+});
