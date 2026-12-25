@@ -71,8 +71,9 @@ test("does not derive rates when the previous snapshot has duplicate or malforme
 
   const malformedPrevious = { interfaces: [null, [], { index: 1, bytesReceived: "100", bytesSent: "200" }] };
   const malformedResult = calculateTr181TrafficRates(current, malformedPrevious, 1000);
-  assert.equal(malformedResult.interfaces[0].rateStatus, "available");
-  assert.equal(malformedResult.interfaces[0].rxBytesPerSecond, "200");
+  assert.equal(malformedResult.interfaces[0].rateStatus, "incomplete");
+  assert.equal(malformedResult.interfaces[0].rxBytesPerSecond, null);
+  assert.equal(malformedResult.interfaces[0].txBytesPerSecond, null);
 });
 
 
