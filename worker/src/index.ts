@@ -1213,7 +1213,7 @@ export default {
     const adminAuditRoute = url.pathname === "/api/admin/audit-events";
     const adminAccountRoute = url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/");
     const adminEmailTestRoute = url.pathname === "/api/admin/email/test";
-    const adminCampaignRoute = url.pathname === "/api/admin/email/campaign/generate" || url.pathname === "/api/admin/email/campaign/preview" || url.pathname === "/api/admin/email/campaign/send";
+    const adminCampaignRoute = url.pathname === "/api/admin/email/campaign/generate" || url.pathname === "/api/admin/email/campaign/preview" || url.pathname === "/api/admin/email/campaign/send" || url.pathname === "/api/admin/email/campaign/status";
     const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/activation-keys/deactivate" || url.pathname === "/api/account/entitlement";
     const supportRequestRoute = url.pathname === "/api/support/requests";
     if (adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute || adminAuditRoute || userKeyRoute || supportRequestRoute) {
@@ -1284,6 +1284,18 @@ export default {
       if (adminCampaignRoute && request.method === "POST") {
         let body: { concept?: unknown; message?: unknown; subject?: unknown; activationKey?: unknown; recipients?: unknown; requestId?: unknown; allVerifiedUsers?: unknown };
         try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
+        if (url.pathname.endsWith("/status")) {
+          if (typeof body.requestId !== "string" || !/^[a-f0-9-]{36}$/i.test(body.requestId)) return json({ error: "A valid campaign request ID is required." }, 400, origin ?? undefined);
+          const campaign = await env.DB.prepare("SELECT id FROM campaign_sends WHERE id=? AND admin_account_id=?").bind(body.requestId,session.user.id).first<{id:string}>();
+          if (!campaign) return json({ error: "Campaign request not found." }, 404, origin ?? undefined);
+          const rows = await env.DB.prepare("SELECT email,status,error,updated_at AS updatedAt FROM campaign_send_recipients WHERE request_id=? ORDER BY email").bind(body.requestId).all<{email:string;status:string;error:string|null;updatedAt:string}>();
+          const nowMs = Date.now();
+          const results = (rows.results ?? []).map((row) => {
+            const staleSending = row.status === "sending" && nowMs - Date.parse(row.updatedAt) > 120000;
+            return { email: row.email, status: staleSending ? "unknown" : row.status, error: row.error ?? undefined };
+          });
+          return json({ requestId:body.requestId,results,sent:results.filter(row=>row.status==="sent").length,failed:results.filter(row=>row.status==="failed").length,unknown:results.filter(row=>row.status==="unknown").length,pending:results.filter(row=>row.status==="pending").length,sending:results.filter(row=>row.status==="sending").length },200,origin ?? undefined);
+        }
         if (url.pathname.endsWith("/generate")) {
           const concept = typeof body.concept === "string" ? body.concept.trim() : "";
           if (!concept || concept.length > 5000) return json({ error: "Describe the campaign concept in 1 to 5,000 characters." }, 400, origin ?? undefined);
@@ -1334,17 +1346,29 @@ export default {
           if (allowed.size !== recipients.length) { await env.DB.prepare("DELETE FROM campaign_sends WHERE id=?").bind(body.requestId).run(); return json({ error: "One or more recipients are not verified registered user accounts." }, 400, origin ?? undefined); }
         }
         if (!recipients.length) { await env.DB.prepare("DELETE FROM campaign_sends WHERE id=?").bind(body.requestId).run(); return json({ error: "No verified user accounts are available." }, 400, origin ?? undefined); }
+        try {
+          for (const email of recipients) await env.DB.prepare("INSERT INTO campaign_send_recipients (request_id,email,status,updated_at) VALUES (?,?,'pending',?)").bind(body.requestId,email,now).run();
+        } catch {
+          await env.DB.prepare("DELETE FROM campaign_sends WHERE id=? AND admin_account_id=?").bind(body.requestId,session.user.id).run();
+          return json({ error: "Campaign delivery could not be initialized. No email was sent." }, 500, origin ?? undefined);
+        }
         const results: Array<{email:string;status:"sent"|"failed";error?:string}> = [];
         for (let offset = 0; offset < recipients.length; offset += 3) {
-          const batch = await Promise.allSettled(recipients.slice(offset, offset + 3).map(async (to) => {
+          const batchEmails = recipients.slice(offset, offset + 3);
+          await env.DB.batch(batchEmails.map(email => env.DB.prepare("UPDATE campaign_send_recipients SET status='sending',error=NULL,updated_at=? WHERE request_id=? AND email=? AND status='pending'").bind(new Date().toISOString(),body.requestId,email)));
+          const batch = await Promise.allSettled(batchEmails.map(async (to) => {
             await sendCampaignGmail(env, to, draft);
             return to;
           }));
-          batch.forEach((result, index) => {
-            const email = recipients[offset + index];
-            results.push(result.status === "fulfilled" ? { email, status: "sent" } :
-              { email, status: "failed", error: result.reason instanceof Error ? result.reason.message.slice(0, 180) : "Delivery failed." });
-          });
+          for (let index = 0; index < batch.length; index++) {
+            const result = batch[index];
+            const email = batchEmails[index];
+            const outcome = result.status === "fulfilled" ? { email, status: "sent" as const } :
+              { email, status: "failed" as const, error: result.reason instanceof Error ? result.reason.message.slice(0, 180) : "Delivery failed." };
+            results.push(outcome);
+            await env.DB.prepare("UPDATE campaign_send_recipients SET status=?,error=?,updated_at=? WHERE request_id=? AND email=?")
+              .bind(outcome.status,outcome.error ?? null,new Date().toISOString(),body.requestId,email).run();
+          }
         }
         const sent = results.filter((result) => result.status === "sent").length;
         const failed = results.length - sent;
