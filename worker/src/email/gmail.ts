@@ -8,6 +8,18 @@ export interface GmailEnv {
   ROUTERGUARD_LOGO_URL: string;
 }
 
+const SMTP_OPERATION_TIMEOUT_MS = 10_000;
+
+function withSmtpTimeout<T>(operation: Promise<T>, label: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Gmail SMTP " + label + " timed out.")), SMTP_OPERATION_TIMEOUT_MS);
+    operation.then(
+      (value) => { clearTimeout(timeout); resolve(value); },
+      (error) => { clearTimeout(timeout); reject(error); }
+    );
+  });
+}
+
 function safeHeader(value: string): string {
   return value.replace(/[\r\n]/g, "").trim();
 }
@@ -32,7 +44,7 @@ class SmtpSession {
     let response = "";
     while (true) {
       while (!this.buffer.includes("\r\n")) {
-        const part = await this.reader.read();
+        const part = await withSmtpTimeout(this.reader.read(), "response");
         if (part.done) throw new Error("Gmail SMTP connection closed unexpectedly.");
         this.buffer += this.decoder.decode(part.value, { stream: true });
       }
@@ -45,7 +57,7 @@ class SmtpSession {
   }
 
   async command(command: string, expected: number[]): Promise<string> {
-    await this.writer.write(this.encoder.encode(command + "\r\n"));
+    await withSmtpTimeout(this.writer.write(this.encoder.encode(command + "\r\n")), "write");
     const response = await this.readResponse();
     const code = Number(response.slice(0, 3));
     if (!expected.includes(code)) throw new Error("Gmail SMTP rejected a command (code " + code + ").");
