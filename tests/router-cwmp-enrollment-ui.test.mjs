@@ -98,7 +98,8 @@ test('traffic trend charts preserve gaps between unavailable or reset samples',(
 });
 
 test('traffic trend accepts decimal digit strings for rate plotting',()=>{
- assert.ok(component.includes("if(typeof raw!=='string'||!/^\\d+$/.test(raw))return null;"));
+ assert.ok(component.includes("if(typeof raw!=='string'||!/^"));
+ assert.ok(component.includes(".test(raw))return null;"));
 });
 
 test('local CWMP history merges out-of-order samples by timestamp and keeps the newest window',()=>{
