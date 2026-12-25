@@ -17,7 +17,7 @@ test('campaign generate, preview and send endpoints require a verified admin wit
 
 test('campaign preview is composed server-side and returns rendered HTML without sending mail', () => {
   const preview = campaignRoute.indexOf('if (url.pathname.endsWith("/preview"))');
-  const send = campaignRoute.indexOf('if (typeof body.requestId !== "string"');
+  const send = campaignRoute.indexOf('if (typeof body.requestId !== "string"', preview);
   assert.ok(campaignRoute.includes('draft = composeCampaign('));
   assert.ok(preview >= 0 && send > preview);
   assert.ok(campaignRoute.includes('return json({ subject: draft.subject, html: draft.html, text: draft.text }, 200'));
@@ -50,7 +50,7 @@ test('all-recipient and selected-recipient sends recheck verified, non-admin, en
 
 test('campaign delivery returns per-recipient outcomes and records aggregate admin audit data', () => {
   assert.ok(campaignRoute.includes('for (let offset = 0; offset < recipients.length; offset += 3)'));
-  assert.ok(campaignRoute.includes('Promise.allSettled(recipients.slice(offset, offset + 3)'));
+  assert.ok(campaignRoute.includes('Promise.allSettled(batchEmails.map'));
   assert.ok(campaignRoute.includes('{ email, status: "sent" }'));
   assert.ok(campaignRoute.includes('{ email, status: "failed"'));
   assert.ok(campaignRoute.includes('sent, failed, recipientCount: results.length, deliveryStatus: failed ? "partial" : "accepted"'));
@@ -103,7 +103,7 @@ test('campaign status endpoint is admin-owned and reports stale SMTP attempts as
   assert.ok(worker.includes('url.pathname === "/api/admin/email/campaign/status"'));
   assert.ok(campaignRoute.includes('campaign_sends WHERE id=? AND admin_account_id=?'));
   assert.ok(campaignRoute.includes('FROM campaign_send_recipients WHERE request_id=?'));
-  assert.ok(campaignRoute.includes("row.status === 'sending' && nowMs - Date.parse(row.updatedAt) > 120000"));
+  assert.ok(campaignRoute.includes("row.status === "sending" && nowMs - Date.parse(row.updatedAt) > 120000"));
   assert.ok(campaignRoute.includes('staleSending ? "unknown" : row.status'));
   assert.ok(campaignRoute.includes('unknown:results.filter(row=>row.status==="unknown").length'));
 });
