@@ -2,7 +2,7 @@ const MAX_RATE_INTERVAL_MS = 60 * 60 * 1000;
 const MIN_RATE_INTERVAL_MS = 1000;
 
 function validCounter(value) {
-  if (typeof value !== "string" || !/^\\d{1,20}$/.test(value)) return null;
+  if (typeof value !== "string" || !/^\d{1,20}$/.test(value)) return null;
   try {
     const parsed = BigInt(value);
     return parsed <= 18446744073709551615n ? parsed : null;
