@@ -78,3 +78,15 @@ test('CWMP ACS rechecks router quota before accepting another authenticated rout
  assert.ok(route.includes('retireCwmpEnrollmentsOverEntitlement(env, quotaNow, enrollment.account_id)'));
  assert.ok(route.includes('if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();'));
 });
+
+test('activation redemption is idempotent after a committed response is lost',()=>{
+ const route=worker.split('if (url.pathname === "/api/activation-keys/redeem" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/activation-keys/deactivate"')[0]??'';
+ const existing=route.indexOf('const existing = await env.DB.prepare("SELECT a.id AS activationId');
+ const eligibility=route.indexOf('if (key.status !== "active"');
+ const reserve=route.indexOf('UPDATE activation_keys SET activation_count=activation_count+1');
+ assert.ok(existing>=0,'look up the current account activation');
+ assert.ok(eligibility>existing,'return an existing active activation before rejecting a fully used key');
+ assert.ok(reserve>eligibility,'reserve a new activation only after the idempotency check');
+ assert.ok(route.includes('activationId:existing.activationId'));
+ assert.ok(route.includes("k.status='active' AND k.expires_at>?"));
+});
