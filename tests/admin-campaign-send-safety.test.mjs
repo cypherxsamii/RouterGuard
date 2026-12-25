@@ -79,7 +79,9 @@ test('failed-recipient retry creates a fresh preview and includes only failed ad
   assert.ok(retry.includes("result.status==='failed'"));
   assert.ok(retry.includes('setCampaignRequestId(crypto.randomUUID())'));
   assert.ok(retry.includes('setRecipientMode(\'selected\')'));
-  assert.ok(retry.includes('setCampaignRecipients(failedRecipients)'));
+  assert.ok(retry.includes('setCampaignRecipients(firstBatch)'));
+  assert.ok(retry.includes('failedRecipients.slice(0,MAX_CAMPAIGN_RECIPIENTS)'));
+  assert.ok(admin.includes('async function prepareNextCampaignRetryBatch()'));
   assert.ok(retry.includes("'/api/admin/email/campaign/preview'"));
   assert.ok(retry.includes('Previously successful recipients will not be included.'));
 });
