@@ -26,5 +26,5 @@ test("unverified vendor-family placeholders cannot enable CWMP enrollment", () =
   assert.ok(registry.includes("verificationStatus: \"not_verified\""));
   assert.ok(registry.includes('models: ["*"]'));
   assert.ok(worker.includes('const channel = integration?.managementChannels?.find'));
-  assert.ok(worker.includes('channel.protocol === "cwmp_tr069" && channel.mode === "device_initiated" && channel.state !== "unsupported"'));
+  assert.ok(worker.includes('item.protocol === "cwmp_tr069" && item.mode === "device_initiated" && item.state !== "unsupported"'));
 });
