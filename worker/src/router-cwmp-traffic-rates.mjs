@@ -33,16 +33,21 @@ export function calculateTr181TrafficRates(current, previous, elapsedMs) {
     }
     previousByIndex.set(item.index, item);
   }
-  const seenIndexes = new Set();
+  const currentIndexCounts = new Map();
+  for (const item of current.interfaces) {
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        !Number.isInteger(item.index) || item.index <= 0) continue;
+    currentIndexCounts.set(item.index, (currentIndexCounts.get(item.index) || 0) + 1);
+  }
   const interfaces = current.interfaces.map(item => {
     const safeItem = item && typeof item === "object" && !Array.isArray(item) ? item : {};
     const result = { ...safeItem, rxBytesPerSecond: null, txBytesPerSecond: null, rateStatus: "baseline" };
-    const indexValid = Number.isInteger(safeItem.index) && safeItem.index > 0 && !seenIndexes.has(safeItem.index);
+    const indexValid = Number.isInteger(safeItem.index) && safeItem.index > 0 &&
+      currentIndexCounts.get(safeItem.index) === 1;
     if (!indexValid) {
       result.rateStatus = "incomplete";
       return result;
     }
-    seenIndexes.add(safeItem.index);
     if (ambiguousPreviousIndexes.has(safeItem.index)) {
       result.rateStatus = "incomplete";
       return result;
