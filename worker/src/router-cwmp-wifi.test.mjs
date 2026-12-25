@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeTr181WifiInventoryCounts } from "./router-cwmp-wifi.mjs";
+import { normalizeTr098WifiInventoryCounts, normalizeTr181WifiInventoryCounts } from "./router-cwmp-wifi.mjs";
 
 test("normalizes bounded TR-181 Wi-Fi object counts without storing raw values", () => {
   const result = normalizeTr181WifiInventoryCounts({
@@ -26,4 +26,14 @@ test("rejects snapshots without any valid standard TR-181 Wi-Fi counts", () => {
   assert.throws(() => normalizeTr181WifiInventoryCounts({}), /unsupported/);
   assert.throws(() => normalizeTr181WifiInventoryCounts({ "Device.WiFi.RadioNumberOfEntries": "-1" }), /unsupported/);
   assert.throws(() => normalizeTr181WifiInventoryCounts(null), /invalid/);
+});
+
+test("normalizes the legacy TR-098 WLAN configuration count without exposing WLAN credentials", () => {
+  const result = normalizeTr098WifiInventoryCounts({
+    "InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries": "12"
+  });
+  assert.equal(result.dataModel, "TR-098 InternetGatewayDevice");
+  assert.deepEqual(result.wlanConfigurations, { reportedCount: 12, boundedCount: 12, truncated: false });
+  assert.equal(result.radios, null);
+  assert.throws(() => normalizeTr098WifiInventoryCounts({}), /unsupported/);
 });
