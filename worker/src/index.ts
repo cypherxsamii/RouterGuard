@@ -6,6 +6,7 @@ import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, sendCampaignG
 import { composeCampaign } from "./email/campaign";
 import { ROUTER_INTEGRATIONS } from "./router-integrations";
 import { authorizeRouterCommand } from "./router-command-policy.mjs";
+import { assessRouterCapability } from "./router-capability-assessment.mjs";
 import { issueRouterProfileAttestation, verifyRouterProfileAttestation } from "./router-profile-attestation.mjs";
 import { buildGetParameterValuesRequest, buildInformResponse, cwmpUnauthorizedResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, parseCwmpParameterValuesResponse, parseCwmpFaultResponse, readCwmpHeaderId, verifyCwmpSecret } from "./router-cwmp.mjs";
 import { assessCwmpEnrollmentEvidence } from "./router-cwmp-evidence.mjs";
@@ -886,8 +887,9 @@ export default {
       };
       const featureId = typeof body.action === "string" ? featureByAction[body.action] : undefined;
       const feature = featureId ? integration.features.find((item) => item.id === featureId) : undefined;
-      const adapterVerified = integration.verificationStatus === "verified" && integration.firmware.status === "verified";
-      const capabilityVerified = adapterVerified && (feature?.state as string | undefined) === "available";
+      const capabilityAssessment = assessRouterCapability(integration, null, featureId, null);
+      const adapterVerified = capabilityAssessment.adapterVerified && integration.firmware.status === "verified";
+      const capabilityVerified = capabilityAssessment.capabilityVerified;
       const decision = authorizeRouterCommand({
         routerProfileId: body.routerProfileId,
         gateway: body.gateway,
@@ -911,6 +913,7 @@ export default {
           adapterStatus: integration.verificationStatus,
           firmwareStatus: integration.firmware.status,
           featureStatus: feature?.state ?? "unknown",
+          capabilityAssessment,
           nextStep: "Complete exact-model and firmware adapter verification before RouterGuard can authorize a browser-side router operation. No router request was made."
         }, decision.code === "plan_required" ? 403 : 409, origin ?? undefined);
       }
