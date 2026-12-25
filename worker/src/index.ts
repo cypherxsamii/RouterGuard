@@ -888,10 +888,11 @@ export default {
       const featureId = typeof body.action === "string" ? featureByAction[body.action] : undefined;
       const feature = featureId ? integration.features.find((item) => item.id === featureId) : undefined;
       const routerEvidence = await env.DB.prepare(
-        "SELECT observed_manufacturer AS observedManufacturer,observed_product_class AS observedProductClass,observed_serial_number AS observedSerialNumber,last_inform_at AS lastInformAt,device_info_json AS deviceInfoJson,device_info_updated_at AS deviceInfoUpdatedAt FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status='connected' AND expires_at>? ORDER BY last_inform_at DESC LIMIT 1"
+        "SELECT expected_serial_number AS expectedSerialNumber,observed_manufacturer AS observedManufacturer,observed_product_class AS observedProductClass,observed_serial_number AS observedSerialNumber,last_inform_at AS lastInformAt,device_info_json AS deviceInfoJson,device_info_updated_at AS deviceInfoUpdatedAt FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status='connected' AND expires_at>? ORDER BY last_inform_at DESC LIMIT 1"
       ).bind(session.user.id, body.routerProfileId, now).first<{
         observedManufacturer: string | null;
         observedProductClass: string | null;
+        expectedSerialNumber: string | null;
         observedSerialNumber: string | null;
         lastInformAt: string | null;
         deviceInfoJson: string | null;
@@ -909,13 +910,17 @@ export default {
       const reportedModel = routerEvidence?.observedProductClass ?? null;
       const reportedFirmware = typeof deviceInfo?.softwareVersion === "string" ? deviceInfo.softwareVersion : null;
       const reportedHardwareRevision = typeof deviceInfo?.hardwareVersion === "string" ? deviceInfo.hardwareVersion : null;
+      const exactSerialIdentity = Boolean(routerEvidence?.expectedSerialNumber && routerEvidence?.observedSerialNumber && routerEvidence.expectedSerialNumber.trim().toLowerCase() === routerEvidence.observedSerialNumber.trim().toLowerCase());
+      const deviceInfoManufacturerMatches = Boolean(typeof deviceInfo?.manufacturer === "string" && typeof routerEvidence?.observedManufacturer === "string" && deviceInfo.manufacturer.trim().toLowerCase() === routerEvidence.observedManufacturer.trim().toLowerCase());
       const exactModelIdentity = Boolean(
         routerEvidence?.observedManufacturer?.toLowerCase() === integration.manufacturer.toLowerCase() &&
         reportedModel && integration.models.some((model) => model !== "*" && model.toLowerCase() === reportedModel.toLowerCase()) &&
-        routerEvidence?.observedSerialNumber
+        exactSerialIdentity && deviceInfoManufacturerMatches
       );
       const routerIdentityVerified = Boolean(exactModelIdentity && freshAuthenticatedInform && freshDeviceInfo);
       const capabilityAssessment = assessRouterCapability(integration, reportedModel, featureId, reportedFirmware, reportedHardwareRevision);
+      if (!exactSerialIdentity) capabilityAssessment.reasons.unshift("The authenticated router serial must exactly match the serial enrolled for this account profile.");
+      if (!deviceInfoManufacturerMatches) capabilityAssessment.reasons.unshift("Read-only DeviceInfo manufacturer must match the authenticated Inform manufacturer.");
       if (!routerIdentityVerified) capabilityAssessment.reasons.unshift("A fresh authenticated CWMP Inform and DeviceInfo snapshot for this exact account profile is required.");
       const adapterVerified = capabilityAssessment.adapterVerified && integration.firmware.status === "verified";
       const capabilityVerified = routerIdentityVerified && capabilityAssessment.capabilityVerified;
