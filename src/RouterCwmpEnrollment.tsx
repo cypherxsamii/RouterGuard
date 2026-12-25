@@ -195,7 +195,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
        {uploadPoints&&<polyline points={uploadPoints} fill="none" stroke="#0ea5e9" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>}
        {downloadPoints&&<polyline points={downloadPoints} fill="none" stroke="#16a34a" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>}
       </svg>:<small>Collecting at least two valid rate samples for this interface.</small>}
-      <small><text>Upload</text> <text color="#0ea5e9">●</text> · <text>Download</text> <text color="#16a34a">●</text> · bytes per second</small>
+      <small><span style={{color:'#0ea5e9'}}>● Upload</span> · <span style={{color:'#16a34a'}}>● Download</span> · bytes per second</small>
      </div>;
     })}
    </div>}
