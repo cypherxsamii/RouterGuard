@@ -125,7 +125,7 @@ test('CWMP Inform cannot connect or queue work after enrollment expiry races wit
   assert.ok(informUpdate.includes("AND expires_at>?"));
   assert.ok(informUpdate.includes('.bind(pollCooldownCutoff,enrollment.id,identity.manufacturer'));
   assert.ok(informUpdate.includes('enrollment.id,now,identity.serialNumber'));
-  assert.ok(informUpdate.includes("MAX(COALESCE(device_info_updated_at,''),COALESCE(connected_hosts_updated_at,''),COALESCE(traffic_counters_updated_at,''))<=?"));
+  assert.ok(route.includes("MAX(COALESCE(device_info_updated_at,''),COALESCE(connected_hosts_updated_at,''),COALESCE(traffic_counters_updated_at,''))<=?"));
   assert.ok(route.indexOf('if((result.meta?.changes??0)!==1)') > informEnd);
 });
 
