@@ -12,9 +12,10 @@ test('device, traffic and compatibility navigation use separate page components'
 });
 
 test('device and traffic pages do not invent telemetry when no router adapter is verified',()=>{
- assert.ok(pages.includes('No verified device inventory'));
- assert.ok(pages.includes('Traffic telemetry is not available'));
- assert.ok(pages.includes('will not fabricate rates, graphs or usage totals'));
+ assert.ok(pages.includes('Router web interface'));
+ assert.ok(!pages.includes('No verified device inventory'));
+ assert.ok(!pages.includes('Traffic telemetry is not available'));
+ assert.ok(!pages.includes('Selected range: {range}'));
 });
 
 test('compatibility report exports only router identity and capability data',()=>{
@@ -30,6 +31,9 @@ test('device and traffic workspaces render authenticated CWMP snapshots for the 
  assert.ok(pages.includes('RouterCwmpTelemetry profileId={profileId} mfaEnabled={mfaEnabled} view="traffic"'));
  assert.ok(telemetry.includes("credentials:'include'"));
  assert.ok(telemetry.includes('item?.routerProfileId===profileId'));
+ assert.ok(telemetry.includes("candidate?.evidence?.channelStatus==='authenticated_fresh'"));
+ assert.ok(telemetry.includes('now-informAt<=5*60*1000'));
+ assert.ok(telemetry.includes('Telemetry withheld: router identity evidence is not ready'));
  assert.ok(telemetry.includes("item.status==='connected'"));
  assert.ok(telemetry.includes('mfaEnabled'));
  assert.ok(telemetry.includes('connectedHostsJson'));
