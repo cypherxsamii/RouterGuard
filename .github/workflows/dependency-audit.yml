@@ -1,0 +1,86 @@
+name: Dependency security audit
+
+on:
+  pull_request:
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "worker/package.json"
+      - "worker/package-lock.json"
+      - ".github/workflows/dependency-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Audit web application dependencies
+        run: |
+          npm install
+          npm audit --json > /tmp/web-audit.json || true
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const report = JSON.parse(fs.readFileSync("/tmp/web-audit.json", "utf8"));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          const lines = [
+            "### Web application dependency audit",
+            "",
+            `Total: ${counts.total ?? "unknown"} | Critical: ${counts.critical ?? 0} | High: ${counts.high ?? 0} | Moderate: ${counts.moderate ?? 0} | Low: ${counts.low ?? 0}`,
+            "",
+            "| Package | Severity | Direct | Fix available |",
+            "|---|---:|---:|---|"
+          ];
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            lines.push(`| ${name} | ${item.severity} | ${item.isDirect ? "yes" : "no"} | ${item.fixAvailable ? JSON.stringify(item.fixAvailable) : "no"} |`);
+          }
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          NODE
+          npm audit --omit=dev --json > /tmp/web-production-audit.json || true
+
+      - name: Audit Worker dependencies
+        working-directory: worker
+        run: |
+          npm install
+          npm audit --json > /tmp/worker-audit.json || true
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const report = JSON.parse(fs.readFileSync("/tmp/worker-audit.json", "utf8"));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          const lines = [
+            "### Cloudflare Worker dependency audit",
+            "",
+            `Total: ${counts.total ?? "unknown"} | Critical: ${counts.critical ?? 0} | High: ${counts.high ?? 0} | Moderate: ${counts.moderate ?? 0} | Low: ${counts.low ?? 0}`,
+            "",
+            "| Package | Severity | Direct | Fix available |",
+            "|---|---:|---:|---|"
+          ];
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            lines.push(`| ${name} | ${item.severity} | ${item.isDirect ? "yes" : "no"} | ${item.fixAvailable ? JSON.stringify(item.fixAvailable) : "no"} |`);
+          }
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          NODE
+          npm audit --omit=dev --json > /tmp/worker-production-audit.json || true
+
+      - name: Upload complete audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: routerguard-dependency-audit
+          path: |
+            /tmp/web-audit.json
+            /tmp/web-production-audit.json
+            /tmp/worker-audit.json
+            /tmp/worker-production-audit.json
+          if-no-files-found: error
+          retention-days: 14
