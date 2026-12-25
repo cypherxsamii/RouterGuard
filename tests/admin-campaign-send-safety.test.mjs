@@ -114,3 +114,23 @@ test('admin panel checks campaign status after interrupted sends and warns again
   assert.ok(admin.includes('Do not resend until the campaign status is checked.'));
   assert.ok(admin.includes('Check campaign status'));
 });
+
+
+test('campaign history is restricted to the signed-in MFA admin and returns only their latest twenty campaigns', () => {
+  const historyRoute = worker.split('if (adminCampaignRoute && request.method === "GET" && url.pathname.endsWith("/history"))')[1]?.split('if (adminCampaignRoute && request.method === "POST")')[0] ?? '';
+  assert.ok(adminGate.includes('url.pathname === "/api/admin/email/campaign/history"'));
+  assert.ok(historyRoute.includes('WHERE c.admin_account_id=?'));
+  assert.ok(historyRoute.includes('ORDER BY c.created_at DESC LIMIT 20'));
+  assert.ok(historyRoute.includes("r.status='sent'"));
+  assert.ok(historyRoute.includes("r.status='failed'"));
+  assert.ok(historyRoute.includes("r.status='sending' AND julianday('now')-julianday(r.updated_at)>2.0/1440.0"));
+  assert.ok(historyRoute.includes('return json({ campaigns: rows.results ?? [] }'));
+});
+
+test('admin panel restores campaign history and loads an individual saved delivery report', () => {
+  assert.ok(admin.includes("request('/api/admin/email/campaign/history')"));
+  assert.ok(admin.includes("request('/api/admin/email/campaign/status',{requestId})"));
+  assert.ok(admin.includes('Recent campaign history'));
+  assert.ok(admin.includes('Load report'));
+  assert.ok(admin.includes('loadCampaignHistory();'));
+});
