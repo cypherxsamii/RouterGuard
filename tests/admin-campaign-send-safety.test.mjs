@@ -171,3 +171,15 @@ test('send-to-all campaigns enforce the same 100-recipient cap as selected and r
   assert.ok(admin.includes("const MAX_CAMPAIGN_RECIPIENTS=100"));
   assert.ok(admin.includes("Select up to '+MAX_CAMPAIGN_RECIPIENTS+' recipients per campaign."));
 });
+
+
+test('campaign delivery prunes completed history beyond 100 per admin but preserves in-flight SMTP attempts', () => {
+  const sendRoute = worker.slice(worker.indexOf('const campaignClaim ='), worker.indexOf('if (userKeyRoute)'));
+  assert.ok(sendRoute.includes('DELETE FROM campaign_sends WHERE admin_account_id=? AND id IN ('));
+  assert.ok(sendRoute.includes('ORDER BY c.created_at DESC,c.id DESC LIMIT -1 OFFSET 100'));
+  assert.ok(sendRoute.includes("r.status IN ('pending','sending')"));
+  assert.ok(sendRoute.includes('Campaign history retention cleanup failed.'));
+  const retentionDelete = sendRoute.indexOf('DELETE FROM campaign_sends WHERE admin_account_id=?');
+  assert.ok(retentionDelete > sendRoute.indexOf('await recordAdminAudit(env, session.user.id, "campaign_delivery_attempted"'));
+  assert.ok(retentionDelete < sendRoute.indexOf('return json({ status: failed ? "partial" : "accepted"'));
+});
