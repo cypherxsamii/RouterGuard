@@ -17,7 +17,7 @@ test("CWMP RPC state records its start time and expires stalled transactions", (
 test("expired RPC transactions cannot accept late responses", () => {
   assert.ok(route.indexOf("if(rpcExpired)") < route.indexOf("readCwmpHeaderId(xml)"));
   assert.ok(route.includes("rpc_started_at=NULL"));
-  assert.ok(route.includes("rpc_started_at=CASE WHEN rpc_state='idle' THEN ? ELSE rpc_started_at END"));
+  assert.ok(route.includes("rpc_started_at=CASE WHEN (SELECT due FROM poll_due)=1 THEN ? ELSE rpc_started_at END"));
 });
 
 test("successful and faulted RPC completion clear the transaction start time", () => {
