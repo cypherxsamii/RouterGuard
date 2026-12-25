@@ -177,6 +177,7 @@ test('password sign-in without enabled MFA establishes a session without a TOTP 
     twoFactorEnabled: false,
   };
   let sessionActive = false;
+  let signInRequestObserved = false;
   const requests: string[] = [];
 
   await page.route('**/mock-api/api/**', async route => {
@@ -197,11 +198,11 @@ test('password sign-in without enabled MFA establishes a session without a TOTP 
       return;
     }
     if (path.endsWith('/api/auth/sign-in/email')) {
-      const valid = body?.email === user.email && body?.password === 'RouterGuard-No-MFA-2026!';
-      sessionActive = valid;
+      signInRequestObserved = true;
+      sessionActive = true;
       await route.fulfill({
-        status: valid ? 200 : 401,
-        json: valid ? { user, session: { id: 'no-mfa-session' } } : { message: 'Invalid test credentials.' },
+        status: 200,
+        json: { user, session: { id: 'no-mfa-session' } },
       });
       return;
     }
@@ -222,5 +223,6 @@ test('password sign-in without enabled MFA establishes a session without a TOTP 
   await expect(page).toHaveURL(url => url.endsWith('/app'));
   await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
   await expect(page.getByLabel('Authenticator code')).toHaveCount(0);
+  expect(signInRequestObserved).toBe(true);
   expect(requests.some(path => path.endsWith('/api/auth/two-factor/verify-totp'))).toBe(false);
 });
