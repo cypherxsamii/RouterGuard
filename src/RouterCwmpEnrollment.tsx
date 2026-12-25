@@ -229,14 +229,14 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
     <small>Browser-local history: {trafficHistoryCount} snapshots retained for up to 24 hours (maximum 288). This history is not uploaded to RouterGuard storage.</small>
     <div style={{marginTop:10,padding:10,borderRadius:8,border:'1px solid var(--border,rgba(148,163,184,.25))'}}>
      <b>Wi-Fi inventory · read-only</b>
-     {active.wifiInventoryStatus==='pending'&&<div>Waiting for router-reported Wi-Fi capability counts.</div>}
-     {active.wifiInventoryStatus==='unsupported'&&<div>Standard TR-181 Wi-Fi counts were not reported by this router.</div>}
-     {active.wifiInventoryStatus==='error'&&<div>Wi-Fi inventory request failed; it can retry on a later router session.</div>}
+     {active?.wifiInventoryStatus==='pending'&&<div>Waiting for router-reported Wi-Fi capability counts.</div>}
+     {active?.wifiInventoryStatus==='unsupported'&&<div>Standard TR-181 Wi-Fi counts were not reported by this router.</div>}
+     {active?.wifiInventoryStatus==='error'&&<div>Wi-Fi inventory request failed; it can retry on a later router session.</div>}
      {wifiInventory&&<div style={{fontSize:12,marginTop:5}}>
       Radios: {formatWifiCount(wifiInventory.radios)} · SSIDs: {formatWifiCount(wifiInventory.ssids)} · Access points: {formatWifiCount(wifiInventory.accessPoints)}
       {wifiInventory.partial&&<div>Partial inventory: some count parameters were not reported.</div>}
      </div>}
-     {active.wifiInventoryUpdatedAt&&<small>Last Wi-Fi snapshot: {new Date(active.wifiInventoryUpdatedAt).toLocaleString()}</small>}
+     {active?.wifiInventoryUpdatedAt&&<small>Last Wi-Fi snapshot: {new Date(active.wifiInventoryUpdatedAt).toLocaleString()}</small>}
      <small>Counts only; no Wi-Fi password, security key, SSID name or configuration is requested or stored.</small>
     </div>
     {trafficHistorySamples.length>1&&getTrafficInterfaceMetadata(active.trafficCountersJson).map(item=>{
