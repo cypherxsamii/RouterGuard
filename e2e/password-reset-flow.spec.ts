@@ -33,7 +33,7 @@ test('password recovery request stays generic and a valid reset returns to sign-
     token: 'single-use-test-token',
   });
   await page.getByRole('button', { name: 'Go to login' }).click();
-  await expect(page).toHaveURL(/\\/signin$/);
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/signin');
 });
 
 test('expired password-reset token keeps the user out of the success state', async ({ page }) => {
