@@ -8,8 +8,8 @@ const entitlementStart = worker.indexOf('if (url.pathname === "/api/account/enti
 const entitlementRoute = worker.slice(entitlementStart, worker.indexOf('\n      }', entitlementStart) + 8);
 const deactivationStart = worker.indexOf('if (url.pathname === "/api/activation-keys/deactivate"');
 const deactivationRoute = worker.slice(deactivationStart, worker.indexOf('if (url.pathname === "/api/account/entitlement"', deactivationStart));
-const revokeStart = worker.indexOf('if (url.pathname.endsWith("/revoke")');
-const revokeRoute = worker.slice(revokeStart, worker.indexOf('if (url.pathname.endsWith("/reopen")', revokeStart));
+const revokeStart = worker.indexOf('const revokeMatch = url.pathname.match');
+const revokeRoute = worker.slice(revokeStart, worker.indexOf('const reopenMatch = url.pathname.match', revokeStart));
 const reconciliationStart = worker.indexOf('async function retireCwmpEnrollmentsOverEntitlement');
 const reconciliation = worker.slice(reconciliationStart, worker.indexOf('\n}\n\nasync function recordAdminAudit', reconciliationStart));
 
