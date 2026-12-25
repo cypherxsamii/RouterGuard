@@ -19,11 +19,20 @@ export function calculateTr181TrafficRates(current, previous, elapsedMs) {
   if (!current || !Array.isArray(current.interfaces)) throw new Error("invalid_current_traffic_snapshot");
   const intervalValid = Number.isSafeInteger(elapsedMs) &&
     elapsedMs >= MIN_RATE_INTERVAL_MS && elapsedMs <= MAX_RATE_INTERVAL_MS;
-  const previousByIndex = new Map(
-    (previous && Array.isArray(previous.interfaces) ? previous.interfaces : [])
-      .filter(item => Number.isInteger(item.index) && item.index > 0)
-      .map(item => [item.index, item])
-  );
+  const previousByIndex = new Map();
+  const ambiguousPreviousIndexes = new Set();
+  const previousInterfaces = previous && Array.isArray(previous.interfaces) ? previous.interfaces : [];
+  for (const item of previousInterfaces) {
+    if (!item || typeof item !== "object" || Array.isArray(item) ||
+        !Number.isInteger(item.index) || item.index <= 0) continue;
+    if (ambiguousPreviousIndexes.has(item.index)) continue;
+    if (previousByIndex.has(item.index)) {
+      previousByIndex.delete(item.index);
+      ambiguousPreviousIndexes.add(item.index);
+      continue;
+    }
+    previousByIndex.set(item.index, item);
+  }
   const seenIndexes = new Set();
   const interfaces = current.interfaces.map(item => {
     const safeItem = item && typeof item === "object" && !Array.isArray(item) ? item : {};
@@ -34,6 +43,10 @@ export function calculateTr181TrafficRates(current, previous, elapsedMs) {
       return result;
     }
     seenIndexes.add(safeItem.index);
+    if (ambiguousPreviousIndexes.has(safeItem.index)) {
+      result.rateStatus = "incomplete";
+      return result;
+    }
     const prior = previousByIndex.get(safeItem.index);
     if (!intervalValid || !prior || (safeItem.name && prior.name && safeItem.name !== prior.name)) return result;
     const currentRx = validCounter(item.bytesReceived);
