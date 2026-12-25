@@ -907,7 +907,7 @@ export default {
       const informTime = Date.parse(routerEvidence?.lastInformAt ?? "");
       const deviceInfoTime = Date.parse(routerEvidence?.deviceInfoUpdatedAt ?? "");
       const freshAuthenticatedInform = Number.isFinite(informTime) && informTime <= Date.now() && Date.now() - informTime <= 5 * 60 * 1000;
-      const freshDeviceInfo = Number.isFinite(deviceInfoTime) && deviceInfoTime <= Date.now() && Date.now() - deviceInfoTime <= 10 * 60 * 1000;
+      const freshDeviceInfo = Number.isFinite(deviceInfoTime) && deviceInfoTime <= Date.now() && Date.now() - deviceInfoTime <= 5 * 60 * 1000;
       const reportedModel = routerEvidence?.observedProductClass ?? null;
       const reportedFirmware = typeof deviceInfo?.softwareVersion === "string" ? deviceInfo.softwareVersion : null;
       const reportedHardwareRevision = typeof deviceInfo?.hardwareVersion === "string" ? deviceInfo.hardwareVersion : null;
