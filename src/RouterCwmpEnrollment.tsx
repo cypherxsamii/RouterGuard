@@ -123,7 +123,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  },[mfaEnabled]);
  useEffect(()=>{
   const active=enrollments.find(item=>item.routerProfileId===profileId&&item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now());
- const wifiInventory=parseWifiInventory(active?.wifiInventoryJson??null);
+
   if(!active){setTrafficHistoryCount(0);setTrafficHistorySamples([]);return;}
   try{
    const raw=window.localStorage.getItem(TRAFFIC_HISTORY_KEY);
@@ -166,6 +166,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setMessage('Copied.');}catch{setMessage('Clipboard access is blocked. Select and copy the value manually.');}}
  if(!supported||!profileId)return null;
  const active=enrollments.find(item=>item.routerProfileId===profileId&&item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now());
+ const wifiInventory=parseWifiInventory(active?.wifiInventoryJson??null);
  return <section style={{display:'grid',gap:10,padding:14,border:'1px solid var(--border,#334155)',borderRadius:12,marginBottom:14}}>
   <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><ShieldCheck size={17}/><b>Customer-side secure router connection (TR-069)</b><span style={{fontSize:12,opacity:.75}}>No PC agent / no extra gateway</span></div>
   <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard. This is a management connection, not an inline traffic gateway. Exact HG8546M firmware support and editable ACS settings are not yet verified.</p>
