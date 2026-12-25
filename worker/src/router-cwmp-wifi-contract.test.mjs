@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const worker = await readFile(new URL("./index.ts", import.meta.url), "utf8");
-const migration = await readFile(new URL("../migrations/0019_router_cwmp_wifi_inventory.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../migrations/0018_router_cwmp_wifi_inventory.sql", import.meta.url), "utf8");
 const ui = await readFile(new URL("../../src/RouterCwmpEnrollment.tsx", import.meta.url), "utf8");
 const verifier = await readFile(new URL("../scripts/verify-migrations.mjs", import.meta.url), "utf8");
 
