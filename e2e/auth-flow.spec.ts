@@ -93,7 +93,7 @@ test('OTP signup, password setup, MFA sign-in, workspace access and logout', asy
   // Model a user who enables authenticator MFA after completing public signup.
   user.twoFactorEnabled = true;
   // Sign-out already redirects to /signin; wait for that navigation instead of starting a competing goto.
-  await expect(page).toHaveURL(/\\/signin$/);
+  await expect(page).toHaveURL(/\/signin$/);
   await page.getByLabel('Email address').fill(user.email);
   await page.locator('input[autocomplete="current-password"]').fill('RouterGuard-Test-2026!');
   await page.getByRole('button', { name: 'Sign in to account' }).click();
