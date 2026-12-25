@@ -56,3 +56,18 @@ test("does not derive rates for malformed or duplicate current interface indexes
   assert.equal(malformedResult.interfaces[0].rateStatus, "incomplete");
   assert.equal(malformedResult.interfaces[1].rateStatus, "incomplete");
 });
+
+test("does not derive rates when the previous snapshot has duplicate or malformed interface rows", () => {
+  const current = snapshot("300", "500");
+  const previous = snapshot("100", "200");
+  previous.interfaces.push({ ...previous.interfaces[0], bytesReceived: "250", bytesSent: "350" });
+  const duplicateResult = calculateTr181TrafficRates(current, previous, 1000);
+  assert.equal(duplicateResult.interfaces[0].rateStatus, "incomplete");
+  assert.equal(duplicateResult.interfaces[0].rxBytesPerSecond, null);
+  assert.equal(duplicateResult.interfaces[0].txBytesPerSecond, null);
+
+  const malformedPrevious = { interfaces: [null, [], { index: 1, bytesReceived: "100", bytesSent: "200" }] };
+  const malformedResult = calculateTr181TrafficRates(current, malformedPrevious, 1000);
+  assert.equal(malformedResult.interfaces[0].rateStatus, "available");
+  assert.equal(malformedResult.interfaces[0].rxBytesPerSecond, "200");
+});
