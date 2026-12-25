@@ -18,10 +18,10 @@ const verifiedIntegration = () => ({
 const assess = (integration = verifiedIntegration(), overrides = {}) =>
   assessRouterCapability(
     integration,
-    overrides.model ?? "HG8546M",
-    overrides.featureId ?? "router_status",
-    overrides.firmwareVersion ?? "V1.2.3",
-    overrides.hardwareRevision ?? "R1"
+    Object.hasOwn(overrides, "model") ? overrides.model : "HG8546M",
+    Object.hasOwn(overrides, "featureId") ? overrides.featureId : "router_status",
+    Object.hasOwn(overrides, "firmwareVersion") ? overrides.firmwareVersion : "V1.2.3",
+    Object.hasOwn(overrides, "hardwareRevision") ? overrides.hardwareRevision : "R1"
   );
 
 test("capability is verified only when exact model, tested firmware, tested hardware and adapter all match", () => {
