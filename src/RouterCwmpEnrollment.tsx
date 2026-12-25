@@ -117,13 +117,15 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    {active.trafficCountersJson&&<div style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
     <b style={{fontSize:13}}>Ethernet traffic counters (TR-181 read-only snapshot)</b>
     <small>These are cumulative counters reported by the router, not live packet inspection or calculated bandwidth rates. Values are kept as exact decimal strings to preserve 64-bit precision.</small>
-    {(()=>{try{const inventory=JSON.parse(active.trafficCountersJson) as {reportedCount?:number;returnedCount?:number;truncated?:boolean;interfaces?:Array<{index:number;name:string;status:string;bytesSent:string|null;bytesReceived:string|null;packetsSent:string|null;packetsReceived:string|null}>};return <div style={{display:'grid',gap:7,marginTop:7}}>
+    {(()=>{try{const inventory=JSON.parse(active.trafficCountersJson) as {reportedCount?:number;returnedCount?:number;truncated?:boolean;interfaces?:Array<{index:number;name:string;status:string;bytesSent:string|null;bytesReceived:string|null;packetsSent:string|null;packetsReceived:string|null;txBytesPerSecond?:string|null;rxBytesPerSecond?:string|null;rateStatus?:'baseline'|'available'|'counter_reset'|'incomplete'}>;sampleIntervalMs?:number|null};return <div style={{display:'grid',gap:7,marginTop:7}}>
      <small>Router interfaces: {inventory.reportedCount??0} · Valid counter records: {inventory.returnedCount??0}{inventory.truncated?' · Display limited to 16':''}</small>
      {(inventory.interfaces??[]).map(item=><div key={item.index} style={{padding:7,borderRadius:6,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
       <b style={{fontSize:12}}>{item.name||'Ethernet interface '+item.index}</b>
       <div style={{fontSize:11,opacity:.8}}>Status: {item.status}</div>
       <div style={{fontSize:12}}>Bytes sent: {item.bytesSent??'Unavailable'} · Bytes received: {item.bytesReceived??'Unavailable'}</div>
       <div style={{fontSize:12}}>Packets sent: {item.packetsSent??'Unavailable'} · Packets received: {item.packetsReceived??'Unavailable'}</div>
+      <div style={{fontSize:12}}>Upload: {item.txBytesPerSecond===null||item.txBytesPerSecond===undefined?'Calculating baseline':item.txBytesPerSecond+' B/s'} · Download: {item.rxBytesPerSecond===null||item.rxBytesPerSecond===undefined?'Calculating baseline':item.rxBytesPerSecond+' B/s'}</div>
+      <small>{item.rateStatus==='available'?'Rate derived from two authenticated snapshots':item.rateStatus==='counter_reset'?'Counter reset detected; waiting for a new baseline':item.rateStatus==='incomplete'?'Rate unavailable because a counter is missing':'Waiting for a second valid sample'}{inventory.sampleIntervalMs? ' · Sample interval: '+Math.round(inventory.sampleIntervalMs/1000)+'s':''}</small>
      </div>)}
     </div>}catch{return <small>Traffic snapshot could not be displayed safely.</small>}})()}
     {active.trafficCountersUpdatedAt&&<small>Updated: {new Date(active.trafficCountersUpdatedAt).toLocaleString()}</small>}
