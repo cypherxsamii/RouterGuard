@@ -60,12 +60,12 @@ test("Roman Urdu offer notes preserve the exact coupon code and keep the offer b
   assert.ok(draft.html.includes(">Gaurd50</div>"));
   assert.ok(!draft.html.includes(">CODE</div>"));
   assert.ok(!draft.html.includes("transform:rotate(-3deg)"));
-  assert.ok(!draft.html.includes("transform:rotate(-45deg)"));
+  assert.ok(draft.html.includes("transform:rotate(-45deg)"));
 });
 
 
 test("offer card follows the introduction and supports manual badge and artwork settings", () => {
-  const draft = composeCampaign("Hello community.\\n\\nThe special offer details are below.\\n\\nThank you for your support.", undefined, undefined, {
+  const draft = composeCampaign("Hello community.\n\nThe special offer details are below.\n\nThank you for your support.", undefined, undefined, {
     badgeAngle: -45, badgeSize: 14, badgePosition: "right", imageUrl: "https://cdn.example.test/offer.png"
   });
   const intro = draft.html.indexOf("Hello community.");
