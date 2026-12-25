@@ -77,6 +77,24 @@ test("does not derive rates when the previous snapshot has duplicate or malforme
 });
 
 
+test("does not attribute rates when interface names are duplicated in either snapshot", () => {
+  const currentDuplicate = snapshot("300", "500");
+  currentDuplicate.interfaces.push({ ...currentDuplicate.interfaces[0], index: 2, bytesReceived: "400", bytesSent: "600" });
+  const previous = snapshot("100", "200");
+  const currentResult = calculateTr181TrafficRates(currentDuplicate, previous, 1000);
+  assert.deepEqual(currentResult.interfaces.map(item => item.rateStatus), ["incomplete", "incomplete"]);
+  assert.deepEqual(currentResult.interfaces.map(item => item.rxBytesPerSecond), [null, null]);
+  assert.deepEqual(currentResult.interfaces.map(item => item.txBytesPerSecond), [null, null]);
+
+  const current = snapshot("300", "500");
+  const previousDuplicate = snapshot("100", "200");
+  previousDuplicate.interfaces.push({ ...previousDuplicate.interfaces[0], index: 2, bytesReceived: "150", bytesSent: "250" });
+  const previousResult = calculateTr181TrafficRates(current, previousDuplicate, 1000);
+  assert.equal(previousResult.interfaces[0].rateStatus, "incomplete");
+  assert.equal(previousResult.interfaces[0].rxBytesPerSecond, null);
+  assert.equal(previousResult.interfaces[0].txBytesPerSecond, null);
+});
+
 test("does not attribute rates when either snapshot lacks a stable interface name", () => {
   const currentMissing = snapshot("300", "500");
   currentMissing.interfaces[0].name = "";
