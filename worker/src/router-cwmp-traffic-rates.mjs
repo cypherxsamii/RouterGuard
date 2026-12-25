@@ -53,7 +53,16 @@ export function calculateTr181TrafficRates(current, previous, elapsedMs) {
       return result;
     }
     const prior = previousByIndex.get(safeItem.index);
-    if (!intervalValid || !prior || (safeItem.name && prior.name && safeItem.name !== prior.name)) return result;
+    if (!intervalValid || !prior) return result;
+    // Interface indexes can be reused after a router reconfiguration. Without a
+    // stable name on both snapshots, do not attribute the counter delta to the
+    // same interface; an index match alone is insufficient identity evidence.
+    if (typeof safeItem.name !== "string" || !safeItem.name ||
+        typeof prior.name !== "string" || !prior.name) {
+      result.rateStatus = "incomplete";
+      return result;
+    }
+    if (safeItem.name !== prior.name) return result;
     const currentRx = validCounter(item.bytesReceived);
     const previousRx = validCounter(prior.bytesReceived);
     const currentTx = validCounter(item.bytesSent);

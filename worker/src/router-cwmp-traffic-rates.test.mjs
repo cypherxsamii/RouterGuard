@@ -71,6 +71,26 @@ test("does not derive rates when the previous snapshot has duplicate or malforme
 
   const malformedPrevious = { interfaces: [null, [], { index: 1, bytesReceived: "100", bytesSent: "200" }] };
   const malformedResult = calculateTr181TrafficRates(current, malformedPrevious, 1000);
-  assert.equal(malformedResult.interfaces[0].rateStatus, "available");
-  assert.equal(malformedResult.interfaces[0].rxBytesPerSecond, "200");
+  assert.equal(malformedResult.interfaces[0].rateStatus, "incomplete");
+  assert.equal(malformedResult.interfaces[0].rxBytesPerSecond, null);
+  assert.equal(malformedResult.interfaces[0].txBytesPerSecond, null);
+});
+
+
+test("does not attribute rates when either snapshot lacks a stable interface name", () => {
+  const currentMissing = snapshot("300", "500");
+  currentMissing.interfaces[0].name = "";
+  const previousNamed = snapshot("100", "200");
+  const currentMissingResult = calculateTr181TrafficRates(currentMissing, previousNamed, 1000);
+  assert.equal(currentMissingResult.interfaces[0].rateStatus, "incomplete");
+  assert.equal(currentMissingResult.interfaces[0].rxBytesPerSecond, null);
+  assert.equal(currentMissingResult.interfaces[0].txBytesPerSecond, null);
+
+  const currentNamed = snapshot("300", "500");
+  const previousMissing = snapshot("100", "200");
+  previousMissing.interfaces[0].name = "";
+  const previousMissingResult = calculateTr181TrafficRates(currentNamed, previousMissing, 1000);
+  assert.equal(previousMissingResult.interfaces[0].rateStatus, "incomplete");
+  assert.equal(previousMissingResult.interfaces[0].rxBytesPerSecond, null);
+  assert.equal(previousMissingResult.interfaces[0].txBytesPerSecond, null);
 });
