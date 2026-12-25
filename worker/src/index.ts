@@ -1309,7 +1309,7 @@ export default {
         return json({ campaigns: rows.results ?? [] },200,origin ?? undefined);
       }
       if (adminCampaignRoute && request.method === "POST") {
-        let body: { concept?: unknown; message?: unknown; subject?: unknown; activationKey?: unknown; recipients?: unknown; requestId?: unknown; allVerifiedUsers?: unknown };
+        let body: { concept?: unknown; message?: unknown; subject?: unknown; activationKey?: unknown; design?: unknown; recipients?: unknown; requestId?: unknown; allVerifiedUsers?: unknown };
         try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
         if (url.pathname.endsWith("/status")) {
           if (typeof body.requestId !== "string" || !/^[a-f0-9-]{36}$/i.test(body.requestId)) return json({ error: "A valid campaign request ID is required." }, 400, origin ?? undefined);
