@@ -78,7 +78,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
      Array.isArray(item.models)&&item.models.some((candidate:unknown)=>typeof candidate==='string'&&candidate!=='*'&&candidate.trim().toLowerCase()===model.trim().toLowerCase())&&
      Array.isArray(item.managementChannels)&&item.managementChannels.some((channel:{protocol?:unknown;mode?:unknown;state?:unknown})=>channel.protocol==='cwmp_tr069'&&channel.mode==='device_initiated'&&channel.state!=='unsupported')
     );
-    if(exact)setCwmpIntegrationId(exact.id);
+    if(exact&&typeof exact.id==='string')setCwmpIntegrationId(exact.id);
    })
    .catch(()=>{if(!cancelled)setCwmpIntegrationId('');});
   return()=>{cancelled=true;};
