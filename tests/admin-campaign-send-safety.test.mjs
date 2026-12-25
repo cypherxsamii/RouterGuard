@@ -162,3 +162,12 @@ test('campaign setup failures release the idempotency claim and any partially in
   assert.ok(campaignRoute.includes('DELETE FROM campaign_sends WHERE id=? AND admin_account_id=?'));
   assert.ok(campaignRoute.includes('Campaign delivery could not be initialized. No email was sent.'));
 });
+
+
+test('send-to-all campaigns enforce the same 100-recipient cap as selected and retry batches', () => {
+  assert.ok(campaignRoute.includes("ORDER BY u.createdAt LIMIT 101"));
+  assert.ok(campaignRoute.includes("if (recipients.length > 100)"));
+  assert.ok(campaignRoute.includes("This campaign exceeds the 100-recipient safety limit."));
+  assert.ok(admin.includes("const MAX_CAMPAIGN_RECIPIENTS=100"));
+  assert.ok(admin.includes("Select up to '+MAX_CAMPAIGN_RECIPIENTS+' recipients per campaign."));
+});
