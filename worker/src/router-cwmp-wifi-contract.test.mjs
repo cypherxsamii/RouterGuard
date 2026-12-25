@@ -12,6 +12,9 @@ test("authenticated traffic completion queues a bounded read-only Wi-Fi count re
   assert.ok(worker.includes("wifi_inventory_status='pending'"));
   assert.ok(worker.includes('enrollment.rpc_kind==="wifi"?"wifi"'));
   assert.ok(worker.includes("normalizeTr181WifiInventoryCounts(values)"));
+  assert.ok(worker.includes("normalizeTr098WifiInventoryCounts(values)"));
+  assert.ok(worker.includes("queueWifiIgdFallback"));
+  assert.ok(worker.includes("rpc_profile='igd',rpc_kind='wifi'"));
   assert.ok(worker.includes('if(enrollment.rpc_kind==="wifi")return await finishWifiInventory("unsupported")'));
 });
 
@@ -29,5 +32,7 @@ test("router dashboard labels the Wi-Fi section read-only and never requests cre
   assert.ok(ui.includes("Radios:"));
   assert.ok(ui.includes("SSIDs:"));
   assert.ok(ui.includes("Access points:"));
+  assert.ok(ui.includes("WLAN configurations:"));
+  assert.ok(ui.includes("TR-098 InternetGatewayDevice"));
   assert.ok(ui.includes("no Wi-Fi password, security key, SSID name or configuration is requested or stored"));
 });

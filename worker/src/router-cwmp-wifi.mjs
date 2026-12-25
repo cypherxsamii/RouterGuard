@@ -16,6 +16,26 @@ function readCount(value, maximum) {
 }
 
 /** Normalize only standard TR-181 Wi-Fi object counts; never request credentials or keys. */
+/** Normalize the standard TR-098 WLANConfiguration table count for legacy IGD devices. */
+export function normalizeTr098WifiInventoryCounts(values) {
+  if (!values || typeof values !== "object" || Array.isArray(values)) {
+    throw new Error("invalid_cwmp_wifi_values");
+  }
+  const wlanConfigurations = readCount(
+    values["InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries"],
+    MAX_SSIDS
+  );
+  if (!wlanConfigurations) throw new Error("cwmp_wifi_inventory_unsupported");
+  return {
+    dataModel: "TR-098 InternetGatewayDevice",
+    radios: null,
+    ssids: null,
+    accessPoints: null,
+    wlanConfigurations,
+    partial: false
+  };
+}
+
 export function normalizeTr181WifiInventoryCounts(values) {
   if (!values || typeof values !== "object" || Array.isArray(values)) {
     throw new Error("invalid_cwmp_wifi_values");
