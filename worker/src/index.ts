@@ -4,6 +4,7 @@ import { APIError } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
 import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, sendCampaignGmail, sendSupportRequest, type GmailEnv } from "./email/gmail";
 import { composeCampaign } from "./email/campaign";
+import { normalizeCampaignAiDraft } from "./email/campaign-copy.mjs";
 import { ROUTER_INTEGRATIONS } from "./router-integrations";
 import { authorizeRouterCommand } from "./router-command-policy.mjs";
 import { assessRouterCapability } from "./router-capability-assessment.mjs";
@@ -1336,16 +1337,12 @@ export default {
                 { role: "user", content: "Create a RouterGuard campaign email from these facts and notes. Do not add facts:\n\n" + concept }
               ]
             });
-            const raw = typeof result.response === "string" ? result.response.trim() : "";
-            const cleaned = raw.replace(/^\x60\x60\x60(?:json)?\s*/i, "").replace(/\s*\x60\x60\x60$/, "");
-            const parsed = JSON.parse(cleaned) as { subject?: unknown; message?: unknown };
-            const subject = typeof parsed.subject === "string" ? parsed.subject.trim().replace(/[\r\n]/g, " ").slice(0, 150) : "";
-            const message = typeof parsed.message === "string" ? parsed.message.trim() : "";
-            if (!subject || !message || message.length > 12000) throw new Error("The AI writer returned an incomplete draft. Please retry or use the manual editor.");
-            return json({ subject, message }, 200, origin ?? undefined);
+            const draft = normalizeCampaignAiDraft(result.response, concept);
+            return json({ subject: draft.subject, message: draft.message, fallback: draft.fallback }, 200, origin ?? undefined);
           } catch (error) {
             console.error("RouterGuard campaign AI generation failed.", error instanceof Error ? error.message : "unknown error");
-            return json({ error: error instanceof Error && error.message.startsWith("The AI writer") ? error.message : "The AI writer could not prepare this campaign. Please retry or use the manual editor." }, 502, origin ?? undefined);
+            const fallback = normalizeCampaignAiDraft("", concept);
+            return json({ subject: fallback.subject, message: fallback.message, fallback: true }, 200, origin ?? undefined);
           }
         }
         if (typeof body.message !== "string") return json({ error: "Email paragraph is required." }, 400, origin ?? undefined);
