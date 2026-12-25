@@ -85,3 +85,32 @@ test('failed-recipient retry creates a fresh preview and includes only failed ad
   assert.ok(retry.includes("'/api/admin/email/campaign/preview'"));
   assert.ok(retry.includes('Previously successful recipients will not be included.'));
 });
+
+
+test('campaign delivery persists each recipient state before SMTP and records final outcomes', () => {
+  const initialize = campaignRoute.indexOf('INSERT INTO campaign_send_recipients (request_id,email,status,updated_at)');
+  const sending = campaignRoute.indexOf("SET status='sending'");
+  const smtp = campaignRoute.indexOf('sendCampaignGmail(env, to, draft)');
+  const persistFinal = campaignRoute.indexOf('SET status=?,error=?,updated_at=? WHERE request_id=? AND email=?');
+  assert.ok(initialize > campaignRoute.indexOf('if (sendAll)'));
+  assert.ok(sending > initialize);
+  assert.ok(smtp > sending);
+  assert.ok(persistFinal > smtp);
+  assert.ok(campaignRoute.includes('No email was sent.'));
+});
+
+test('campaign status endpoint is admin-owned and reports stale SMTP attempts as unknown, not failed', () => {
+  assert.ok(worker.includes('url.pathname === "/api/admin/email/campaign/status"'));
+  assert.ok(campaignRoute.includes('campaign_sends WHERE id=? AND admin_account_id=?'));
+  assert.ok(campaignRoute.includes('FROM campaign_send_recipients WHERE request_id=?'));
+  assert.ok(campaignRoute.includes("row.status === 'sending' && nowMs - Date.parse(row.updatedAt) > 120000"));
+  assert.ok(campaignRoute.includes('staleSending ? "unknown" : row.status'));
+  assert.ok(campaignRoute.includes('unknown:results.filter(row=>row.status==="unknown").length'));
+});
+
+test('admin panel checks campaign status after interrupted sends and warns against retrying unknown SMTP outcomes', () => {
+  assert.ok(admin.includes("request('/api/admin/email/campaign/status',{requestId})"));
+  assert.ok(admin.includes('Do not retry these automatically'));
+  assert.ok(admin.includes('Do not resend until the campaign status is checked.'));
+  assert.ok(admin.includes('Check campaign status'));
+});
