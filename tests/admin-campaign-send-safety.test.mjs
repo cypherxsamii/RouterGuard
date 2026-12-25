@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const admin = await readFile(new URL('../src/AdminPanel.tsx', import.meta.url), 'utf8');
+const worker = await readFile(new URL('../worker/src/index.ts', import.meta.url), 'utf8');
+
+const campaignRoute = worker.split('if (adminCampaignRoute && request.method === "POST")')[1]?.split('if (adminCampaignRoute)')[0] ?? '';
+const adminGate = worker.slice(worker.indexOf('const adminCampaignRoute'), worker.indexOf('const userKeyRoute'));
+
+test('campaign generate, preview and send endpoints require a verified admin with authenticator MFA', () => {
+  assert.ok(adminGate.includes('url.pathname === "/api/admin/email/campaign/generate"'));
+  assert.ok(adminGate.includes('url.pathname === "/api/admin/email/campaign/preview"'));
+  assert.ok(adminGate.includes('url.pathname === "/api/admin/email/campaign/send"'));
+  assert.ok(worker.includes('(adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute || adminAuditRoute) && (!account.emailVerified || account.role !== "admin" || !account.twoFactorEnabled)'));
+});
+
+test('campaign preview is composed server-side and returns rendered HTML without sending mail', () => {
+  const preview = campaignRoute.indexOf('if (url.pathname.endsWith("/preview"))');
+  const send = campaignRoute.indexOf('if (typeof body.requestId !== "string"');
+  assert.ok(campaignRoute.includes('draft = composeCampaign('));
+  assert.ok(preview >= 0 && send > preview);
+  assert.ok(campaignRoute.includes('return json({ subject: draft.subject, html: draft.html, text: draft.text }, 200'));
+  assert.ok(!campaignRoute.slice(0, send).includes('sendCampaignGmail'));
+});
+
+test('campaign sends require a unique request ID and reject replay before recipient lookup or delivery', () => {
+  const validateId = campaignRoute.indexOf('if (typeof body.requestId !== "string"');
+  const claim = campaignRoute.indexOf('INSERT OR IGNORE INTO campaign_sends');
+  const replay = campaignRoute.indexOf('if (!campaignClaim.meta.changes)');
+  const lookup = campaignRoute.indexOf('if (sendAll)');
+  const delivery = campaignRoute.indexOf('sendCampaignGmail(env, to, draft)');
+  assert.ok(validateId >= 0);
+  assert.ok(claim > validateId);
+  assert.ok(replay > claim);
+  assert.ok(lookup > replay);
+  assert.ok(delivery > lookup);
+  assert.ok(campaignRoute.includes('This campaign request was already processed.'));
+});
+
+test('all-recipient and selected-recipient sends recheck verified, non-admin, enabled accounts on the server', () => {
+  const eligible = "u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled'";
+  assert.ok(campaignRoute.includes('if (sendAll)'));
+  assert.ok(campaignRoute.includes(eligible));
+  assert.ok(campaignRoute.includes('lower(u.email) IN ('));
+  assert.ok(campaignRoute.includes('const allowed = new Set((rows.results ?? []).map((row) => row.email))'));
+  assert.ok(campaignRoute.includes('if (allowed.size !== recipients.length)'));
+  assert.ok(admin.includes("users.filter(user=>user.emailVerified&&user.status!=='disabled')"));
+});
+
+test('campaign delivery returns per-recipient outcomes and records aggregate admin audit data', () => {
+  assert.ok(campaignRoute.includes('for (let offset = 0; offset < recipients.length; offset += 3)'));
+  assert.ok(campaignRoute.includes('Promise.allSettled(recipients.slice(offset, offset + 3)'));
+  assert.ok(campaignRoute.includes('{ email, status: "sent" }'));
+  assert.ok(campaignRoute.includes('{ email, status: "failed"'));
+  assert.ok(campaignRoute.includes('sent, failed, recipientCount: results.length, deliveryStatus: failed ? "partial" : "accepted"'));
+  assert.ok(campaignRoute.includes('return json({ status: failed ? "partial" : "accepted", sent, failed, results }'));
+});
+
+test('failed-recipient retry creates a fresh preview and includes only failed addresses', () => {
+  const retry = admin.slice(admin.indexOf('async function retryFailedCampaign()'), admin.indexOf('async function create()'));
+  assert.ok(retry.includes("result.status==='failed'"));
+  assert.ok(retry.includes('setCampaignRequestId(crypto.randomUUID())'));
+  assert.ok(retry.includes('setRecipientMode(\'selected\')'));
+  assert.ok(retry.includes('setCampaignRecipients(failedRecipients)'));
+  assert.ok(retry.includes("'/api/admin/email/campaign/preview'"));
+  assert.ok(retry.includes('Previously successful recipients will not be included.'));
+});
