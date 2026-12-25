@@ -40,6 +40,12 @@ test('device and traffic workspaces render authenticated CWMP snapshots for the 
  assert.ok(telemetry.includes('trafficCountersJson'));
  assert.ok(telemetry.includes('wifiInventoryJson'));
  assert.ok(telemetry.includes('Router ownership and permission to change settings remain unverified'));
+ assert.ok(telemetry.includes('function isFreshSnapshot'));
+ assert.ok(telemetry.includes('now-time<=10*60*1000'));
+ assert.ok(telemetry.includes('hostsFresh?parse'));
+ assert.ok(telemetry.includes('trafficFresh?parse'));
+ assert.ok(telemetry.includes('wifiFresh?parse'));
+ assert.ok(telemetry.includes('snapshot is older than 10 minutes')||telemetry.includes('snapshot is older than 10 minutes'));
  assert.ok(!telemetry.includes('block_device'));
  assert.ok(!telemetry.includes('set_qos'));
 });
