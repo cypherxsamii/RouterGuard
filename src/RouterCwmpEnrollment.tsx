@@ -6,6 +6,21 @@ type Enrollment={id:string;routerProfileId:string;manufacturer:string;productCla
 type IssuedConnection={id:string;routerProfileId:string;acsUrl:string;username:string;password:string;expiresAt:string};
 const API_BASE=getApiBase();
 const TRAFFIC_HISTORY_KEY='routerguard-traffic-history-v1';
+type TrafficHistorySample={observedAt:string;interfaces:Array<{index:number;name:string;txBytesPerSecond:string|null;rxBytesPerSecond:string|null;rateStatus:string}>};
+function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,field:'txBytesPerSecond'|'rxBytesPerSecond'){
+ const values=samples.map(sample=>{
+  const item=sample.interfaces.find(entry=>entry.index===interfaceIndex);
+  if(!item||item.rateStatus!=='available')return null;
+  const raw=item[field];
+  if(typeof raw!=='string'||!/^\d+$/.test(raw))return null;
+  const value=Number(raw);
+  return Number.isFinite(value)?value:null;
+ });
+ const valid=values.filter((value):value is number=>value!==null);
+ if(valid.length<2||values.length<2)return '';
+ const max=Math.max(1,...valid);
+ return values.map((value,index)=>value===null?null:`${(index/(values.length-1))*600},${110-(value/max)*100}`).filter((point):point is string=>point!==null).join(' ');
+}
 function persistLocalTrafficHistory(enrollments:Enrollment[]){
  try{
   const raw=window.localStorage.getItem(TRAFFIC_HISTORY_KEY);
@@ -39,6 +54,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  const [issued,setIssued]=useState<IssuedConnection|null>(null);
  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
  const [trafficHistoryCount,setTrafficHistoryCount]=useState(0);
+ const [trafficHistorySamples,setTrafficHistorySamples]=useState<TrafficHistorySample[]>([]);
  const supported=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m';
  const loadStatus=useCallback(async()=>{
   if(!API_BASE||!mfaEnabled)return;
@@ -67,13 +83,15 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  },[mfaEnabled]);
  useEffect(()=>{
   const active=enrollments.find(item=>item.routerProfileId===profileId&&item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now());
-  if(!active){setTrafficHistoryCount(0);return;}
+  if(!active){setTrafficHistoryCount(0);setTrafficHistorySamples([]);return;}
   try{
    const raw=window.localStorage.getItem(TRAFFIC_HISTORY_KEY);
-   const history=raw?JSON.parse(raw) as Record<string,Array<{observedAt:string}>>:{};
+   const history=raw?JSON.parse(raw) as Record<string,TrafficHistorySample[]>:{};
    const cutoff=Date.now()-86400000;
-   setTrafficHistoryCount((history[active.id]||[]).filter(item=>Date.parse(item.observedAt)>=cutoff).length);
-  }catch{setTrafficHistoryCount(0);}
+   const samples=(history[active.id]||[]).filter(item=>Date.parse(item.observedAt)>=cutoff);
+   setTrafficHistoryCount(samples.length);
+   setTrafficHistorySamples(samples);
+  }catch{setTrafficHistoryCount(0);setTrafficHistorySamples([]);}
  },[enrollments,profileId]);
  useEffect(()=>{
   if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');return;}
@@ -167,6 +185,19 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
     </div>}catch{return <small>Traffic snapshot could not be displayed safely.</small>}})()}
     {active.trafficCountersUpdatedAt&&<small>Updated: {new Date(active.trafficCountersUpdatedAt).toLocaleString()}</small>}
     <small>Browser-local history: {trafficHistoryCount} snapshots retained for up to 24 hours (maximum 288). This history is not uploaded to RouterGuard storage.</small>
+    {trafficHistorySamples.length>1&&(inventory.interfaces??[]).map(item=>{
+     const uploadPoints=trafficLinePoints(trafficHistorySamples,item.index,'txBytesPerSecond');
+     const downloadPoints=trafficLinePoints(trafficHistorySamples,item.index,'rxBytesPerSecond');
+     return <div key={'history-'+item.index} style={{marginTop:9,padding:8,borderRadius:7,background:'var(--surface-2,rgba(148,163,184,.06))'}}>
+      <b style={{fontSize:12}}>24-hour rate trend · {item.name||'Interface '+item.index}</b>
+      {uploadPoints||downloadPoints?<svg viewBox="0 0 600 120" role="img" aria-label={'Local upload and download rate trend for '+(item.name||'interface '+item.index)} style={{display:'block',width:'100%',height:100,marginTop:5}}>
+       <line x1="0" y1="110" x2="600" y2="110" stroke="currentColor" opacity=".18"/>
+       {uploadPoints&&<polyline points={uploadPoints} fill="none" stroke="#0ea5e9" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>}
+       {downloadPoints&&<polyline points={downloadPoints} fill="none" stroke="#16a34a" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>}
+      </svg>:<small>Collecting at least two valid rate samples for this interface.</small>}
+      <small><text>Upload</text> <text color="#0ea5e9">●</text> · <text>Download</text> <text color="#16a34a">●</text> · bytes per second</small>
+     </div>;
+    })}
    </div>}
    {active.trafficCountersStatus==='pending'&&<small>Traffic counters: read-only TR-181 request queued / waiting for the router response.</small>}
    {active.trafficCountersStatus==='unsupported'&&<small>Traffic counters are unavailable: this router did not return supported TR-181 Ethernet statistics.</small>}
