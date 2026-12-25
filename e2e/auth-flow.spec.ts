@@ -49,8 +49,13 @@ test('OTP signup, password setup, MFA sign-in, workspace access and logout', asy
     }
     if (path.endsWith('/api/auth/sign-in/email')) {
       const valid = passwordCreated && body?.email === user.email && body?.password === 'RouterGuard-Test-2026!';
-      mfaChallenge = valid;
-      await route.fulfill({ status: valid ? 200 : 401, json: valid ? { twoFactorRedirect: true } : { message: 'Invalid test credentials.' } });
+      const requiresMfa = valid && user.twoFactorEnabled === true;
+      mfaChallenge = requiresMfa;
+      if (valid && !requiresMfa) sessionActive = true;
+      await route.fulfill({
+        status: valid ? 200 : 401,
+        json: valid ? (requiresMfa ? { twoFactorRedirect: true } : { user }) : { message: 'Invalid test credentials.' },
+      });
       return;
     }
     if (path.endsWith('/api/auth/two-factor/verify-totp')) {
@@ -160,4 +165,62 @@ test('invalid signup OTP cannot establish a session or start password setup', as
   await expect(page).toHaveURL(/\/signup$/);
   expect(sessionActive).toBe(false);
   expect(passwordSetupAttempted).toBe(false);
+});
+
+
+test('password sign-in without enabled MFA establishes a session without a TOTP challenge', async ({ page }) => {
+  const user = {
+    id: 'test-user-no-mfa',
+    name: 'RouterGuard No-MFA User',
+    email: 'no-mfa@example.test',
+    emailVerified: true,
+    twoFactorEnabled: false,
+  };
+  let sessionActive = false;
+  const requests: string[] = [];
+
+  await page.route('**/mock-api/api/**', async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const body = request.method() === 'POST'
+      ? request.postDataJSON() as Record<string, unknown>
+      : null;
+    requests.push(path);
+
+    if (path.endsWith('/api/auth/get-session')) {
+      await route.fulfill({
+        status: 200,
+        json: sessionActive
+          ? { session: { id: 'no-mfa-session', expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() }, user }
+          : { session: null, user: null },
+      });
+      return;
+    }
+    if (path.endsWith('/api/auth/sign-in/email')) {
+      const valid = body?.email === user.email && body?.password === 'RouterGuard-No-MFA-2026!';
+      sessionActive = valid;
+      await route.fulfill({
+        status: valid ? 200 : 401,
+        json: valid ? { user, session: { id: 'no-mfa-session' } } : { message: 'Invalid test credentials.' },
+      });
+      return;
+    }
+    if (path.endsWith('/api/auth/sign-out')) {
+      sessionActive = false;
+      await route.fulfill({ status: 200, json: { success: true } });
+      return;
+    }
+
+    await route.fulfill({ status: 404, json: { message: 'Unexpected API request in no-MFA test.' } });
+  });
+
+  await page.goto('/signin');
+  await page.getByLabel('Email address').fill(user.email);
+  await page.locator('input[autocomplete="current-password"]').fill('RouterGuard-No-MFA-2026!');
+  await page.getByRole('button', { name: 'Sign in to account' }).click();
+
+  await expect(page).toHaveURL(/\\/app$/);
+  await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
+  await expect(page.getByLabel('Authenticator code')).toHaveCount(0);
+  expect(requests.some(path => path.endsWith('/api/auth/two-factor/verify-totp'))).toBe(false);
 });
