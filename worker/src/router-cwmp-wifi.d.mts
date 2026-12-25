@@ -4,7 +4,7 @@ export interface Tr181WifiCount {
   truncated: boolean;
 }
 export interface Tr181WifiInventoryCounts {
-  dataModel: "TR-181 Device.WiFi";
+  dataModel: "TR-181 Device.WiFi" | "TR-098 InternetGatewayDevice";
   radios: Tr181WifiCount | null;
   ssids: Tr181WifiCount | null;
   accessPoints: Tr181WifiCount | null;
