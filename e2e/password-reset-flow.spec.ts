@@ -23,7 +23,7 @@ test('password recovery request stays generic and a valid reset returns to sign-
   await expect(page.getByRole('button', { name: 'Go to login' })).toBeVisible();
 
   await page.goto('/reset-password?token=single-use-test-token');
-  await page.getByLabel('New password').fill('RouterGuard-Reset-2026!');
+  await page.getByRole('textbox', { name: 'New password', exact: true }).fill('RouterGuard-Reset-2026!');
   await page.getByLabel('Confirm new password').fill('RouterGuard-Reset-2026!');
   await page.getByRole('button', { name: 'Reset password' }).click();
 
@@ -45,7 +45,7 @@ test('expired password-reset token keeps the user out of the success state', asy
   });
 
   await page.goto('/reset-password?token=expired-test-token');
-  await page.getByLabel('New password').fill('RouterGuard-Reset-2026!');
+  await page.getByRole('textbox', { name: 'New password', exact: true }).fill('RouterGuard-Reset-2026!');
   await page.getByLabel('Confirm new password').fill('RouterGuard-Reset-2026!');
   await page.getByRole('button', { name: 'Reset password' }).click();
 
