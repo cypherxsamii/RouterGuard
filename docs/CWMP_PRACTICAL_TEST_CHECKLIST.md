@@ -73,3 +73,17 @@ Keep a private test note with:
 ## Acceptance boundary
 
 Passing this checklist proves only the tested read-only CWMP telemetry behavior for that exact router/firmware and test setup. It does not prove other models, all features, packet inspection, per-device bandwidth attribution or router write controls. Promote a capability to available only after independent exact-model, firmware and hardware-revision evidence plus automated and real-device validation. Keep all write controls disabled until a separate authorization, backup/recovery and command-execution test plan passes.
+
+
+## Authentication gate checks before router validation
+
+Run these checks with a disposable test account and a non-production test environment. Do not change the production administrator's MFA settings.
+
+- With an account whose authenticator MFA is not enrolled, confirm the dashboard/router telemetry remains inaccessible wherever MFA is required. A password-only login must not be treated as proof of MFA enrollment.
+- With MFA enrolled, submit an incorrect authenticator code and confirm no authenticated dashboard session is established.
+- Submit a valid code only after the server has issued an MFA challenge; confirm a session is created only after successful verification.
+- Sign out, then revisit the dashboard URL directly. Confirm the server-side session check denies access and no cached router telemetry is rendered.
+- Expire the test session and repeat the direct dashboard navigation. Confirm the same fail-closed behavior.
+- Record the result for each case without recording passwords, OTPs, authenticator seeds, cookies, session tokens or other secrets.
+
+**Pass:** MFA enrollment state is enforced by the server, invalid or absent MFA verification never creates an authenticated session, and logout/expiry prevents dashboard and telemetry access.
