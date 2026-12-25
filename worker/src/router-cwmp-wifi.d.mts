@@ -1,0 +1,13 @@
+export interface Tr181WifiCount {
+  reportedCount: number;
+  boundedCount: number;
+  truncated: boolean;
+}
+export interface Tr181WifiInventoryCounts {
+  dataModel: "TR-181 Device.WiFi";
+  radios: Tr181WifiCount | null;
+  ssids: Tr181WifiCount | null;
+  accessPoints: Tr181WifiCount | null;
+  partial: boolean;
+}
+export function normalizeTr181WifiInventoryCounts(values: Record<string, string>): Tr181WifiInventoryCounts;
