@@ -21,6 +21,7 @@ function formatWifiCount(count:WifiCount|null):string{
  return String(count.reportedCount)+(count.truncated?' (display capped at '+count.boundedCount+')':'');
 }
 type TrafficHistorySample={observedAt:string;interfaces:Array<{index:number;name:string;txBytesPerSecond:string|null;rxBytesPerSecond:string|null;rateStatus:string}>};
+const MAX_TRAFFIC_CHART_GAP_MS=2*60*1000;
 function getTrafficInterfaceMetadata(snapshotJson:string|null):Array<{index:number;name:string}>{
  try{
   const parsed=JSON.parse(snapshotJson||'{}') as {interfaces?:Array<{index:number;name:string}>};
@@ -41,24 +42,33 @@ function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,
   const item=sample.interfaces.find(entry=>entry.index===interfaceIndex&&entry.name===interfaceName);
   if(!item||item.rateStatus!=='available')return null;
   const raw=item[field];
-  if(typeof raw!=='string'||!/^\d+$/.test(raw))return null;
+  if(typeof raw!=='string'||!/^\\d+$/.test(raw))return null;
   const value=Number(raw);
   return Number.isFinite(value)?value:null;
  });
  const valid=values.filter((value):value is number=>value!==null);
- if(valid.length<2||values.length<2)return [];
- const max=Math.max(1,...valid);
  const timestamps=samples.map(sample=>Date.parse(sample.observedAt));
- const first=Math.min(...timestamps),last=Math.max(...timestamps),span=Math.max(1,last-first);
+ const validTimestamps=timestamps.filter(Number.isFinite);
+ if(valid.length<2||validTimestamps.length<2||values.length<2)return [];
+ const max=Math.max(1,...valid);
+ const first=Math.min(...validTimestamps),last=Math.max(...validTimestamps),span=Math.max(1,last-first);
  const segments:string[][]=[];
  let segment:string[]=[];
+ let previousTimestamp:number|null=null;
  values.forEach((value,index)=>{
-  if(value===null||!Number.isFinite(timestamps[index])){
+  const timestamp=timestamps[index];
+  if(value===null||!Number.isFinite(timestamp)){
    if(segment.length>=2)segments.push(segment);
    segment=[];
+   previousTimestamp=null;
    return;
   }
-  segment.push(`${((timestamps[index]-first)/span)*600},${110-(value/max)*100}`);
+  if(previousTimestamp!==null&&timestamp-previousTimestamp>MAX_TRAFFIC_CHART_GAP_MS){
+   if(segment.length>=2)segments.push(segment);
+   segment=[];
+  }
+  segment.push(`${((timestamp-first)/span)*600},${110-(value/max)*100}`);
+  previousTimestamp=timestamp;
  });
  if(segment.length>=2)segments.push(segment);
  return segments.map(points=>points.join(' '));
