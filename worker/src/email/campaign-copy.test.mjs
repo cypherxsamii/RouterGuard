@@ -22,7 +22,7 @@ test("model echo is rejected", () => {
 });
 test("fallback adapts subject to offer and security notes", () => {
   assert.equal(normalizeCampaignAiDraft("", "Coupon SAFE25 gives 25% off the Advanced plan.").subject, "Enjoy a special RouterGuard offer");
-  assert.equal(normalizeCampaignAiDraft("", "Security maintenance notice.").subject, "Important security update from RouterGuard");
+  assert.equal(normalizeCampaignAiDraft("", "Security maintenance notice.").subject, "An important RouterGuard security update");
 });
 
 test("Roman Urdu coupon notes produce an English-only factual offer fallback", () => {
