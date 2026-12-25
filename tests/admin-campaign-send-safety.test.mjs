@@ -146,3 +146,19 @@ test("malformed or future SMTP timestamps fail closed as unknown in both status 
   assert.ok(historyRoute.includes("julianday(r.updated_at) IS NULL"));
   assert.ok(historyRoute.includes("julianday(r.updated_at)>julianday('now')"));
 });
+
+
+test('campaign setup failures release the idempotency claim and any partially inserted recipients before SMTP', () => {
+  const release = campaignRoute.indexOf('const releaseCampaignClaim = async () =>');
+  const setupTry = campaignRoute.indexOf('try {', release);
+  const recipientLookup = campaignRoute.indexOf('SELECT lower(u.email) AS email', setupTry);
+  const recipientInsert = campaignRoute.indexOf('INSERT INTO campaign_send_recipients', recipientLookup);
+  const setupCatch = campaignRoute.indexOf('catch (error)', recipientInsert);
+  const smtp = campaignRoute.indexOf('sendCampaignGmail(env, to, draft)');
+  assert.ok(release > 0 && setupTry > release);
+  assert.ok(recipientLookup > setupTry && recipientInsert > recipientLookup);
+  assert.ok(setupCatch > recipientInsert && smtp > setupCatch);
+  assert.ok(campaignRoute.includes('DELETE FROM campaign_send_recipients WHERE request_id=?'));
+  assert.ok(campaignRoute.includes('DELETE FROM campaign_sends WHERE id=? AND admin_account_id=?'));
+  assert.ok(campaignRoute.includes('Campaign delivery could not be initialized. No email was sent.'));
+});
