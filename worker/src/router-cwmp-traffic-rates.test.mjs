@@ -131,3 +131,46 @@ test("does not attribute rates when either snapshot lacks a stable interface nam
   const trimmedMatchResult = calculateTr181TrafficRates(currentNamed, paddedPrevious, 1000);
   assert.equal(trimmedMatchResult.interfaces[0].rateStatus, "available");
 });
+
+
+test("accepts the maximum uint64 counter without losing exact rate arithmetic", () => {
+  const result = calculateTr181TrafficRates(
+    snapshot("18446744073709551615", "18446744073709551615"),
+    snapshot("18446744073709550615", "18446744073709550615"),
+    1000
+  );
+  assert.equal(result.interfaces[0].rxBytesPerSecond, "1000");
+  assert.equal(result.interfaces[0].txBytesPerSecond, "1000");
+  assert.equal(result.interfaces[0].rateStatus, "available");
+});
+
+test("rejects counters above uint64 and malformed decimal counter strings", () => {
+  for (const invalid of [
+    "18446744073709551616",
+    "99999999999999999999",
+    "-1",
+    "1.5",
+    " 100",
+    "100 "
+  ]) {
+    const result = calculateTr181TrafficRates(
+      snapshot(invalid, "200"),
+      snapshot("100", "100"),
+      1000
+    );
+    assert.equal(result.interfaces[0].rateStatus, "incomplete", invalid);
+    assert.equal(result.interfaces[0].rxBytesPerSecond, null, invalid);
+    assert.equal(result.interfaces[0].txBytesPerSecond, null, invalid);
+  }
+});
+
+test("accepts exact minimum and maximum rate intervals and rejects fractional intervals", () => {
+  const current = snapshot("2000", "3000");
+  const previous = snapshot("1000", "1000");
+  assert.equal(calculateTr181TrafficRates(current, previous, 1000).interfaces[0].rateStatus, "available");
+  assert.equal(calculateTr181TrafficRates(current, previous, 3600000).interfaces[0].rateStatus, "available");
+  const fractional = calculateTr181TrafficRates(current, previous, 1000.5);
+  assert.equal(fractional.sampleIntervalMs, null);
+  assert.equal(fractional.interfaces[0].rateStatus, "baseline");
+  assert.equal(fractional.interfaces[0].rxBytesPerSecond, null);
+});
