@@ -24,6 +24,8 @@ function persistLocalTrafficHistory(enrollments:Enrollment[]){
    }
    history[enrollment.id]=samples.filter(item=>Date.parse(item.observedAt)>=cutoff).slice(-288);
   }
+  const activeIds=new Set(enrollments.filter(item=>item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now()).map(item=>item.id));
+  for(const id of Object.keys(history))if(!activeIds.has(id))delete history[id];
   window.localStorage.setItem(TRAFFIC_HISTORY_KEY,JSON.stringify(history));
  }catch{/* Local history is optional; router monitoring must keep working if storage is unavailable. */}
 }
