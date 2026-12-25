@@ -426,7 +426,7 @@ export default {
  if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();
  const quotaNow = new Date().toISOString();
  if (await retireCwmpEnrollmentsOverEntitlement(env, quotaNow, enrollment.account_id)) {
-  enrollment = await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,quotaNow).first<CwmpEnrollmentRow>();
+  enrollment = await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status,wifi_inventory_json,wifi_inventory_updated_at,wifi_inventory_status FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,quotaNow).first<CwmpEnrollmentRow>();
   if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();
  }
  const queueDevice2Fallback=async():Promise<Response>=>{
