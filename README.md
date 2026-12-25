@@ -2,23 +2,24 @@
 
 **Privacy-first, local-network router monitoring and security.**
 
-RouterGuard is a hosted web dashboard for the user's network, with router-specific profiles and modular vendor integrations. Direct browser access is limited to a user-selected private gateway (RFC1918 IPv4 or ULA IPv6). An explicitly owner-configured router-initiated CWMP/ACS channel is also available for read-only identity metadata; it is not a traffic proxy or general-purpose remote router tunnel. Arbitrary remote IP/port access, cloud traffic relay and a middle-PC agent are out of scope.
+RouterGuard is a hosted web dashboard with router-specific profiles and modular vendor integrations. The browser can open an owner-selected private gateway directly. An explicitly owner-configured, router-initiated CWMP/ACS channel is also available for authenticated read-only router telemetry; it is not a traffic proxy or general-purpose remote router tunnel. Arbitrary remote IP/port access, cloud traffic relay and a middle-PC agent are out of scope.
 
 ## Current implementation status
 
 - React + TypeScript + Vite user and admin portals.
 - Cloudflare Worker account API with email verification, password authentication, TOTP MFA, account controls and server-enforced activation-key entitlements.
-- Admin key management supports one-time plaintext display, SHA-256-at-rest keys, expiry, activation counts, CWMP router allowances, revocation/reopening and a bounded audit history for key, account and email-delivery actions.
+- Admin key management supports one-time plaintext display, SHA-256-at-rest keys, expiry, activation counts, CWMP router allowances, revocation/reopening and bounded audit history.
 - Basic / Advanced / Pro entitlement foundation and server-side activation-key validation.
-- Router identity profile stored in the current browser; private RFC1918 IPv4 and IPv6 ULA gateway addresses are accepted, while public, loopback, link-local and zone-scoped targets are rejected.
+- Router identity profiles are stored in the current browser; private RFC1918 IPv4 and IPv6 ULA gateway addresses are accepted, while public, loopback, link-local and zone-scoped targets are rejected.
 - Local router management page can be opened using a validated private gateway address.
 - Compatibility states distinguish available, setup needed, unsupported and not verified.
-- Customer-managed TR-069/CWMP supports authenticated Inform and bounded read-only DeviceInfo polling. It tries legacy TR-098 paths and falls back once to TR-181 Device paths when the response faults or required identity fields are incomplete. The portal shows the current RPC progress and allowlisted DeviceInfo; exact model/firmware compatibility remains unverified.
-- CWMP router allowances are enforced server-side for active/pending enrollments. Duplicate active serials for the same account/manufacturer/product class are rejected; browser-only profile metadata is not counted as a verified router.
-- Backend-authorized browser execution policy foundation: account/backend checks coordinate narrowly scoped portal actions; only the browser can attempt local router requests, and no router credentials or cookies are sent to the Worker.
-- Illustrative device rows and the Windows/Linux local-agent implementation have been removed.
+- Customer-managed TR-069/CWMP supports authenticated Inform identity checks and bounded read-only DeviceInfo polling. It tries legacy TR-098 paths and falls back to TR-181 Device paths when the legacy response faults or required identity fields are incomplete.
+- The authenticated CWMP telemetry pipeline includes connected-host inventory (TR-181 and bounded TR-098 fallback), TR-181 Ethernet interface counters/rates, and Wi-Fi inventory counts (TR-181 with TR-098 count fallback). The Devices and Live Traffic dashboard pages display profile-scoped snapshots only when the authenticated identity evidence is fresh. No illustrative device rows are used.
+- Capability preflight requires exact model, independently tested firmware and hardware revision, verified adapter status and an available feature. Missing or stale evidence fails closed.
+- The backend command endpoint is an authorization preflight only. It does not mean a router command was sent or executed.
+- Windows/Linux local-agent implementation has been removed. No localhost agent or middle-PC relay is required.
 
-**This is not yet a live router-monitoring release.** The current router profile is metadata only. Opening a router's own management page does not grant RouterGuard permission to read or change its settings. No connected-device inventory, traffic counters, packet capture, router configuration changes, reboot schedule or recovery operation is claimed as live until a model/firmware integration has been implemented and tested end-to-end.
+**Release limitation:** the code contains the read-only CWMP telemetry path, but that is not proof that the latest code is deployed or that a particular router/firmware works end-to-end. Production deployment and real-device validation are separate release gates. Until the exact router completes the practical validation checklist, treat its integration as unverified. Do not claim universal router compatibility.
 
 ## Local-network and privacy rules
 
@@ -31,9 +32,11 @@ RouterGuard is a hosted web dashboard for the user's network, with router-specif
 - All write operations must require owner confirmation, a verified adapter, a pre-change backup where supported and an audit record.
 - Factory reset is distinct from restoring a saved configuration and can interrupt ISP/ONT provisioning. It must never be silently scheduled.
 
-## Browser integration limitation
+## Browser and CWMP boundaries
 
-The Cloudflare Worker coordinates account authorization, plan checks, action policy and audit metadata; it does not join the user's Wi-Fi or route traffic to the home router. The signed-in portal/browser must make any local router request directly on the user's current LAN. A hosted HTTPS page cannot read another origin's router cookies or bypass browser same-origin/CORS/Local Network Access protections. Automated monitoring and configuration therefore require a router-supported interface that the browser can access safely (for example, an explicitly CORS-enabled local API) and a verified adapter. No Windows/Linux agent, localhost relay or cloud router proxy is used. Unsupported firmware must be labelled unsupported rather than simulated. See [backend-authorized browser execution](docs/BACKEND_BROWSER_ROUTER_EXECUTION.md).
+The Cloudflare Worker cannot directly reach into a customer's private LAN. A hosted HTTPS page cannot read another origin's router cookies or bypass browser same-origin/CORS/Local Network Access protections. The CWMP route works only when the router itself is configured by its owner to initiate an outbound connection to the ACS. It is not an internet traffic tunnel. If the router/ISP does not permit owner-managed CWMP/ACS configuration, this path cannot be used on that device without an alternative supported integration.
+
+Traffic counters are interface totals, not per-device attribution or packet-level visibility. Wi-Fi inventory exposes counts only; it does not connect to Wi-Fi, change SSIDs/passwords or configure radios. Unsupported firmware must be labelled unsupported/not verified rather than simulated.
 
 ## Development
 
@@ -46,7 +49,7 @@ npm test
 npm run build
 ```
 
-The account API is in `worker/`; see [secure auth backend](docs/SECURE_AUTH_BACKEND.md) and [Worker instructions](worker/README.md). See [architecture](docs/ARCHITECTURE.md), [router local access](docs/LOCAL_ROUTER_ACCESS.md), [adapter development](docs/ROUTER_ADAPTERS.md), [Huawei HG8546M validation](docs/HUAWEI_HG8546M_VALIDATION.md), [privacy](docs/PRIVACY.md), and [Cloudflare Pages deployment](docs/DEPLOY_CLOUDFLARE_PAGES.md).
+The account API is in `worker/`; see [secure auth backend](docs/SECURE_AUTH_BACKEND.md), [Worker instructions](worker/README.md), [architecture](docs/ARCHITECTURE.md), [router local access](docs/LOCAL_ROUTER_ACCESS.md), [adapter development](docs/ROUTER_ADAPTERS.md), [Huawei HG8546M validation](docs/HUAWEI_HG8546M_VALIDATION.md), and [CWMP practical test checklist](docs/CWMP_PRACTICAL_TEST_CHECKLIST.md).
 
 ## Account access and releases
 
@@ -60,9 +63,8 @@ The web app is a static Vite build for Cloudflare Pages. The account API uses th
 
 ## Roadmap
 
-1. Verify local router access and exact Huawei HG8546M firmware capabilities.
-2. Implement and test a read-only Huawei adapter before showing live devices or counters.
-3. Add router-specific configuration snapshots, undo/redo and safe restore only where the firmware supports export/import.
-4. Add owner-confirmed reboot and schedule controls only where the router exposes a verified local action/scheduler.
-5. Expand other vendor/firmware adapters with capability tests.
-6. Extend activation keys with per-feature entitlements; the current router allowance is enforced for CWMP enrollments only, not browser-only profiles.
+1. Deploy the latest reviewed release to the intended production environment after owner authorization.
+2. Complete a real owner-authorized CWMP enrollment and verify fresh identity, DeviceInfo, connected hosts, Ethernet counters and Wi-Fi inventory on the exact router firmware.
+3. Add browser-local history and export controls only after retention and privacy behavior are verified.
+4. Implement router-specific write controls only after an exact model/firmware adapter, router-side authorization, owner confirmation, backup/recovery, audit and real-device tests.
+5. Expand other vendor/firmware adapters with independent capability tests.
