@@ -219,7 +219,7 @@ test('password sign-in without enabled MFA establishes a session without a TOTP 
   await page.locator('input[autocomplete="current-password"]').fill('RouterGuard-No-MFA-2026!');
   await page.getByRole('button', { name: 'Sign in to account' }).click();
 
-  await expect(page).toHaveURL(/\\/app$/);
+  await expect(page).toHaveURL(url => url.endsWith('/app'));
   await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
   await expect(page.getByLabel('Authenticator code')).toHaveCount(0);
   expect(requests.some(path => path.endsWith('/api/auth/two-factor/verify-totp'))).toBe(false);
