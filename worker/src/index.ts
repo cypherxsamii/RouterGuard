@@ -11,6 +11,7 @@ import { buildGetParameterValuesRequest, buildInformResponse, cwmpUnauthorizedRe
 import { assessCwmpEnrollmentEvidence } from "./router-cwmp-evidence.mjs";
 import { normalizeTr181HostInventory } from "./router-cwmp-hosts.mjs";
 import { normalizeTr181TrafficCounters } from "./router-cwmp-traffic.mjs";
+import { calculateTr181TrafficRates } from "./router-cwmp-traffic-rates.mjs";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -91,7 +92,7 @@ async function retireCwmpEnrollmentsOverEntitlement(env: Env, now: string, accou
     ") UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle'," +
     " rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0," +
     " device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL," +
-    " connected_hosts_status='not_requested',updated_at=? WHERE id IN (SELECT id FROM ranked WHERE enrollment_rank>max_routers)";
+    " connected_hosts_status='not_requested',traffic_counters_json=NULL,traffic_counters_updated_at=NULL,traffic_counters_status='not_requested',updated_at=? WHERE id IN (SELECT id FROM ranked WHERE enrollment_rank>max_routers)";
   const query = env.DB.prepare(sql);
   const result = accountId
     ? await query.bind(now, now, accountId, now, now).run()
@@ -461,7 +462,19 @@ export default {
  };
  const finishTrafficInventory=async(status:"available"|"empty"|"unsupported"|"error",trafficJson:string|null=null):Promise<Response>=>{
   const completedAt=new Date().toISOString();
-  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET traffic_counters_json=?,traffic_counters_updated_at=?,traffic_counters_status=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,rpc_host_interface_queue='[]',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='traffic' AND status IN ('pending','connected') AND expires_at>?").bind(trafficJson,completedAt,status,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
+  let enrichedJson:string|null=null;
+  let rateSnapshot:{reportedCount:number;returnedCount:number;truncated:boolean;sampleIntervalMs:number|null;interfaces:Array<{index:number;name:string;status:string;bytesSent:string|null;bytesReceived:string|null;packetsSent:string|null;packetsReceived:string|null;txBytesPerSecond:string|null;rxBytesPerSecond:string|null;rateStatus:"baseline"|"available"|"counter_reset"|"incomplete"}>}|null=null;
+  if((status==="available"||status==="empty")&&trafficJson){
+   try{
+    const current=JSON.parse(trafficJson) as {reportedCount:number;returnedCount:number;truncated:boolean;interfaces:Array<{index:number;name:string;status:string;bytesSent:string|null;bytesReceived:string|null;packetsSent:string|null;packetsReceived:string|null}>};
+    const previous=enrollment!.traffic_counters_json?JSON.parse(enrollment!.traffic_counters_json) as typeof current:null;
+    const previousAt=Date.parse(enrollment!.traffic_counters_updated_at||"");
+    const elapsedMs=Number.isFinite(previousAt)?Date.parse(completedAt)-previousAt:0;
+    rateSnapshot=calculateTr181TrafficRates(current,previous,elapsedMs);
+    enrichedJson=JSON.stringify(rateSnapshot);
+   }catch{return new Response("CWMP traffic snapshot could not be normalized.",{status:422,headers:{"cache-control":"no-store"}});}
+  }
+  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET traffic_counters_json=?,traffic_counters_updated_at=?,traffic_counters_status=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,rpc_host_interface_queue='[]',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='traffic' AND status IN ('pending','connected') AND expires_at>?").bind(enrichedJson,completedAt,status,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
   if((completed.meta?.changes??0)!==1)return new Response("CWMP traffic response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  };

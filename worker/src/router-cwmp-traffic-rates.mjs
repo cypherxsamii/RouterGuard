@@ -1,0 +1,53 @@
+const MAX_RATE_INTERVAL_MS = 60 * 60 * 1000;
+const MIN_RATE_INTERVAL_MS = 1000;
+
+function validCounter(value) {
+  if (typeof value !== "string" || !/^\d{1,20}$/.test(value)) return null;
+  try {
+    const parsed = BigInt(value);
+    return parsed <= 18446744073709551615n ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Derives conservative per-second byte rates from two authenticated cumulative
+ * TR-181 snapshots. Counter decreases are treated as a reset, never as wrap.
+ */
+export function calculateTr181TrafficRates(current, previous, elapsedMs) {
+  if (!current || !Array.isArray(current.interfaces)) throw new Error("invalid_current_traffic_snapshot");
+  const intervalValid = Number.isSafeInteger(elapsedMs) &&
+    elapsedMs >= MIN_RATE_INTERVAL_MS && elapsedMs <= MAX_RATE_INTERVAL_MS;
+  const previousByIndex = new Map(
+    (previous && Array.isArray(previous.interfaces) ? previous.interfaces : [])
+      .filter(item => Number.isInteger(item.index) && item.index > 0)
+      .map(item => [item.index, item])
+  );
+  const interfaces = current.interfaces.map(item => {
+    const prior = previousByIndex.get(item.index);
+    const result = { ...item, rxBytesPerSecond: null, txBytesPerSecond: null, rateStatus: "baseline" };
+    if (!intervalValid || !prior || (item.name && prior.name && item.name !== prior.name)) return result;
+    const currentRx = validCounter(item.bytesReceived);
+    const previousRx = validCounter(prior.bytesReceived);
+    const currentTx = validCounter(item.bytesSent);
+    const previousTx = validCounter(prior.bytesSent);
+    if (currentRx === null || previousRx === null || currentTx === null || previousTx === null) {
+      result.rateStatus = "incomplete";
+      return result;
+    }
+    if (currentRx < previousRx || currentTx < previousTx) {
+      result.rateStatus = "counter_reset";
+      return result;
+    }
+    result.rxBytesPerSecond = ((currentRx - previousRx) * 1000n / BigInt(elapsedMs)).toString();
+    result.txBytesPerSecond = ((currentTx - previousTx) * 1000n / BigInt(elapsedMs)).toString();
+    result.rateStatus = "available";
+    return result;
+  });
+  return {
+    ...current,
+    sampleIntervalMs: intervalValid ? elapsedMs : null,
+    interfaces
+  };
+}

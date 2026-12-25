@@ -5,6 +5,31 @@ type Evidence={channelStatus:'authenticated_fresh'|'not_ready';identityEvidence:
 type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;observedManufacturer:string|null;observedProductClass:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null;connectedHostsJson:string|null;connectedHostsUpdatedAt:string|null;connectedHostsStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';trafficCountersJson:string|null;trafficCountersUpdatedAt:string|null;trafficCountersStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';rpcState:'idle'|'queued'|'awaiting_response';rpcProfile:'igd'|'device2';rpcKind?:'device_info'|'hosts_count'|'hosts'|'traffic';rpcStartedAt:string|null;evidence?:Evidence};
 type IssuedConnection={id:string;routerProfileId:string;acsUrl:string;username:string;password:string;expiresAt:string};
 const API_BASE=getApiBase();
+const TRAFFIC_HISTORY_KEY='routerguard-traffic-history-v1';
+function persistLocalTrafficHistory(enrollments:Enrollment[]){
+ try{
+  const raw=window.localStorage.getItem(TRAFFIC_HISTORY_KEY);
+  const history=raw?JSON.parse(raw) as Record<string,Array<{observedAt:string;interfaces:Array<{index:number;name:string;txBytesPerSecond:string|null;rxBytesPerSecond:string|null;rateStatus:string}>}>>:{};
+  const cutoff=Date.now()-86400000;
+  for(const enrollment of enrollments){
+   if(!enrollment.trafficCountersJson||!enrollment.trafficCountersUpdatedAt)continue;
+   const observedAt=enrollment.trafficCountersUpdatedAt;
+   const observedMs=Date.parse(observedAt);
+   if(!Number.isFinite(observedMs)||observedMs<cutoff)continue;
+   const snapshot=JSON.parse(enrollment.trafficCountersJson) as {interfaces?:Array<{index:number;name:string;txBytesPerSecond?:string|null;rxBytesPerSecond?:string|null;rateStatus?:string}>};
+   if(!Array.isArray(snapshot.interfaces))continue;
+   const samples=Array.isArray(history[enrollment.id])?history[enrollment.id]:[];
+   if(samples[samples.length-1]?.observedAt!==observedAt){
+    samples.push({observedAt,interfaces:snapshot.interfaces.map(item=>({index:item.index,name:item.name,txBytesPerSecond:item.txBytesPerSecond??null,rxBytesPerSecond:item.rxBytesPerSecond??null,rateStatus:item.rateStatus||'baseline'}))});
+   }
+   history[enrollment.id]=samples.filter(item=>Date.parse(item.observedAt)>=cutoff).slice(-288);
+  }
+  const activeIds=new Set(enrollments.filter(item=>item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now()).map(item=>item.id));
+  for(const id of Object.keys(history))if(!activeIds.has(id))delete history[id];
+  window.localStorage.setItem(TRAFFIC_HISTORY_KEY,JSON.stringify(history));
+ }catch{/* Local history is optional; router monitoring must keep working if storage is unavailable. */}
+}
+
 export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEnabled}:{profileId:string;manufacturer:string;model:string;mfaEnabled:boolean}){
  const [serialNumber,setSerialNumber]=useState('');
  const [confirmed,setConfirmed]=useState(false);
@@ -13,6 +38,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  const [statusError,setStatusError]=useState('');
  const [issued,setIssued]=useState<IssuedConnection|null>(null);
  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
+ const [trafficHistoryCount,setTrafficHistoryCount]=useState(0);
  const supported=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m';
  const loadStatus=useCallback(async()=>{
   if(!API_BASE||!mfaEnabled)return;
@@ -31,6 +57,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
     setStatusError('Router connection status returned an invalid response. Try refreshing.');
     return;
    }
+   persistLocalTrafficHistory(data.enrollments as Enrollment[]);
    setEnrollments(data.enrollments as Enrollment[]);
    setStatusError('');
   }catch{
@@ -38,6 +65,16 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    setStatusError('Router connection status could not be reached. Check your internet connection and try refreshing.');
   }
  },[mfaEnabled]);
+ useEffect(()=>{
+  const active=enrollments.find(item=>item.routerProfileId===profileId&&item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now());
+  if(!active){setTrafficHistoryCount(0);return;}
+  try{
+   const raw=window.localStorage.getItem(TRAFFIC_HISTORY_KEY);
+   const history=raw?JSON.parse(raw) as Record<string,Array<{observedAt:string}>>:{};
+   const cutoff=Date.now()-86400000;
+   setTrafficHistoryCount((history[active.id]||[]).filter(item=>Date.parse(item.observedAt)>=cutoff).length);
+  }catch{setTrafficHistoryCount(0);}
+ },[enrollments,profileId]);
  useEffect(()=>{
   if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');return;}
   void loadStatus();
@@ -116,17 +153,20 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    {active.connectedHostsStatus==='error'&&<small>Connected-device inventory could not be refreshed; it will be retried on a later router session.</small>}
    {active.trafficCountersJson&&<div style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
     <b style={{fontSize:13}}>Ethernet traffic counters (TR-181 read-only snapshot)</b>
-    <small>These are cumulative counters reported by the router, not live packet inspection or calculated bandwidth rates. Values are kept as exact decimal strings to preserve 64-bit precision.</small>
-    {(()=>{try{const inventory=JSON.parse(active.trafficCountersJson) as {reportedCount?:number;returnedCount?:number;truncated?:boolean;interfaces?:Array<{index:number;name:string;status:string;bytesSent:string|null;bytesReceived:string|null;packetsSent:string|null;packetsReceived:string|null}>};return <div style={{display:'grid',gap:7,marginTop:7}}>
+    <small>These are cumulative counters reported by the router, not live packet inspection. Upload/download rates are calculated only when two valid snapshots are available. Values are kept as exact decimal strings to preserve 64-bit precision.</small>
+    {(()=>{try{const inventory=JSON.parse(active.trafficCountersJson) as {reportedCount?:number;returnedCount?:number;truncated?:boolean;interfaces?:Array<{index:number;name:string;status:string;bytesSent:string|null;bytesReceived:string|null;packetsSent:string|null;packetsReceived:string|null;txBytesPerSecond?:string|null;rxBytesPerSecond?:string|null;rateStatus?:'baseline'|'available'|'counter_reset'|'incomplete'}>;sampleIntervalMs?:number|null};return <div style={{display:'grid',gap:7,marginTop:7}}>
      <small>Router interfaces: {inventory.reportedCount??0} · Valid counter records: {inventory.returnedCount??0}{inventory.truncated?' · Display limited to 16':''}</small>
      {(inventory.interfaces??[]).map(item=><div key={item.index} style={{padding:7,borderRadius:6,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
       <b style={{fontSize:12}}>{item.name||'Ethernet interface '+item.index}</b>
       <div style={{fontSize:11,opacity:.8}}>Status: {item.status}</div>
       <div style={{fontSize:12}}>Bytes sent: {item.bytesSent??'Unavailable'} · Bytes received: {item.bytesReceived??'Unavailable'}</div>
       <div style={{fontSize:12}}>Packets sent: {item.packetsSent??'Unavailable'} · Packets received: {item.packetsReceived??'Unavailable'}</div>
+      <div style={{fontSize:12}}>Upload: {item.txBytesPerSecond===null||item.txBytesPerSecond===undefined?'Calculating baseline':item.txBytesPerSecond+' B/s'} · Download: {item.rxBytesPerSecond===null||item.rxBytesPerSecond===undefined?'Calculating baseline':item.rxBytesPerSecond+' B/s'}</div>
+      <small>{item.rateStatus==='available'?'Rate derived from two authenticated snapshots':item.rateStatus==='counter_reset'?'Counter reset detected; waiting for a new baseline':item.rateStatus==='incomplete'?'Rate unavailable because a counter is missing':'Waiting for a second valid sample'}{inventory.sampleIntervalMs? ' · Sample interval: '+Math.round(inventory.sampleIntervalMs/1000)+'s':''}</small>
      </div>)}
     </div>}catch{return <small>Traffic snapshot could not be displayed safely.</small>}})()}
     {active.trafficCountersUpdatedAt&&<small>Updated: {new Date(active.trafficCountersUpdatedAt).toLocaleString()}</small>}
+    <small>Browser-local history: {trafficHistoryCount} snapshots retained for up to 24 hours (maximum 288). This history is not uploaded to RouterGuard storage.</small>
    </div>}
    {active.trafficCountersStatus==='pending'&&<small>Traffic counters: read-only TR-181 request queued / waiting for the router response.</small>}
    {active.trafficCountersStatus==='unsupported'&&<small>Traffic counters are unavailable: this router did not return supported TR-181 Ethernet statistics.</small>}
