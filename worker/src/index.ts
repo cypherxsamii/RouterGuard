@@ -97,6 +97,9 @@ async function retireCwmpEnrollmentsOverEntitlement(env: Env, now: string, accou
   const result = accountId
     ? await query.bind(now, now, accountId, now, now).run()
     : await query.bind(now, now, now, now).run();
+  if ((result.meta?.changes ?? 0) > 0) {
+    await env.DB.prepare("DELETE FROM router_cwmp_traffic_history WHERE enrollment_id IN (SELECT id FROM router_cwmp_enrollments WHERE status='revoked')").run();
+  }
   return result.meta?.changes ?? 0;
 }
 
@@ -367,7 +370,8 @@ export default {
             "connected_hosts_status", "rpc_host_interface_index", "rpc_host_interface_queue",
             "traffic_counters_json", "traffic_counters_updated_at", "traffic_counters_status"
           ],
-          router_cwmp_auth_attempts: ["ip_hash", "window_bucket", "attempts", "created_at"]
+          router_cwmp_auth_attempts: ["ip_hash", "window_bucket", "attempts", "created_at"],
+        router_cwmp_traffic_history: ["id", "enrollment_id", "observed_at", "interface_index", "bytes_sent", "bytes_received", "tx_bytes_per_second", "rx_bytes_per_second", "rate_status"]
         };
         databaseReady = true;
         for (const [table, required] of Object.entries(requiredColumns)) {
@@ -761,6 +765,7 @@ export default {
           "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL,connected_hosts_status='not_requested',traffic_counters_json=NULL,traffic_counters_updated_at=NULL,traffic_counters_status='not_requested',updated_at=? WHERE id=? AND account_id=? AND status IN ('pending','connected') AND expires_at>?"
         ).bind(new Date().toISOString(), new Date().toISOString(), enrollmentId, session.user.id, new Date().toISOString()).run();
         if ((result.meta?.changes ?? 0) !== 1) return json({ error: "Active enrollment not found." }, 404, origin ?? undefined);
+        await env.DB.prepare("DELETE FROM router_cwmp_traffic_history WHERE enrollment_id=?").bind(enrollmentId).run();
         return json({ revoked: true, enrollmentId }, 200, origin ?? undefined);
       } catch {
         return json({ error: "CWMP enrollment is not enabled until the reviewed database migration is applied." }, 503, origin ?? undefined);
