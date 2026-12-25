@@ -1363,7 +1363,7 @@ export default {
         }
         if (typeof body.message !== "string") return json({ error: "Email paragraph is required." }, 400, origin ?? undefined);
         let draft;
-        try { draft = composeCampaign(body.message, typeof body.subject === "string" ? body.subject : undefined, typeof body.activationKey === "string" ? body.activationKey : undefined); }
+        try { draft = composeCampaign(body.message, typeof body.subject === "string" ? body.subject : undefined, typeof body.activationKey === "string" ? body.activationKey : undefined, body.design && typeof body.design === "object" ? body.design as { badgeAngle?: number; badgeSize?: number; badgePosition?: string; imageUrl?: string } : {}); }
         catch (error) { return json({ error: error instanceof Error ? error.message : "Could not compose email." }, 400, origin ?? undefined); }
         if (url.pathname.endsWith("/preview")) return json({ subject: draft.subject, html: draft.html, text: draft.text }, 200, origin ?? undefined);
         if (typeof body.requestId !== "string" || !/^[a-f0-9-]{36}$/i.test(body.requestId)) return json({ error: "A unique campaign request ID is required." }, 400, origin ?? undefined);
