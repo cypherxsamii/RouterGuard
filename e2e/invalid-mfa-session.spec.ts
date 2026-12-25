@@ -64,7 +64,8 @@ test('invalid authenticator code cannot create a session or open the workspace',
   expect(sessionActive).toBe(false);
 
   await page.goto('/app');
-  await expect(page).toHaveURL(/\/signin$/);
+  await expect(page.getByText('Your session is not active.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in to continue' })).toBeVisible();
   expect(sessionActive).toBe(false);
   await expect(page.getByRole('heading', { name: 'Network overview' })).toHaveCount(0);
 });
