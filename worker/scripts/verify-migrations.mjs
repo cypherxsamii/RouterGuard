@@ -26,7 +26,7 @@ const requiredTables = [
   "activation_keys", "activation_key_activations", "admin_audit_events",
   "account_access_controls", "account_security_events", "campaign_sends",
   "activation_expiry_notifications", "support_requests",
-  "router_cwmp_enrollments", "router_cwmp_auth_attempts"
+  "router_cwmp_enrollments", "router_cwmp_auth_attempts", "router_cwmp_traffic_history"
 ];
 for (const table of requiredTables) {
   assertQuery(`Required table ${table}`,
@@ -44,7 +44,8 @@ const requiredColumns = {
     "rpc_kind", "rpc_host_count", "connected_hosts_json", "connected_hosts_updated_at",
     "connected_hosts_status", "rpc_host_interface_index", "rpc_host_interface_queue", "traffic_counters_json", "traffic_counters_updated_at", "traffic_counters_status"
   ],
-  router_cwmp_auth_attempts: ["ip_hash", "window_bucket", "attempts", "created_at"]
+  router_cwmp_auth_attempts: ["ip_hash", "window_bucket", "attempts", "created_at"],
+  router_cwmp_traffic_history: ["id", "enrollment_id", "observed_at", "interface_index", "bytes_sent", "bytes_received", "tx_bytes_per_second", "rx_bytes_per_second", "rate_status"]
 };
 for (const [table, columns] of Object.entries(requiredColumns)) {
   const output = run(["wrangler", "d1", "execute", "routerguard-auth", "--local",
