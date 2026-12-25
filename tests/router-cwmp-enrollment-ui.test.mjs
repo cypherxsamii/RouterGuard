@@ -106,3 +106,12 @@ test('local CWMP history merges out-of-order samples by timestamp and keeps the 
  assert.ok(component.includes('.sort((left,right)=>Date.parse(left.observedAt)-Date.parse(right.observedAt));'));
  assert.ok(component.includes('history[enrollment.id]=mergedSamples.slice(-288);'));
 });
+
+
+test('traffic trends do not combine different interfaces that reuse the same index',()=>{
+ assert.ok(component.includes("function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,interfaceName:string,field:"));
+ assert.ok(component.includes('if(!interfaceName.trim())return [];'));
+ assert.ok(component.includes('sample.interfaces.find(entry=>entry.index===interfaceIndex&&entry.name===interfaceName)'));
+ assert.ok(component.includes("trafficLinePoints(trafficHistorySamples,item.index,item.name,'txBytesPerSecond')"));
+ assert.ok(component.includes("trafficLinePoints(trafficHistorySamples,item.index,item.name,'rxBytesPerSecond')"));
+});
