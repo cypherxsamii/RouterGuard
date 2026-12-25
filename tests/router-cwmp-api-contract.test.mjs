@@ -205,7 +205,7 @@ test('expired and revoked CWMP enrollments never return cached device informatio
   const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson"));
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt"));
-  assert.ok(getRoute.includes('.bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all()'));
+  assert.ok(getRoute.includes('.bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all()'));
 });
 
 test('both scheduled and on-demand expiry cleanup erase cached router information and RPC state', () => {
@@ -249,7 +249,7 @@ test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Devic
   assert.ok(dataModelMigration.includes("CHECK (rpc_profile IN ('igd','device2'))"));
   assert.ok(route.includes('rpc_profile:"igd"|"device2"'));
   assert.ok(route.includes('rpc_kind:"device_info"|"hosts_count"|"hosts"'));
-  assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status FROM router_cwmp_enrollments'));
+  assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status,wifi_inventory_json,wifi_inventory_updated_at,wifi_inventory_status FROM router_cwmp_enrollments'));
   assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1)'));
   assert.ok(route.includes('const queueDevice2Fallback=async()'));
   assert.ok(route.includes("rpc_profile='device2'"));

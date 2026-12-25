@@ -42,7 +42,7 @@ const requiredColumns = {
     "expires_at", "revoked_at", "rpc_state", "rpc_id", "rpc_namespace",
     "device_info_json", "device_info_updated_at", "rpc_started_at", "rpc_profile",
     "rpc_kind", "rpc_host_count", "connected_hosts_json", "connected_hosts_updated_at",
-    "connected_hosts_status", "rpc_host_interface_index", "rpc_host_interface_queue", "traffic_counters_json", "traffic_counters_updated_at", "traffic_counters_status"
+    "connected_hosts_status", "rpc_host_interface_index", "rpc_host_interface_queue", "traffic_counters_json", "traffic_counters_updated_at", "traffic_counters_status", "wifi_inventory_json", "wifi_inventory_updated_at", "wifi_inventory_status"
   ],
   router_cwmp_auth_attempts: ["ip_hash", "window_bucket", "attempts", "created_at"]
 };

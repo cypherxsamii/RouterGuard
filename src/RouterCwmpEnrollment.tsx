@@ -2,10 +2,23 @@ import {useCallback,useEffect,useState} from 'react';
 import {Copy,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';
 import {getApiBase} from './apiBase';
 type Evidence={channelStatus:'authenticated_fresh'|'not_ready';identityEvidence:'router_reported_identity_authenticated'|'incomplete';observedAt:string|null;deviceInfoComplete:boolean;reasons:string[];routerOwnership:'not_verified';routerControlAuthorized:false};
-type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;observedManufacturer:string|null;observedProductClass:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null;connectedHostsJson:string|null;connectedHostsUpdatedAt:string|null;connectedHostsStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';trafficCountersJson:string|null;trafficCountersUpdatedAt:string|null;trafficCountersStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';rpcState:'idle'|'queued'|'awaiting_response';rpcProfile:'igd'|'device2';rpcKind?:'device_info'|'hosts_count'|'hosts'|'traffic';rpcStartedAt:string|null;evidence?:Evidence};
+type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;observedManufacturer:string|null;observedProductClass:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null;connectedHostsJson:string|null;connectedHostsUpdatedAt:string|null;connectedHostsStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';trafficCountersJson:string|null;trafficCountersUpdatedAt:string|null;trafficCountersStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';wifiInventoryJson:string|null;wifiInventoryUpdatedAt:string|null;wifiInventoryStatus:'not_requested'|'pending'|'available'|'unsupported'|'error';rpcState:'idle'|'queued'|'awaiting_response';rpcProfile:'igd'|'device2';rpcKind?:'device_info'|'hosts_count'|'hosts'|'traffic'|'wifi';rpcStartedAt:string|null;evidence?:Evidence};
 type IssuedConnection={id:string;routerProfileId:string;acsUrl:string;username:string;password:string;expiresAt:string};
 const API_BASE=getApiBase();
 const TRAFFIC_HISTORY_KEY='routerguard-traffic-history-v1';
+type WifiCount={reportedCount:number;boundedCount:number;truncated:boolean};
+type WifiInventory={dataModel:'TR-181 Device.WiFi';radios:WifiCount|null;ssids:WifiCount|null;accessPoints:WifiCount|null;partial:boolean};
+function parseWifiInventory(snapshotJson:string|null):WifiInventory|null{
+ try{
+  const parsed=JSON.parse(snapshotJson||'null') as WifiInventory|null;
+  if(!parsed||parsed.dataModel!=='TR-181 Device.WiFi')return null;
+  return parsed;
+ }catch{return null;}
+}
+function formatWifiCount(count:WifiCount|null):string{
+ if(!count)return 'Not reported';
+ return String(count.reportedCount)+(count.truncated?' (display capped at '+count.boundedCount+')':'');
+}
 type TrafficHistorySample={observedAt:string;interfaces:Array<{index:number;name:string;txBytesPerSecond:string|null;rxBytesPerSecond:string|null;rateStatus:string}>};
 function getTrafficInterfaceMetadata(snapshotJson:string|null):Array<{index:number;name:string}>{
  try{
@@ -110,6 +123,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  },[mfaEnabled]);
  useEffect(()=>{
   const active=enrollments.find(item=>item.routerProfileId===profileId&&item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now());
+
   if(!active){setTrafficHistoryCount(0);setTrafficHistorySamples([]);return;}
   try{
    const raw=window.localStorage.getItem(TRAFFIC_HISTORY_KEY);
@@ -152,9 +166,10 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setMessage('Copied.');}catch{setMessage('Clipboard access is blocked. Select and copy the value manually.');}}
  if(!supported||!profileId)return null;
  const active=enrollments.find(item=>item.routerProfileId===profileId&&item.status!=='revoked'&&new Date(item.expiresAt).getTime()>Date.now());
+ const wifiInventory=parseWifiInventory(active?.wifiInventoryJson??null);
  return <section style={{display:'grid',gap:10,padding:14,border:'1px solid var(--border,#334155)',borderRadius:12,marginBottom:14}}>
   <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><ShieldCheck size={17}/><b>Customer-side secure router connection (TR-069)</b><span style={{fontSize:12,opacity:.75}}>No PC agent / no extra gateway</span></div>
-  <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard. This is a management connection, not an inline traffic gateway. Exact HG8546M firmware support and editable ACS settings are not yet verified.</p>
+  <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard. This is a management connection, not an inline traffic gateway. Exact model/firmware support and editable ACS settings are not yet verified.</p>
   {!mfaEnabled&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>Enable authenticator-based two-factor authentication in Settings before creating or viewing CWMP enrollment credentials.</div>}
   {mfaEnabled&&active&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>
    <b>ACS status: {active.status==='connected'?'CWMP credential authenticated; identity evidence assessed separately':'Waiting for the router to contact RouterGuard'}</b>
@@ -212,6 +227,18 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
     </div>}catch{return <small>Traffic snapshot could not be displayed safely.</small>}})()}
     {active.trafficCountersUpdatedAt&&<small>Updated: {new Date(active.trafficCountersUpdatedAt).toLocaleString()}</small>}
     <small>Browser-local history: {trafficHistoryCount} snapshots retained for up to 24 hours (maximum 288). This history is not uploaded to RouterGuard storage.</small>
+    <div style={{marginTop:10,padding:10,borderRadius:8,border:'1px solid var(--border,rgba(148,163,184,.25))'}}>
+     <b>Wi-Fi inventory · read-only</b>
+     {active?.wifiInventoryStatus==='pending'&&<div>Waiting for router-reported Wi-Fi capability counts.</div>}
+     {active?.wifiInventoryStatus==='unsupported'&&<div>Standard TR-181 Wi-Fi counts were not reported by this router.</div>}
+     {active?.wifiInventoryStatus==='error'&&<div>Wi-Fi inventory request failed; it can retry on a later router session.</div>}
+     {wifiInventory&&<div style={{fontSize:12,marginTop:5}}>
+      Radios: {formatWifiCount(wifiInventory.radios)} · SSIDs: {formatWifiCount(wifiInventory.ssids)} · Access points: {formatWifiCount(wifiInventory.accessPoints)}
+      {wifiInventory.partial&&<div>Partial inventory: some count parameters were not reported.</div>}
+     </div>}
+     {active?.wifiInventoryUpdatedAt&&<small>Last Wi-Fi snapshot: {new Date(active.wifiInventoryUpdatedAt).toLocaleString()}</small>}
+     <small>Counts only; no Wi-Fi password, security key, SSID name or configuration is requested or stored.</small>
+    </div>
     {trafficHistorySamples.length>1&&getTrafficInterfaceMetadata(active.trafficCountersJson).map(item=>{
      const uploadPoints=trafficLinePoints(trafficHistorySamples,item.index,'txBytesPerSecond');
      const downloadPoints=trafficLinePoints(trafficHistorySamples,item.index,'rxBytesPerSecond');

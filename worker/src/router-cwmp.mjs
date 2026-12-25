@@ -468,7 +468,7 @@ function xmlLocalName(qualifiedName) {
 }
 
 export function parseCwmpParameterValuesResponse(xml, mode = "device_info") {
-  if (mode !== "device_info" && mode !== "hosts" && mode !== "hosts_count" && mode !== "traffic") throw new Error("invalid_cwmp_parameter_mode");
+  if (mode !== "device_info" && mode !== "hosts" && mode !== "hosts_count" && mode !== "traffic" && mode !== "wifi") throw new Error("invalid_cwmp_parameter_mode");
   if (typeof xml !== "string" || xml.length > 65536) throw new Error("cwmp_body_too_large");
   const safeXml = stripAndValidateXmlComments(xml);
   if (/<!/i.test(safeXml)) throw new Error("unsupported_cwmp_xml_declaration");
@@ -524,7 +524,7 @@ export function parseCwmpParameterValuesResponse(xml, mode = "device_info") {
     const fieldValues = fields.filter((child) => xmlLocalName(child.name) === "Value");
     if (names.length > 1) {
       const decodedNames = names.map((child) => decodeXmlText(child.content));
-      const recognizedNames = decodedNames.filter((name) => mode === "traffic" ? isAllowedTr181TrafficParameter(name) : mode === "hosts" || mode === "hosts_count" ? (mode === "hosts_count" ? name === "Device.Hosts.HostNumberOfEntries" || /^InternetGatewayDevice\.LANDevice\.[1-4]\.Hosts\.HostNumberOfEntries$/.test(name) : isAllowedTr181HostParameter(name)) : Object.hasOwn(CWMP_READONLY_PARAMETERS, name));
+      const recognizedNames = decodedNames.filter((name) => mode === "traffic" ? isAllowedTr181TrafficParameter(name) : mode === "wifi" ? isAllowedTr181WifiParameter(name) : mode === "hosts" || mode === "hosts_count" ? (mode === "hosts_count" ? name === "Device.Hosts.HostNumberOfEntries" || /^InternetGatewayDevice\.LANDevice\.[1-4]\.Hosts\.HostNumberOfEntries$/.test(name) : isAllowedTr181HostParameter(name)) : Object.hasOwn(CWMP_READONLY_PARAMETERS, name));
       if (recognizedNames.some((name, index) => recognizedNames.indexOf(name) !== index)) {
         throw new Error("invalid_cwmp_parameter_values_response");
       }
@@ -534,7 +534,7 @@ export function parseCwmpParameterValuesResponse(xml, mode = "device_info") {
     if (names.length !== 1 || fieldValues.length !== 1) continue;
     if (fields.length !== 2) throw new Error("invalid_cwmp_parameter_values_response");
     const name = decodeXmlText(names[0].content);
-    const field = mode === "traffic" ? (isAllowedTr181TrafficParameter(name) ? name : "") : mode === "hosts" || mode === "hosts_count" ? ((mode === "hosts_count" ? name === "Device.Hosts.HostNumberOfEntries" || /^InternetGatewayDevice\.LANDevice\.[1-4]\.Hosts\.HostNumberOfEntries$/.test(name) : isAllowedTr181HostParameter(name)) ? name : "") : CWMP_READONLY_PARAMETERS[name];
+    const field = mode === "traffic" ? (isAllowedTr181TrafficParameter(name) ? name : "") : mode === "wifi" ? (isAllowedTr181WifiParameter(name) ? name : "") : mode === "hosts" || mode === "hosts_count" ? ((mode === "hosts_count" ? name === "Device.Hosts.HostNumberOfEntries" || /^InternetGatewayDevice\.LANDevice\.[1-4]\.Hosts\.HostNumberOfEntries$/.test(name) : isAllowedTr181HostParameter(name)) ? name : "") : CWMP_READONLY_PARAMETERS[name];
     if (!field) continue;
     const value = decodeXmlText(fieldValues[0].content);
     if (Object.hasOwn(values, field)) throw new Error("duplicate_cwmp_parameter_value");
@@ -628,9 +628,14 @@ function isAllowedTr181TrafficParameter(name) {
   const match = typeof name === "string" && name.match(/^Device\.Ethernet\.Interface\.(\d+)\.(Name|Status|Stats\.(BytesSent|BytesReceived|PacketsSent|PacketsReceived))$/);
   return Boolean(match && Number(match[1]) >= 1 && Number(match[1]) <= 16);
 }
+function isAllowedTr181WifiParameter(name) {
+  return name === "Device.WiFi.RadioNumberOfEntries" ||
+    name === "Device.WiFi.SSIDNumberOfEntries" ||
+    name === "Device.WiFi.AccessPointNumberOfEntries";
+}
 
 export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace, profile = "igd", requestType = "device_info", hostCount = 64, hostInterfaceIndex = 1) {
- if(typeof cwmpId!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(cwmpId)||!/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)||!["igd","device2"].includes(profile)||!["device_info","hosts_count","hosts","traffic"].includes(requestType))throw new Error("invalid_cwmp_request_header");
+ if(typeof cwmpId!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(cwmpId)||!/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)||!["igd","device2"].includes(profile)||!["device_info","hosts_count","hosts","traffic","wifi"].includes(requestType))throw new Error("invalid_cwmp_request_header");
 
  let paths;
  if(requestType==="device_info"){
@@ -638,6 +643,9 @@ export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace, profile = 
   paths=["Manufacturer","ModelName","HardwareVersion","SoftwareVersion","UpTime"].map(name=>root+".DeviceInfo."+name);
  }else if(requestType==="hosts_count"){
   paths=profile==="igd"?Array.from({length:4},(_,index)=>"InternetGatewayDevice.LANDevice."+(index+1)+".Hosts.HostNumberOfEntries"):["Device.Hosts.HostNumberOfEntries"];
+ }else if(requestType==="wifi"){
+  if(profile!=="device2")throw new Error("invalid_cwmp_request_header");
+  paths=["Device.WiFi.RadioNumberOfEntries","Device.WiFi.SSIDNumberOfEntries","Device.WiFi.AccessPointNumberOfEntries"];
  }else if(requestType==="traffic"){
   if(profile!=="device2"||!Number.isInteger(hostCount)||hostCount<0||hostCount>16)throw new Error("invalid_cwmp_request_header");
   paths=["Device.Ethernet.InterfaceNumberOfEntries"];
