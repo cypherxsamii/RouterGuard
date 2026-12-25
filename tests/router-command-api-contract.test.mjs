@@ -29,7 +29,8 @@ test('router preflight never proxies a router request and reports unverified ada
   assert.match(route, /expected_serial_number AS expectedSerialNumber/);
   assert.match(route, /expectedSerialNumber\.trim\(\)\.toLowerCase\(\) === routerEvidence\.observedSerialNumber\.trim\(\)\.toLowerCase\(\)/);
   assert.match(route, /deviceInfoManufacturerMatches/);
-  assert.match(route, /deviceInfo\.manufacturer\.trim\(\)\.toLowerCase\(\) === routerEvidence\.observedManufacturer\.trim\(\)\.toLowerCase\(\)/);
+  assert.match(route, /routerManufacturerMatches\(integration\.manufacturer, routerEvidence\?\.observedManufacturer\)/);
+  assert.match(route, /deviceInfoManufacturerMatches\(routerEvidence\?\.observedManufacturer, deviceInfo\?\.manufacturer\)/);
   assert.match(route, /routerSideAuthorizationVerified: false/);
   assert.match(route, /capabilityAssessment\.adapterVerified/);
   assert.match(route, /capabilityAssessment,/);
