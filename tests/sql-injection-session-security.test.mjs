@@ -31,8 +31,10 @@ test('SQL statements are static and user-controlled values are bound separately'
   }
   assert.match(worker, /WHERE lower\(u\.email\)=\? LIMIT 1"\)\.bind\(loginAccountEmail\)/);
   assert.match(worker, /WHERE id=\? LIMIT 1"\)\.bind\(targetId\)/);
-  assert.ok(worker.includes("WHERE key_hash=? AND status='active' AND expires_at>? AND activation_count<max_activations"));
-  assert.match(worker, /\.bind\(keyHash,now\)/);
+  assert.ok(worker.includes("WHERE key_hash=?"));
+  assert.ok(worker.includes("WHERE a.key_id=? AND a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>?"));
+  assert.match(worker, /\.bind\(keyHash\)\.first/);
+  assert.match(worker, /if \(key\.status !== "active" \|\| key\.expiresAt <= now \|\| key\.activationCount >= key\.maxActivations\)/);
 });
 
 test('privileged endpoints require a server-verified session and admin MFA', () => {

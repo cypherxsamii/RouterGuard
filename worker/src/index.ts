@@ -1478,12 +1478,17 @@ export default {
         if (!/^RG-[A-F0-9]{48}$/.test(rawKey)) return json({ error: "Invalid activation key." }, 400, origin ?? undefined);
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rawKey));
         const keyHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-        const key = await env.DB.prepare("SELECT id, plan, max_routers AS maxRouters, expires_at AS expiresAt FROM activation_keys WHERE key_hash=? AND status='active' AND expires_at>? AND activation_count<max_activations")
-          .bind(keyHash,now).first<{id:string;plan:string;maxRouters:number;expiresAt:string}>();
+        const key = await env.DB.prepare("SELECT id, plan, max_routers AS maxRouters, expires_at AS expiresAt, status, activation_count AS activationCount, max_activations AS maxActivations FROM activation_keys WHERE key_hash=?")
+          .bind(keyHash).first<{id:string;plan:string;maxRouters:number;expiresAt:string;status:string;activationCount:number;maxActivations:number}>();
         if (!key) return json({ error: "Key is invalid, expired, revoked or fully used." }, 400, origin ?? undefined);
-        const existing = await env.DB.prepare("SELECT id FROM activation_key_activations WHERE key_id=? AND account_id=? AND deactivated_at IS NULL")
-          .bind(key.id,session.user.id).first();
-        if (existing) return json({ error: "This account has already used this key." }, 409, origin ?? undefined);
+        // A client may retry after the server committed activation but its response was lost.
+        // Return the existing active activation before checking the exhausted key counter.
+        const existing = await env.DB.prepare("SELECT a.id AS activationId FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.key_id=? AND a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? LIMIT 1")
+          .bind(key.id,session.user.id,now).first<{activationId:string}>();
+        if (existing) return json({ status:"activated",activationId:existing.activationId,plan:key.plan,maxRouters:key.maxRouters,expiresAt:key.expiresAt },200,origin ?? undefined);
+        if (key.status !== "active" || key.expiresAt <= now || key.activationCount >= key.maxActivations) {
+          return json({ error: "Key is invalid, expired, revoked or fully used." }, 400, origin ?? undefined);
+        }
         const reservation = await env.DB.prepare("UPDATE activation_keys SET activation_count=activation_count+1 WHERE id=? AND status='active' AND expires_at>? AND activation_count<max_activations")
           .bind(key.id,now).run();
         if (!reservation.meta.changes) return json({ error: "Key is no longer available." }, 409, origin ?? undefined);
