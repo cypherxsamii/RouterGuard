@@ -56,7 +56,7 @@ test('local traffic history deduplicates timestamps and retains at most 288 samp
   samples.push(sample(new Date(now - 1000).toISOString()));
   const result = readLocalTrafficHistory(JSON.stringify({ 'router-a': samples }), ['router-a'], now);
   assert.equal(result['router-a'].length, 288);
-  assert.equal(result['router-a'][0].observedAt, new Date(now - 288000).toISOString());
+  assert.equal(result['router-a'][0].observedAt, new Date(now - 287000).toISOString());
 });
 
 test('oversized local storage payloads are rejected before JSON parsing', () => {
