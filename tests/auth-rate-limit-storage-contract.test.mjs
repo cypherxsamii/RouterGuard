@@ -11,11 +11,11 @@ test('Better Auth rate limits use shared D1 storage in Cloudflare Workers', () =
   const configEnd = worker.indexOf('emailAndPassword:', configStart);
   const config = worker.slice(configStart, configEnd);
   assert.ok(configStart >= 0 && configEnd > configStart, 'auth must explicitly configure rate limiting');
-  assert.match(config, /enabled:\\s*true/);
-  assert.match(config, /storage:\\s*"database"/);
-  assert.match(config, /"\\/sign-in/email":\\s*\\{\\s*window:\\s*60,\\s*max:\\s*3/);
-  assert.match(config, /"\\/request-password-reset":\\s*\\{\\s*window:\\s*300,\\s*max:\\s*3/);
-  assert.match(config, /"\\/reset-password":\\s*\\{\\s*window:\\s*300,\\s*max:\\s*5/);
+  assert.ok(config.includes("enabled: true"));
+  assert.ok(config.includes('storage: "database"'));
+  assert.ok(config.includes('"/sign-in/email": { window: 60, max: 3 }'));
+  assert.ok(config.includes('"/request-password-reset": { window: 300, max: 3 }'));
+  assert.ok(config.includes('"/reset-password": { window: 300, max: 5 }'));
 });
 
 test('D1 migration provides Better Auth rateLimit schema and readiness checks it', () => {
