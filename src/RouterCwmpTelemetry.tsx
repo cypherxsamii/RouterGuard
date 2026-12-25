@@ -38,10 +38,11 @@ export default function RouterCwmpTelemetry({profileId,mfaEnabled,view}:{profile
    setEnrollment(match);
    setIdentityNotice(candidate&&!identityReady?(candidate.evidence?.reasons?.join(' ')||'Fresh authenticated router identity evidence is required.'): '');
    setError('');setLastRefresh(new Date().toLocaleTimeString());
-  }catch(e){setError(e instanceof Error?e.message:'Could not refresh router telemetry.');}
+  }catch(e){setEnrollment(null);setIdentityNotice('');setError(e instanceof Error?e.message:'Could not refresh router telemetry.');}
   finally{setLoading(false);}
  },[profileId,mfaEnabled]);
  useEffect(()=>{
+  setEnrollment(null);setIdentityNotice('');
   void refresh();
   const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void refresh();},30000);
   const visible=()=>{if(document.visibilityState==='visible')void refresh();};
