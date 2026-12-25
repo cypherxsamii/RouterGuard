@@ -29,5 +29,6 @@ test("router dashboard labels derived upload/download rates and baseline states"
   assert.ok(ui.includes("trafficLinePoints"));
   assert.ok(ui.includes("<polyline"));
   assert.ok(ui.includes("24-hour rate trend"));
+  assert.ok(ui.includes("timestamps[index]"));
   assert.ok(ui.includes("Collecting at least two valid rate samples"));
 });
