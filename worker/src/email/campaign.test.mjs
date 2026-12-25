@@ -65,3 +65,17 @@ test("plain-text fallback preserves the authored message and activation key", ()
   assert.ok(draft.text.includes("https://routerguard.example"));
   assert.ok(draft.text.includes("RG-ABC123"));
 });
+
+test("every campaign carries the RouterGuard logo and permanent Gmail contact action", () => {
+  const draft = composeCampaign("A short product announcement.");
+  assert.ok(draft.html.includes('src="cid:routerguard-logo"'));
+  assert.ok(draft.html.includes('mailto:routerguard.official@gmail.com'));
+  assert.ok(draft.html.includes("Email RouterGuard"));
+});
+
+test("WhatsApp action appears only when an actual phone number is supplied", () => {
+  const withPhone = composeCampaign("Contact our team at +923001234567 for details.");
+  const withoutPhone = composeCampaign("A general RouterGuard announcement.");
+  assert.ok(withPhone.html.includes("https://wa.me/923001234567"));
+  assert.ok(!withoutPhone.html.includes("https://wa.me/"));
+});
