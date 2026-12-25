@@ -1213,7 +1213,7 @@ export default {
     const adminAuditRoute = url.pathname === "/api/admin/audit-events";
     const adminAccountRoute = url.pathname === "/api/admin/users" || url.pathname.startsWith("/api/admin/users/");
     const adminEmailTestRoute = url.pathname === "/api/admin/email/test";
-    const adminCampaignRoute = url.pathname === "/api/admin/email/campaign/generate" || url.pathname === "/api/admin/email/campaign/preview" || url.pathname === "/api/admin/email/campaign/send" || url.pathname === "/api/admin/email/campaign/status";
+    const adminCampaignRoute = url.pathname === "/api/admin/email/campaign/generate" || url.pathname === "/api/admin/email/campaign/preview" || url.pathname === "/api/admin/email/campaign/send" || url.pathname === "/api/admin/email/campaign/status" || url.pathname === "/api/admin/email/campaign/history";
     const userKeyRoute = url.pathname === "/api/activation-keys/redeem" || url.pathname === "/api/activation-keys/deactivate" || url.pathname === "/api/account/entitlement";
     const supportRequestRoute = url.pathname === "/api/support/requests";
     if (adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute || adminAuditRoute || userKeyRoute || supportRequestRoute) {
@@ -1281,6 +1281,19 @@ export default {
         }
       }
       if (adminEmailTestRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
+      if (adminCampaignRoute && request.method === "GET" && url.pathname.endsWith("/history")) {
+        const rows = await env.DB.prepare(
+          "SELECT c.id AS requestId,c.created_at AS createdAt,COUNT(r.email) AS recipientCount," +
+          "COALESCE(SUM(CASE WHEN r.status='sent' THEN 1 ELSE 0 END),0) AS sent," +
+          "COALESCE(SUM(CASE WHEN r.status='failed' THEN 1 ELSE 0 END),0) AS failed," +
+          "COALESCE(SUM(CASE WHEN r.status='pending' THEN 1 ELSE 0 END),0) AS pending," +
+          "COALESCE(SUM(CASE WHEN r.status='sending' AND julianday('now')-julianday(r.updated_at)>2.0/1440.0 THEN 1 ELSE 0 END),0) AS unknown," +
+          "COALESCE(SUM(CASE WHEN r.status='sending' AND julianday('now')-julianday(r.updated_at)<=2.0/1440.0 THEN 1 ELSE 0 END),0) AS sending " +
+          "FROM campaign_sends c LEFT JOIN campaign_send_recipients r ON r.request_id=c.id " +
+          "WHERE c.admin_account_id=? GROUP BY c.id ORDER BY c.created_at DESC LIMIT 20"
+        ).bind(session.user.id).all<{requestId:string;createdAt:string;recipientCount:number;sent:number;failed:number;pending:number;unknown:number;sending:number}>();
+        return json({ campaigns: rows.results ?? [] },200,origin ?? undefined);
+      }
       if (adminCampaignRoute && request.method === "POST") {
         let body: { concept?: unknown; message?: unknown; subject?: unknown; activationKey?: unknown; recipients?: unknown; requestId?: unknown; allVerifiedUsers?: unknown };
         try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body" }, 400, origin ?? undefined); }
