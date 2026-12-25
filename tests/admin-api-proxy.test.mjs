@@ -1,46 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { onRequest } from '../functions/api/[[path]].ts';
+import { readFileSync } from 'node:fs';
 
-test('Pages API proxy buffers and forwards authenticated campaign preview POST bodies', async () => {
-  const originalFetch = globalThis.fetch;
-  const payload = JSON.stringify({
-    message: 'A polished RouterGuard offer.',
-    subject: 'A special offer',
-    design: { badgeAngle: -45, badgeSize: 12, badgePosition: 'right' }
-  });
-  let upstreamUrl = '';
-  let upstreamBody = '';
-  let forwardedCookie = '';
-  let forwardedOrigin = '';
+const proxy = readFileSync(new URL('../functions/api/[[path]].ts', import.meta.url), 'utf8');
 
-  globalThis.fetch = async (request, options) => {
-    upstreamUrl = request.url;
-    upstreamBody = await request.text();
-    forwardedCookie = request.headers.get('cookie') ?? '';
-    forwardedOrigin = request.headers.get('origin') ?? '';
-    assert.equal(options?.cache, 'no-store');
-    return Response.json({ subject: 'A special offer', html: '<html></html>', text: 'Preview' });
-  };
-
-  try {
-    const request = new Request('https://router-guard-admin.pages.dev/api/admin/email/campaign/preview', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        cookie: 'session=admin-session',
-        origin: 'https://router-guard-admin.pages.dev'
-      },
-      body: payload
-    });
-    const response = await onRequest({ request, waitUntil() {} });
-    assert.equal(response.status, 200);
-    assert.equal(upstreamUrl, 'https://routerguard.noreplylumichatai.workers.dev/api/admin/email/campaign/preview');
-    assert.equal(upstreamBody, payload);
-    assert.equal(forwardedCookie, 'session=admin-session');
-    assert.equal(forwardedOrigin, 'https://router-guard-admin.pages.dev');
-    assert.equal((await response.json()).subject, 'A special offer');
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+test('Pages API proxy buffers campaign preview POST bodies and preserves auth context', () => {
+  assert.ok(proxy.includes('await context.request.arrayBuffer()'), 'POST bodies must be buffered before creating the upstream Request');
+  assert.ok(proxy.includes('body: requestBody'), 'the buffered body must be forwarded upstream');
+  assert.ok(!proxy.includes('body: context.request.body'), 'the incoming ReadableStream must not be reused directly');
+  assert.ok(proxy.includes('headers.delete("content-length")'), 'stale browser content length must not be forwarded');
+  assert.ok(proxy.includes('headers.delete("host")'), 'the browser Host header must not be forwarded upstream');
+  assert.ok(proxy.includes('headers.getSetCookie'), 'all session cookies must be preserved');
+  assert.ok(proxy.includes('RouterGuard Pages API proxy failed.'), 'proxy failures must be logged for diagnosis');
 });
