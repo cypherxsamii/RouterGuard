@@ -205,7 +205,7 @@ test('expired and revoked CWMP enrollments never return cached device informatio
   const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson"));
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt"));
-  assert.ok(getRoute.includes('.bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all()'));
+  assert.ok(getRoute.includes('.bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all()'));
 });
 
 test('both scheduled and on-demand expiry cleanup erase cached router information and RPC state', () => {
