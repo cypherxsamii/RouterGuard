@@ -337,7 +337,7 @@ test('admin panel refresh controls reload both keys and user accounts and preven
   assert.ok(admin.includes('onClick={()=>void refreshAll()}'));
   assert.ok(admin.includes('disabled={busy||refreshing||usersRefreshing}'));
   assert.ok(admin.includes("request('/api/admin/activation-keys')"));
-  assert.ok(admin.includes("request('/api/admin/users')"));
+  assert.ok(admin.includes("request('/api/admin/users?offset='+offset)"));
 });
 test('revoked key reopen route uses a valid URL path regular expression', () => {
   assert.ok(worker.includes('reopen$/i)'));
