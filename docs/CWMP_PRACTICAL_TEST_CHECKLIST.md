@@ -38,7 +38,9 @@ This checklist validates the existing **read-only** CWMP path. It does not enabl
 7. Compare interface totals with the router's own status page. Document that totals may include all devices and are not per-device attribution.
 8. Wait for a refresh and verify the displayed update timestamp advances. Stop polling or background the page and confirm stale snapshots are withheld after the freshness limit.
 9. Switch to another saved router profile and back. Confirm data from the previous profile is cleared and never displayed under the new profile.
-10. Sign out or let the session expire. Confirm telemetry is no longer accessible. Re-test with MFA disabled only in a safe test account; the page must show the MFA requirement and no telemetry.
+10. Verify browser-local traffic history separately from the current server snapshot: it must be isolated by router profile, retain no more than 288 samples per router, and discard samples older than 24 hours.
+11. Switch profiles repeatedly and confirm one router's history never appears in another router's chart. Expire/revoke the enrollment and confirm its associated local history is pruned according to the implemented cleanup behavior.
+12. Sign out or let the session expire. Confirm telemetry is no longer accessible. Re-test with MFA disabled only in a safe test account; the page must show the MFA requirement and no telemetry.
 
 **Pass:** device inventory, Wi-Fi counts and interface counters match the selected authenticated enrollment, remain fresh/profile-scoped, and display no sample/demo data.
 
@@ -47,6 +49,7 @@ This checklist validates the existing **read-only** CWMP path. It does not enabl
 - Disconnect or disable CWMP on the test router (only if safe), then confirm RouterGuard reports missing/stale telemetry rather than continuing to present old data as live.
 - Test an expired enrollment, mismatched profile and stale DeviceInfo using automated fixtures/tests, not by altering production database records.
 - Confirm no router password, router cookie, Basic Authorization value, serial number or raw device payload is written to browser local storage, application logs, D1 or GitHub.
+- Inspect browser storage: only the documented, bounded traffic-rate history may be retained locally; it must be keyed per router, capped at 288 samples/24 hours, and must not contain raw device inventories, credentials, cookies or router configuration payloads.
 - Confirm no Worker route acts as a proxy into the user's LAN and no local PC agent/localhost relay is installed or required.
 - Confirm the command authorization endpoint remains fail-closed for actual writes. A preflight response is not proof of command execution.
 
@@ -63,6 +66,7 @@ Keep a private test note with:
 - Ethernet interface/counter comparison result.
 - Wi-Fi count result.
 - Freshness, profile-switch, MFA and logout results.
+- Browser-local history isolation, 288-sample cap, 24-hour retention and expiry/revocation cleanup results.
 - Browser and OS versions, plus any browser/network errors.
 - Known limitations and screenshots with secrets/serials/device identifiers redacted.
 
