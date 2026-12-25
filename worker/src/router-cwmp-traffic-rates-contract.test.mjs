@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const worker = await readFile(new URL("./index.ts", import.meta.url), "utf8");
 const ui = await readFile(new URL("../../src/RouterCwmpEnrollment.tsx", import.meta.url), "utf8");
+const history = await readFile(new URL("../../src/routerCwmpTrafficHistory.mjs", import.meta.url), "utf8");
 const verifier = await readFile(new URL("../scripts/verify-migrations.mjs", import.meta.url), "utf8");
 
 test("authenticated CWMP traffic responses derive and persist bounded per-interface rates", () => {
@@ -15,7 +16,7 @@ test("traffic history is retained in browser storage rather than backend D1", ()
   assert.ok(ui.includes("localStorage"));
   assert.ok(ui.includes("routerguard-traffic-history-v1"));
   assert.ok(ui.includes("slice(-288)"));
-  assert.ok(ui.includes("Date.now()-86400000"));
+  assert.ok(history.includes("now - 86400000"));
   assert.ok(ui.includes("not uploaded to RouterGuard storage"));
   assert.ok(!worker.includes("router_cwmp_traffic_history"));
   assert.ok(verifier.includes("router_cwmp_enrollments"));
