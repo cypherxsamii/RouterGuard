@@ -13,6 +13,8 @@ test('admin user endpoint validates offsets and returns bounded 200-row pages wi
   assert.ok(route.includes('.bind(parsedOffset).all()'));
   assert.ok(route.includes('page.slice(0, 200)'));
   assert.ok(route.includes('hasMore: page.length > 200'));
+  assert.ok(route.includes('totalAccounts: Number(counts?.totalAccounts ?? 0)'));
+  assert.ok(route.includes('totalVerifiedAccounts: Number(counts?.totalVerifiedAccounts ?? 0)'));
 });
 
 test('admin user pagination remains behind the existing verified MFA admin gate', () => {
@@ -25,6 +27,10 @@ test('admin panel appends additional user pages without replacing prior users or
   assert.ok(admin.includes("request('/api/admin/users?offset='+offset)"));
   assert.ok(admin.includes('setUsers(current=>append?[...current,...nextUsers.filter((user:UserRow)=>!current.some(existing=>existing.id===user.id))]:nextUsers)'));
   assert.ok(admin.includes('setUsersHasMore(data.hasMore===true)'));
+  assert.ok(admin.includes('setTotalAccounts(Number.isFinite(data.totalAccounts)?data.totalAccounts:0)'));
+  assert.ok(admin.includes('setTotalVerifiedAccounts(Number.isFinite(data.totalVerifiedAccounts)?data.totalVerifiedAccounts:0)'));
+  assert.ok(admin.includes('Verified user accounts ({totalVerifiedAccounts} total'));
+  assert.ok(admin.includes('Account access controls ({totalAccounts} total'));
   assert.ok(admin.includes("onClick={()=>void loadUsers(true)}"));
   assert.ok(admin.includes('Load more users'));
   assert.ok(admin.includes('Load more accounts'));

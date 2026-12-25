@@ -1435,11 +1435,21 @@ export default {
         if (!Number.isSafeInteger(parsedOffset) || parsedOffset < 0 || parsedOffset > 1000000) {
           return json({ error: "Invalid user-list offset." }, 400, origin ?? undefined);
         }
-        const rows = await env.DB.prepare(
-          "SELECT u.id, u.name, u.email, u.emailVerified, u.createdAt, COALESCE(c.status,'active') AS status, c.reason FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin' ORDER BY u.createdAt DESC, u.id DESC LIMIT 201 OFFSET ?"
-        ).bind(parsedOffset).all();
+        const [rows, counts] = await Promise.all([
+          env.DB.prepare(
+            "SELECT u.id, u.name, u.email, u.emailVerified, u.createdAt, COALESCE(c.status,'active') AS status, c.reason FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin' ORDER BY u.createdAt DESC, u.id DESC LIMIT 201 OFFSET ?"
+          ).bind(parsedOffset).all(),
+          env.DB.prepare(
+            "SELECT COUNT(*) AS totalAccounts, SUM(CASE WHEN u.emailVerified=1 AND COALESCE(c.status,'active') <> 'disabled' THEN 1 ELSE 0 END) AS totalVerifiedAccounts FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE COALESCE(u.role,'user') <> 'admin'"
+          ).first()
+        ]);
         const page = rows.results ?? [];
-        return json({ users: page.slice(0, 200), hasMore: page.length > 200 }, 200, origin ?? undefined);
+        return json({
+          users: page.slice(0, 200),
+          hasMore: page.length > 200,
+          totalAccounts: Number(counts?.totalAccounts ?? 0),
+          totalVerifiedAccounts: Number(counts?.totalVerifiedAccounts ?? 0)
+        }, 200, origin ?? undefined);
       }
       const accountAccessParts = url.pathname.split("/");
       const accountAccessMatch = accountAccessParts.length === 6 && ["disable", "enable"].includes(accountAccessParts[5]) ? { id: accountAccessParts[4], action: accountAccessParts[5] } : null;
