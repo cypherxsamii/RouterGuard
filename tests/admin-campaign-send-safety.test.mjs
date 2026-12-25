@@ -179,6 +179,7 @@ test('campaign delivery prunes completed history beyond 100 per admin but preser
   assert.ok(sendRoute.includes('ORDER BY c.created_at DESC,c.id DESC LIMIT -1 OFFSET 100'));
   assert.ok(sendRoute.includes("r.status IN ('pending','sending')"));
   assert.ok(sendRoute.includes('Campaign history retention cleanup failed.'));
-  assert.ok(sendRoute.indexOf('await recordAdminAudit(env, session.user.id, "campaign_delivery_attempted"') < sendRoute.indexOf('DELETE FROM campaign_sends'));
-  assert.ok(sendRoute.indexOf('DELETE FROM campaign_sends') < sendRoute.indexOf('return json({ status: failed ? "partial" : "accepted"'));
+  const retentionDelete = sendRoute.indexOf('DELETE FROM campaign_sends WHERE admin_account_id=?');
+  assert.ok(retentionDelete > sendRoute.indexOf('await recordAdminAudit(env, session.user.id, "campaign_delivery_attempted"'));
+  assert.ok(retentionDelete < sendRoute.indexOf('return json({ status: failed ? "partial" : "accepted"'));
 });
