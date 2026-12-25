@@ -6,8 +6,8 @@ const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
 const pages=readFileSync(new URL('../src/WorkspaceFeaturePages.tsx',import.meta.url),'utf8');
 
 test('device, traffic and compatibility navigation use separate page components',()=>{
- assert.ok(app.includes("active==='Devices'?<DevicesPage gateway={gateway}/>"));
- assert.ok(app.includes("active==='Live traffic'?<TrafficPage/>"));
+ assert.ok(app.includes('<DevicesPage gateway={gateway} profileId={selectedProfileId}'));
+ assert.ok(app.includes('<TrafficPage profileId={selectedProfileId}'));
  assert.ok(app.includes("active==='Router compatibility'?<CompatibilityPage router={router} capabilities={caps} plan={currentPlan==='pro'?'pro':currentPlan==='advanced'?'advanced':'basic'}/>"));
 });
 
@@ -22,4 +22,20 @@ test('compatibility report exports only router identity and capability data',()=
  assert.ok(pages.includes('router:{manufacturer:router.manufacturer'));
  assert.ok(pages.includes('capabilities'));
  assert.ok(pages.includes('never passwords or credentials'));
+});
+
+test('device and traffic workspaces render authenticated CWMP snapshots for the selected profile',()=>{
+ const telemetry=readFileSync(new URL('../src/RouterCwmpTelemetry.tsx',import.meta.url),'utf8');
+ assert.ok(pages.includes('RouterCwmpTelemetry profileId={profileId} mfaEnabled={mfaEnabled} view="devices"'));
+ assert.ok(pages.includes('RouterCwmpTelemetry profileId={profileId} mfaEnabled={mfaEnabled} view="traffic"'));
+ assert.ok(telemetry.includes("credentials:'include'"));
+ assert.ok(telemetry.includes('item?.routerProfileId===profileId'));
+ assert.ok(telemetry.includes("item.status==='connected'"));
+ assert.ok(telemetry.includes('mfaEnabled'));
+ assert.ok(telemetry.includes('connectedHostsJson'));
+ assert.ok(telemetry.includes('trafficCountersJson'));
+ assert.ok(telemetry.includes('wifiInventoryJson'));
+ assert.ok(telemetry.includes('Router ownership and permission to change settings remain unverified'));
+ assert.ok(!telemetry.includes('block_device'));
+ assert.ok(!telemetry.includes('set_qos'));
 });

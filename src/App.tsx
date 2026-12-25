@@ -65,8 +65,8 @@ export default function App({onSessionExpired,accountUser,onAccountUserChange}:{
      active==='About'?<AboutPage/>:
      active==='Contact Us'?<ContactPage onOpenReport={()=>setActive('Report issue')}/>:
      active==='Report issue'?<ReportPage/>:
-     active==='Devices'?<DevicesPage gateway={gateway}/>:
-     active==='Live traffic'?<TrafficPage/>:
+     active==='Devices'?<DevicesPage gateway={gateway} profileId={selectedProfileId} mfaEnabled={accountUser?.twoFactorEnabled===true}/>:
+     active==='Live traffic'?<TrafficPage profileId={selectedProfileId} mfaEnabled={accountUser?.twoFactorEnabled===true}/>:
      active==='Router compatibility'?<CompatibilityPage router={router} capabilities={caps} plan={currentPlan==='pro'?'pro':currentPlan==='advanced'?'advanced':'basic'}/>:
      active==='DNS insights'?(planRank>=1?<DNSPolicyPage profileId={selectedProfileId} plan={currentPlan}/>:<LockedPage title="DNS & website controls" tier="Advanced" description="Domain visibility and blocking require an Advanced or Pro activation key and a supported DNS resolver or gateway policy integration." features={['Domain policy and allow/block lists','Per-device DNS policy','DNS security alerts and reports']}/>):
      active==='Security'?<SecurityReviewPage profileId={selectedProfileId} plan={currentPlan} mfaEnabled={accountUser?.twoFactorEnabled===true}/>:
