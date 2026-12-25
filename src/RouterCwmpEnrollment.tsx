@@ -116,7 +116,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    {active.connectedHostsStatus==='error'&&<small>Connected-device inventory could not be refreshed; it will be retried on a later router session.</small>}
    {active.trafficCountersJson&&<div style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
     <b style={{fontSize:13}}>Ethernet traffic counters (TR-181 read-only snapshot)</b>
-    <small>These are cumulative counters reported by the router, not live packet inspection or calculated bandwidth rates. Values are kept as exact decimal strings to preserve 64-bit precision.</small>
+    <small>These are cumulative counters reported by the router, not live packet inspection. Upload/download rates are calculated only when two valid snapshots are available. Values are kept as exact decimal strings to preserve 64-bit precision.</small>
     {(()=>{try{const inventory=JSON.parse(active.trafficCountersJson) as {reportedCount?:number;returnedCount?:number;truncated?:boolean;interfaces?:Array<{index:number;name:string;status:string;bytesSent:string|null;bytesReceived:string|null;packetsSent:string|null;packetsReceived:string|null;txBytesPerSecond?:string|null;rxBytesPerSecond?:string|null;rateStatus?:'baseline'|'available'|'counter_reset'|'incomplete'}>;sampleIntervalMs?:number|null};return <div style={{display:'grid',gap:7,marginTop:7}}>
      <small>Router interfaces: {inventory.reportedCount??0} · Valid counter records: {inventory.returnedCount??0}{inventory.truncated?' · Display limited to 16':''}</small>
      {(inventory.interfaces??[]).map(item=><div key={item.index} style={{padding:7,borderRadius:6,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
