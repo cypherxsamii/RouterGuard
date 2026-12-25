@@ -10,6 +10,7 @@ import { issueRouterProfileAttestation, verifyRouterProfileAttestation } from ".
 import { buildGetParameterValuesRequest, buildInformResponse, cwmpUnauthorizedResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, parseCwmpParameterValuesResponse, parseCwmpFaultResponse, readCwmpHeaderId, verifyCwmpSecret } from "./router-cwmp.mjs";
 import { assessCwmpEnrollmentEvidence } from "./router-cwmp-evidence.mjs";
 import { normalizeTr181HostInventory } from "./router-cwmp-hosts.mjs";
+import { normalizeTr181TrafficCounters } from "./router-cwmp-traffic.mjs";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -251,12 +252,12 @@ export default {
       // stale enrollments stop occupying the active-profile unique index even
       // when the account does not attempt another enrollment.
       await env.DB.prepare(
-        "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL,connected_hosts_status='not_requested',updated_at=? WHERE status IN ('pending','connected') AND expires_at<=?"
+        "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL,connected_hosts_status='not_requested',traffic_counters_json=NULL,traffic_counters_updated_at=NULL,traffic_counters_status='not_requested',updated_at=? WHERE status IN ('pending','connected') AND expires_at<=?"
       ).bind(nowIso, nowIso, nowIso).run();
       // Release abandoned read-only RPC slots even if a router never polls again.
       // Five minutes is the same response window enforced by the ACS request path.
       await env.DB.prepare(
-        "UPDATE router_cwmp_enrollments SET rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE status IN ('pending','connected') AND expires_at>? AND rpc_state IN ('queued','awaiting_response') AND (rpc_started_at IS NULL OR julianday(rpc_started_at) IS NULL OR julianday(rpc_started_at)<=julianday(?,'-5 minutes') OR julianday(rpc_started_at)>julianday(?))"
+        "UPDATE router_cwmp_enrollments SET rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,traffic_counters_status=CASE WHEN rpc_kind='traffic' THEN 'error' ELSE traffic_counters_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE status IN ('pending','connected') AND expires_at>? AND rpc_state IN ('queued','awaiting_response') AND (rpc_started_at IS NULL OR julianday(rpc_started_at) IS NULL OR julianday(rpc_started_at)<=julianday(?,'-5 minutes') OR julianday(rpc_started_at)>julianday(?))"
       ).bind(nowIso, nowIso, nowIso, nowIso).run();
       // Keep only a rolling day of hashed source-IP authentication counters.
       await env.DB.prepare("DELETE FROM router_cwmp_auth_attempts WHERE window_bucket<?")
@@ -361,7 +362,8 @@ export default {
             "expires_at", "revoked_at", "rpc_state", "rpc_id", "rpc_namespace",
             "device_info_json", "device_info_updated_at", "rpc_started_at", "rpc_profile",
             "rpc_kind", "rpc_host_count", "connected_hosts_json", "connected_hosts_updated_at",
-            "connected_hosts_status", "rpc_host_interface_index", "rpc_host_interface_queue"
+            "connected_hosts_status", "rpc_host_interface_index", "rpc_host_interface_queue",
+            "traffic_counters_json", "traffic_counters_updated_at", "traffic_counters_status"
           ],
           router_cwmp_auth_attempts: ["ip_hash", "window_bucket", "attempts", "created_at"]
         };
@@ -415,13 +417,13 @@ export default {
   return cwmpUnauthorizedResponse();
  };
  const credentials=parseBasicAuthorization(request.headers.get("authorization"));if(!credentials)return await rejectUnauthorized();
- type CwmpEnrollmentRow={id:string;account_id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null;rpc_profile:"igd"|"device2";rpc_kind:"device_info"|"hosts_count"|"hosts";rpc_host_count:number;rpc_host_interface_index:number;rpc_host_interface_queue:string;connected_hosts_json:string|null};
+ type CwmpEnrollmentRow={id:string;account_id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null;rpc_profile:"igd"|"device2";rpc_kind:"device_info"|"hosts_count"|"hosts"|"traffic";rpc_host_count:number;rpc_host_interface_index:number;rpc_host_interface_queue:string;connected_hosts_json:string|null;traffic_counters_json:string|null;traffic_counters_updated_at:string|null;traffic_counters_status:"not_requested"|"pending"|"available"|"empty"|"unsupported"|"error"};
  let enrollment:CwmpEnrollmentRow|null=null;
- try{enrollment=await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
+ try{enrollment=await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
  if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();
  const quotaNow = new Date().toISOString();
  if (await retireCwmpEnrollmentsOverEntitlement(env, quotaNow, enrollment.account_id)) {
-  enrollment = await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,quotaNow).first<CwmpEnrollmentRow>();
+  enrollment = await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,quotaNow).first<CwmpEnrollmentRow>();
   if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();
  }
  const queueDevice2Fallback=async():Promise<Response>=>{
@@ -452,9 +454,15 @@ export default {
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  };
  const finishHostInventory=async(status:"available"|"empty"|"unsupported"|"error",hostsJson:string|null=null):Promise<Response>=>{
-  const completedAt=new Date().toISOString();
-  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET connected_hosts_json=?,connected_hosts_updated_at=?,connected_hosts_status=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,rpc_host_interface_queue='[]',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?").bind(hostsJson,completedAt,status,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
+  const completedAt=new Date().toISOString(),nextId="rg-"+crypto.randomUUID().replace(/-/g,"");
+  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET connected_hosts_json=?,connected_hosts_updated_at=?,connected_hosts_status=?,rpc_state='queued',rpc_id=?,rpc_namespace=COALESCE(rpc_namespace,'urn:dslforum-org:cwmp-1-0'),rpc_started_at=?,rpc_profile='device2',rpc_kind='traffic',rpc_host_count=16,rpc_host_interface_queue='[]',traffic_counters_status='pending',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?").bind(hostsJson,completedAt,status,nextId,completedAt,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
   if((completed.meta?.changes??0)!==1)return new Response("CWMP response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
+  return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
+ };
+ const finishTrafficInventory=async(status:"available"|"empty"|"unsupported"|"error",trafficJson:string|null=null):Promise<Response>=>{
+  const completedAt=new Date().toISOString();
+  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET traffic_counters_json=?,traffic_counters_updated_at=?,traffic_counters_status=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,rpc_host_interface_queue='[]',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='traffic' AND status IN ('pending','connected') AND expires_at>?").bind(trafficJson,completedAt,status,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
+  if((completed.meta?.changes??0)!==1)return new Response("CWMP traffic response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  };
  const maxCwmpBodyBytes=65536;
@@ -491,7 +499,7 @@ export default {
  const rpcExpired=enrollment.rpc_state!=="idle"&&(!Number.isFinite(rpcStartedAt)||rpcStartedAt>Date.now()||Date.now()-rpcStartedAt>5*60*1000);
  if(rpcExpired){
   const resetAt=new Date().toISOString();
-  const reset=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=? AND rpc_id IS ? AND status IN ('pending','connected') AND expires_at>?").bind(resetAt,enrollment.id,enrollment.rpc_state,enrollment.rpc_id,resetAt).run();
+  const reset=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,traffic_counters_status=CASE WHEN rpc_kind='traffic' THEN 'error' ELSE traffic_counters_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=? AND rpc_id IS ? AND status IN ('pending','connected') AND expires_at>?").bind(resetAt,enrollment.id,enrollment.rpc_state,enrollment.rpc_id,resetAt).run();
   if((reset.meta?.changes??0)!==1)return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  }
  if(!xml.trim()){
@@ -515,6 +523,7 @@ export default {
  if(/<(?:[A-Za-z0-9_.-]+:)?Fault(?:\s|>)/i.test(xml)){
   if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP fault.",{status:409,headers:{"cache-control":"no-store"}});
   try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");parseCwmpFaultResponse(xml);}catch{return new Response("Mismatched or invalid CWMP fault response.",{status:400,headers:{"cache-control":"no-store"}});}
+  if(enrollment.rpc_kind==="traffic")return await finishTrafficInventory("unsupported");
   if(enrollment.rpc_kind==="device_info"&&enrollment.rpc_profile==="igd")return await queueDevice2Fallback();
   if(enrollment.rpc_kind==="device_info")return await queueHostsCount();
   if((enrollment.rpc_kind==="hosts_count"||enrollment.rpc_kind==="hosts")&&enrollment.rpc_profile==="igd")return await queueDevice2HostsFallback();
@@ -525,9 +534,16 @@ export default {
   let values:Record<string,string>;
   try{
    if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");
-   const mode=enrollment.rpc_kind==="hosts"?"hosts":enrollment.rpc_kind==="hosts_count"?"hosts_count":"device_info";
+   const mode=enrollment.rpc_kind==="traffic"?"traffic":enrollment.rpc_kind==="hosts"?"hosts":enrollment.rpc_kind==="hosts_count"?"hosts_count":"device_info";
    values=parseCwmpParameterValuesResponse(xml,mode);
   }catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
+  if(enrollment.rpc_kind==="traffic"){
+   try{
+    const inventory=normalizeTr181TrafficCounters(values,16);
+    const status=inventory.reportedCount===0?"empty":inventory.returnedCount>0?"available":"unsupported";
+    return await finishTrafficInventory(status,status==="available"||status==="empty"?JSON.stringify(inventory):null);
+   }catch{return await finishTrafficInventory("unsupported");}
+  }
   if(enrollment.rpc_kind==="hosts_count"){
    if(enrollment.rpc_profile==="igd"){
     const interfaces=Array.from({length:4},(_,index)=>({index:index+1,value:values["InternetGatewayDevice.LANDevice."+(index+1)+".Hosts.HostNumberOfEntries"]}))
@@ -603,8 +619,8 @@ export default {
       if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
       try {
         const rows = await env.DB.prepare(
-          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_manufacturer AS observedManufacturer,observed_product_class AS observedProductClass,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt,CASE WHEN status IN ('pending','connected') AND connected_hosts_status IN ('available','empty') AND expires_at>? THEN connected_hosts_json ELSE NULL END AS connectedHostsJson,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN connected_hosts_updated_at ELSE NULL END AS connectedHostsUpdatedAt,connected_hosts_status AS connectedHostsStatus,rpc_state AS rpcState,rpc_profile AS rpcProfile,rpc_kind AS rpcKind,rpc_started_at AS rpcStartedAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
-        ).bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all();
+          "SELECT id,router_profile_id AS routerProfileId,expected_manufacturer AS manufacturer,expected_product_class AS productClass,expected_serial_number AS expectedSerialNumber,observed_manufacturer AS observedManufacturer,observed_product_class AS observedProductClass,observed_serial_number AS serialNumber,status,created_at AS createdAt,last_inform_at AS lastInformAt,inform_count AS informCount,expires_at AS expiresAt,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt,CASE WHEN status IN ('pending','connected') AND connected_hosts_status IN ('available','empty') AND expires_at>? THEN connected_hosts_json ELSE NULL END AS connectedHostsJson,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN connected_hosts_updated_at ELSE NULL END AS connectedHostsUpdatedAt,connected_hosts_status AS connectedHostsStatus,CASE WHEN status IN ('pending','connected') AND traffic_counters_status IN ('available','empty') AND expires_at>? THEN traffic_counters_json ELSE NULL END AS trafficCountersJson,CASE WHEN status IN ('pending','connected') AND expires_at>? THEN traffic_counters_updated_at ELSE NULL END AS trafficCountersUpdatedAt,traffic_counters_status AS trafficCountersStatus,rpc_state AS rpcState,rpc_profile AS rpcProfile,rpc_kind AS rpcKind,rpc_started_at AS rpcStartedAt FROM router_cwmp_enrollments WHERE account_id=? ORDER BY created_at DESC LIMIT 20"
+        ).bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all();
         return json({ enrollments: (rows.results ?? []).map((row) => ({ ...row, evidence: assessCwmpEnrollmentEvidence(row) })) }, 200, origin ?? undefined);
       } catch {
         return json({ error: "CWMP enrollment is not enabled until the reviewed database migration is applied." }, 503, origin ?? undefined);
@@ -645,7 +661,7 @@ export default {
         // Retire this account's expired rows before checking profile uniqueness or inserting a replacement.
         const cleanupAt = new Date().toISOString();
         await env.DB.prepare(
-          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL,connected_hosts_status='not_requested',updated_at=? WHERE account_id=? AND status IN ('pending','connected') AND expires_at<=?"
+          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=COALESCE(revoked_at,?),rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL,connected_hosts_status='not_requested',traffic_counters_json=NULL,traffic_counters_updated_at=NULL,traffic_counters_status='not_requested',updated_at=? WHERE account_id=? AND status IN ('pending','connected') AND expires_at<=?"
         ).bind(cleanupAt, cleanupAt, session.user.id, cleanupAt).run();
         const existing = await env.DB.prepare(
           "SELECT id FROM router_cwmp_enrollments WHERE account_id=? AND router_profile_id=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1"
@@ -720,7 +736,7 @@ export default {
       if (!/^[0-9a-f-]{36}$/i.test(enrollmentId)) return json({ error: "A valid enrollment ID is required." }, 400, origin ?? undefined);
       try {
         const result = await env.DB.prepare(
-          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL,connected_hosts_status='not_requested',updated_at=? WHERE id=? AND account_id=? AND status IN ('pending','connected') AND expires_at>?"
+          "UPDATE router_cwmp_enrollments SET status='revoked',revoked_at=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,device_info_json=NULL,device_info_updated_at=NULL,connected_hosts_json=NULL,connected_hosts_updated_at=NULL,connected_hosts_status='not_requested',traffic_counters_json=NULL,traffic_counters_updated_at=NULL,traffic_counters_status='not_requested',updated_at=? WHERE id=? AND account_id=? AND status IN ('pending','connected') AND expires_at>?"
         ).bind(new Date().toISOString(), new Date().toISOString(), enrollmentId, session.user.id, new Date().toISOString()).run();
         if ((result.meta?.changes ?? 0) !== 1) return json({ error: "Active enrollment not found." }, 404, origin ?? undefined);
         return json({ revoked: true, enrollmentId }, 200, origin ?? undefined);
