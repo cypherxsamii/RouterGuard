@@ -24,10 +24,18 @@ export function calculateTr181TrafficRates(current, previous, elapsedMs) {
       .filter(item => Number.isInteger(item.index) && item.index > 0)
       .map(item => [item.index, item])
   );
+  const seenIndexes = new Set();
   const interfaces = current.interfaces.map(item => {
-    const prior = previousByIndex.get(item.index);
-    const result = { ...item, rxBytesPerSecond: null, txBytesPerSecond: null, rateStatus: "baseline" };
-    if (!intervalValid || !prior || (item.name && prior.name && item.name !== prior.name)) return result;
+    const safeItem = item && typeof item === "object" && !Array.isArray(item) ? item : {};
+    const result = { ...safeItem, rxBytesPerSecond: null, txBytesPerSecond: null, rateStatus: "baseline" };
+    const indexValid = Number.isInteger(safeItem.index) && safeItem.index > 0 && !seenIndexes.has(safeItem.index);
+    if (!indexValid) {
+      result.rateStatus = "incomplete";
+      return result;
+    }
+    seenIndexes.add(safeItem.index);
+    const prior = previousByIndex.get(safeItem.index);
+    if (!intervalValid || !prior || (safeItem.name && prior.name && safeItem.name !== prior.name)) return result;
     const currentRx = validCounter(item.bytesReceived);
     const previousRx = validCounter(prior.bytesReceived);
     const currentTx = validCounter(item.bytesSent);
