@@ -11,13 +11,9 @@ test('campaign UI excludes disabled accounts from all and selected recipient lis
 });
 
 test('campaign send-all query excludes disabled non-admin accounts server-side', () => {
-  const sendAll = worker.match(/SELECT lower\\(u\\.email\\) AS email FROM user u LEFT JOIN account_access_controls c ON c\\.account_id=u\\.id WHERE u\\.emailVerified=1[^"]+/)?.[0] ?? '';
-  assert.ok(sendAll.includes("COALESCE(c.status,'active') <> 'disabled'"));
-  assert.ok(sendAll.includes("COALESCE(u.role,'user') <> 'admin'"));
+  assert.ok(worker.includes("SELECT lower(u.email) AS email FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled' ORDER BY u.createdAt"));
 });
 
 test('selected campaign recipients are revalidated against active account access', () => {
-  const selected = worker.match(/SELECT lower\\(u\\.email\\) AS email FROM user u LEFT JOIN account_access_controls c ON c\\.account_id=u\\.id WHERE u\\.emailVerified=1[^"]+/)?.[0] ?? '';
-  assert.ok(selected.includes("COALESCE(c.status,'active') <> 'disabled'"));
-  assert.ok(selected.includes('lower(u.email) IN ('));
+  assert.ok(worker.includes("SELECT lower(u.email) AS email FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled' AND lower(u.email) IN ("));
 });
