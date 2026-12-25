@@ -1357,8 +1357,12 @@ export default {
         let recipients: string[];
         try {
           if (sendAll) {
-            const rows = await env.DB.prepare("SELECT lower(u.email) AS email FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled' ORDER BY u.createdAt").all<{email:string}>();
+            const rows = await env.DB.prepare("SELECT lower(u.email) AS email FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled' ORDER BY u.createdAt LIMIT 101").all<{email:string}>();
             recipients = [...new Set((rows.results ?? []).map((row) => row.email))];
+            if (recipients.length > 100) {
+              await releaseCampaignClaim();
+              return json({ error: "This campaign exceeds the 100-recipient safety limit. Select up to 100 verified accounts and send separate reviewed batches." }, 413, origin ?? undefined);
+            }
           } else {
             recipients = [...new Set((body.recipients as string[]).map((value) => value.trim().toLowerCase()))];
             const placeholders = recipients.map(() => "?").join(",");
