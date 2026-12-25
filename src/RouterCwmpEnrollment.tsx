@@ -26,22 +26,34 @@ function getTrafficInterfaceMetadata(snapshotJson:string|null):Array<{index:numb
   return Array.isArray(parsed.interfaces)?parsed.interfaces.filter(item=>Number.isInteger(item.index)&&item.index>0).map(item=>({index:item.index,name:typeof item.name==='string'?item.name:''})):[];
  }catch{return [];}
 }
-function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,field:'txBytesPerSecond'|'rxBytesPerSecond'){
+function trafficLinePoints(samples:TrafficHistorySample[],interfaceIndex:number,field:'txBytesPerSecond'|'rxBytesPerSecond'):string[]{
  const values=samples.map(sample=>{
   const item=sample.interfaces.find(entry=>entry.index===interfaceIndex);
   if(!item||item.rateStatus!=='available')return null;
   const raw=item[field];
-  if(typeof raw!=='string'||!/^\d+$/.test(raw))return null;
+  if(typeof raw!=='string'||!/^\\d+$/.test(raw))return null;
   const value=Number(raw);
   return Number.isFinite(value)?value:null;
  });
  const valid=values.filter((value):value is number=>value!==null);
- if(valid.length<2||values.length<2)return '';
+ if(valid.length<2||values.length<2)return [];
  const max=Math.max(1,...valid);
  const timestamps=samples.map(sample=>Date.parse(sample.observedAt));
  const first=Math.min(...timestamps),last=Math.max(...timestamps),span=Math.max(1,last-first);
- return values.map((value,index)=>value===null?null:`${((timestamps[index]-first)/span)*600},${110-(value/max)*100}`).filter((point):point is string=>point!==null).join(' ');
+ const segments:string[][]=[];
+ let segment:string[]=[];
+ values.forEach((value,index)=>{
+  if(value===null||!Number.isFinite(timestamps[index])){
+   if(segment.length>=2)segments.push(segment);
+   segment=[];
+   return;
+  }
+  segment.push(`${((timestamps[index]-first)/span)*600},${110-(value/max)*100}`);
+ });
+ if(segment.length>=2)segments.push(segment);
+ return segments.map(points=>points.join(' '));
 }
+
 function persistLocalTrafficHistory(enrollments:Enrollment[]){
  try{
   const raw=window.localStorage.getItem(TRAFFIC_HISTORY_KEY);
@@ -247,10 +259,10 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
      const downloadPoints=trafficLinePoints(trafficHistorySamples,item.index,'rxBytesPerSecond');
      return <div key={'history-'+item.index} style={{marginTop:9,padding:8,borderRadius:7,background:'var(--surface-2,rgba(148,163,184,.06))'}}>
       <b style={{fontSize:12}}>24-hour rate trend · {item.name||'Interface '+item.index}</b>
-      {uploadPoints||downloadPoints?<svg viewBox="0 0 600 120" role="img" aria-label={'Local upload and download rate trend for '+(item.name||'interface '+item.index)} style={{display:'block',width:'100%',height:100,marginTop:5}}>
+      {uploadPoints.length||downloadPoints.length?<svg viewBox="0 0 600 120" role="img" aria-label={'Local upload and download rate trend for '+(item.name||'interface '+item.index)} style={{display:'block',width:'100%',height:100,marginTop:5}}>
        <line x1="0" y1="110" x2="600" y2="110" stroke="currentColor" opacity=".18"/>
-       {uploadPoints&&<polyline points={uploadPoints} fill="none" stroke="#0ea5e9" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>}
-       {downloadPoints&&<polyline points={downloadPoints} fill="none" stroke="#16a34a" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>}
+       {uploadPoints.map((points,index)=><polyline key={'upload-'+index} points={points} fill="none" stroke="#0ea5e9" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>)}
+       {downloadPoints.map((points,index)=><polyline key={'download-'+index} points={points} fill="none" stroke="#16a34a" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>)}
       </svg>:<small>Collecting at least two valid rate samples for this interface.</small>}
       <small><span style={{color:'#0ea5e9'}}>● Upload</span> · <span style={{color:'#16a34a'}}>● Download</span> · bytes per second</small>
      </div>;
