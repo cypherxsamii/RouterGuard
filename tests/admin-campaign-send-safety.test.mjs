@@ -12,7 +12,7 @@ test('campaign generate, preview and send endpoints require a verified admin wit
   assert.ok(adminGate.includes('url.pathname === "/api/admin/email/campaign/generate"'));
   assert.ok(adminGate.includes('url.pathname === "/api/admin/email/campaign/preview"'));
   assert.ok(adminGate.includes('url.pathname === "/api/admin/email/campaign/send"'));
-  assert.ok(worker.includes('adminCampaignRoute && (!account.emailVerified || account.role !== "admin" || !account.twoFactorEnabled)'));
+  assert.ok(worker.includes('(adminKeyRoute || adminAccountRoute || adminEmailTestRoute || adminCampaignRoute || adminAuditRoute) && (!account.emailVerified || account.role !== "admin" || !account.twoFactorEnabled)'));
 });
 
 test('campaign preview is composed server-side and returns rendered HTML without sending mail', () => {
