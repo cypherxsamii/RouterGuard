@@ -67,3 +67,20 @@ After the Worker has been configured in the intended environment, sign in to the
 The repository contains the public ordinary-user signup flow, email OTP, first-password setup, email/password sign-in, user MFA, separate admin sign-in with server-side role + MFA checks, and branded Gmail templates. Public signup is enabled in the checked-in Worker configuration; public admin registration is not supported. These are implementation facts, not evidence of a successful live deployment or inbox delivery.
 
 Before real users are invited, complete the account/email live-verification checklist in `docs/RELEASE_AND_PRE_RELEASE_TESTING.md` against a dedicated non-production Worker and D1 database. `/ready` verifies required configuration values are present; it does not authenticate with Google or prove that messages arrive. Do not share or commit OAuth secrets.
+
+## Current CWMP implementation status (December 2026)
+
+The customer-managed CWMP/ACS flow now includes bounded, read-only collection foundations in addition to router identity enrollment:
+
+- Connected-host inventory via TR-181 Device.Hosts and legacy TR-098 InternetGatewayDevice LANDevice Hosts. The legacy path checks up to four LAN interfaces and caps the combined inventory.
+- TR-181 Ethernet interface byte/packet counters, with 64-bit-safe parsing and conservative per-second byte rates derived from successive authenticated snapshots.
+- TR-181 Wi-Fi object counts with a TR-098 WLAN-configuration-count fallback. This exposes inventory counts only; it does not configure Wi-Fi or reveal wireless credentials.
+- Authenticated Inform identity checks and model/firmware DeviceInfo remain prerequisites for interpreting router-reported data.
+
+These are protocol foundations, not universal compatibility guarantees. Support depends on the exact hardware, firmware, CWMP configuration, exposed parameters and owner authorization. Traffic counters are interface totals, not per-device attribution or packet-level visibility.
+
+**Still not implemented or verified on real routers:** automatic Wi-Fi connection/configuration, per-device blocking, DNS changes, QoS/traffic shaping, firewall changes, reboot, configuration restore, packet capture, payload inspection and inline filtering. The command-policy endpoint is only a fail-closed authorization gate. A policy decision that passes backend checks is not evidence that a router command was sent or executed. Router identity alone does not prove ownership or router-side authorization. Do not present write operations as active controls until an exact model/firmware execution path, router-side authorization, owner confirmation, recovery procedure and real-device tests are complete.
+
+The Worker cannot directly reach a customer's private LAN. The intended no-PC-agent architecture depends on the router initiating an outbound CWMP management connection to the ACS. No local PC relay or localhost agent is required.
+
+For focused regression checks, run the router CWMP and command-policy Node tests from the worker directory with: node --test src/router-cwmp-*.test.mjs src/router-command-policy.test.mjs
