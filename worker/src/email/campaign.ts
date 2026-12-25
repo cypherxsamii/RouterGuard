@@ -93,13 +93,14 @@ export function composeCampaign(message: string, suppliedSubject?: string, activ
   const first = body.split(/[.!?\n]/).map((part) => part.trim()).find(Boolean) || "An update from RouterGuard";
   const subject = (suppliedSubject?.trim() || (key ? "Your RouterGuard activation key" : first)).replace(/\s+/g, " ").slice(0, 150);
   const discount = body.match(/\b(\d{1,2}(?:\.\d{1,2})?\s*%\s*(?:off|discount)?)/i)?.[1]?.replace(/\s+/g, " ").trim();
-  const couponMatch = body.match(/(?:coupon|promo(?:tion)?|discount)\s*(?:code)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9_-]{3,31})/i)
-    || body.match(/\b(?:use|enter|apply)\s+(?:the\s+)?(?:code\s+)?([A-Z0-9][A-Z0-9_-]{3,31})\b/i);
+  const couponMatch = body.match(/(?:coupon|promo(?:tion)?|discount)\\s*(?:code)?\\s*(?:(?:is|hai|ha|h[ae]y|:|=|-|#)\\s*)+([A-Z0-9][A-Z0-9_-]{3,31})/i)
+    || body.match(/(?:coupon|promo(?:tion)?|discount)\\s+(?:code\\s+)?([A-Z0-9][A-Z0-9_-]{3,31})/i)
+    || body.match(/\\b(?:use|enter|apply)\\s+(?:the\\s+)?(?:code\\s+)?([A-Z0-9][A-Z0-9_-]{3,31})\\b/i);
   const highlightedCode = key || couponMatch?.[1] || "";
   const codeLabel = key ? "YOUR ACTIVATION KEY" : "YOUR COUPON CODE";
   const codeValue = key ? safeKey : escapeHtml(highlightedCode);
   const offerCard = highlightedCode
-    ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:30px 0 26px"><tr><td align="center" style="padding:12px 18px"><table role="presentation" cellspacing="0" cellpadding="0" style="max-width:430px;width:100%;background:#102b43;border:2px dashed #42cbb4;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.25);transform:rotate(-3deg)"><tr><td align="center" style="padding:24px 18px 22px"><div style="display:inline-block;padding:7px 13px;background:#f2b94b;color:#172337;font-size:11px;font-weight:800;letter-spacing:2px;transform:rotate(-45deg);margin:0 0 8px">SPECIAL OFFER</div>' +
+    ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:30px 0 26px"><tr><td align="center" style="padding:12px 18px"><table role="presentation" cellspacing="0" cellpadding="0" style="max-width:430px;width:100%;background:#102b43;border:2px dashed #42cbb4;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.25)"><tr><td align="center" style="padding:24px 18px 22px"><div style="display:inline-block;padding:7px 13px;background:#f2b94b;color:#172337;font-size:11px;font-weight:800;letter-spacing:2px;border-radius:5px;margin:0 0 14px">SPECIAL OFFER</div>' +
       (discount ? '<div style="font-size:34px;line-height:1.15;font-weight:800;color:#fff;margin:8px 0 6px">' + escapeHtml(discount) + '</div>' : '') +
       '<div style="font-size:11px;letter-spacing:2px;color:#91b8c9;font-weight:bold;margin:5px 0 12px">' + codeLabel + '</div><div style="display:inline-block;padding:13px 20px;background:#f5f8fc;border:1px solid #b6d9e0;border-radius:8px;color:#102d43;font-family:Consolas,monospace;font-size:21px;font-weight:800;letter-spacing:2px;word-break:break-all">' + codeValue + '</div><div style="font-size:11px;color:#9fb7c8;margin-top:13px">Copy the code and apply it at checkout</div></td></tr></table></td></tr></table>'
     : "";
