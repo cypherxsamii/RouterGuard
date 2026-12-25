@@ -41,7 +41,7 @@ export default function AdminPanel(){
   const firstBatch=failedRecipients.slice(0,MAX_CAMPAIGN_RECIPIENTS);
   setCampaignRetryActive(true);setCampaignRetryRemaining(failedRecipients.slice(MAX_CAMPAIGN_RECIPIENTS));setRecipientMode('selected');setCampaignRecipients(firstBatch);setCampaignRequestId(crypto.randomUUID());setCampaignPreview(null);setCampaignBusy(true);setCampaignError('');setCampaignNotice('Preparing retry batch 1 of '+Math.ceil(failedRecipients.length/MAX_CAMPAIGN_RECIPIENTS)+' for '+failedRecipients.length+' failed recipient(s). Previously successful recipients will not be included.');
   try{const data=await request('/api/admin/email/campaign/preview',{message:campaignMessage,subject:campaignSubject,activationKey:campaignKey||undefined});setCampaignPreview(data);setCampaignNotice('Retry batch 1 is ready for '+firstBatch.length+' recipient(s). Review the preview, then confirm Send campaign.');}
-  catch(e){setCampaignError(e instanceof Error?e.message:'Could not prepare failed-recipient retry.');}
+  catch(e){setCampaignRetryRemaining(old=>[...firstBatch,...old]);setCampaignError(e instanceof Error?e.message:'Could not prepare failed-recipient retry.');}
   finally{setCampaignBusy(false);}
  }
  async function prepareNextCampaignRetryBatch(){
