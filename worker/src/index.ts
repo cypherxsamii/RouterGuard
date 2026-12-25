@@ -1389,6 +1389,18 @@ export default {
         await recordAdminAudit(env, session.user.id, "campaign_delivery_attempted", body.requestId, null, {
           sent, failed, recipientCount: results.length, deliveryStatus: failed ? "partial" : "accepted"
         });
+        // Bound D1 storage: retain the latest 100 completed campaigns per admin.
+        // Keep pending/sending campaigns (including ambiguous SMTP attempts) for safe recovery.
+        try {
+          await env.DB.prepare(
+            "DELETE FROM campaign_sends WHERE admin_account_id=? AND id IN (" +
+            "SELECT c.id FROM campaign_sends c WHERE c.admin_account_id=? " +
+            "AND NOT EXISTS (SELECT 1 FROM campaign_send_recipients r WHERE r.request_id=c.id AND r.status IN ('pending','sending')) " +
+            "ORDER BY c.created_at DESC,c.id DESC LIMIT -1 OFFSET 100)"
+          ).bind(session.user.id,session.user.id).run();
+        } catch (error) {
+          console.error("Campaign history retention cleanup failed.", error instanceof Error ? error.message : "unknown error");
+        }
         return json({ status: failed ? "partial" : "accepted", sent, failed, results }, 200, origin ?? undefined);
       }
       if (adminCampaignRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
