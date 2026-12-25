@@ -9,7 +9,7 @@ const profile = {
 };
 const secondProfile = { ...profile, id: 'huawei-profile-87654321', gateway: '192.168.100.2' };
 
-async function prepareWorkspace(page: import('@playwright/test').Page, twoFactorEnabled: boolean) {
+async function prepareWorkspace(page: import('@playwright/test').Page, twoFactorEnabled: boolean, integrations = [{ id: 'huawei-hg8546m', manufacturer: 'Huawei', models: ['HG8546M'], managementChannels: [{ protocol: 'cwmp_tr069', mode: 'device_initiated', state: 'candidate' }] }]) {
   await page.addInitScript((savedProfiles) => {
     localStorage.setItem('routerguard-router-profiles', JSON.stringify(savedProfiles));
   }, [profile, secondProfile]);
@@ -22,6 +22,9 @@ async function prepareWorkspace(page: import('@playwright/test').Page, twoFactor
       },
     });
   });
+  await page.route('**/mock-api/api/router-integrations', async route => {
+    await route.fulfill({ status: 200, json: { integrations } });
+  });
   await page.route('**/mock-api/api/account/entitlement', async route => {
     await route.fulfill({ status: 200, json: { plan: 'basic', maxRouters: 1 } });
   });
@@ -30,6 +33,18 @@ async function prepareWorkspace(page: import('@playwright/test').Page, twoFactor
   });
   
 }
+
+test('unverified wildcard vendor placeholders do not expose CWMP enrollment', async ({ page }) => {
+  await prepareWorkspace(page, true, [{
+    id: 'huawei-family',
+    manufacturer: 'Huawei',
+    models: ['*'],
+    managementChannels: [],
+  }]);
+  await page.goto('/app');
+  await expect(page.getByRole('heading', { name: 'Network overview' })).toBeVisible();
+  await expect(page.getByText('Customer-side secure router connection (TR-069)')).toHaveCount(0);
+});
 
 test('Huawei HG8546M CWMP enrollment is available from the router overview and reveals one-time credentials', async ({ page }) => {
   let enrollmentBody: Record<string, unknown> | null = null;

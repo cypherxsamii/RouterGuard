@@ -63,7 +63,26 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
  const [trafficHistoryCount,setTrafficHistoryCount]=useState(0);
  const [trafficHistorySamples,setTrafficHistorySamples]=useState<TrafficHistorySample[]>([]);
- const supported=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase()==='hg8546m';
+ const [cwmpIntegrationId,setCwmpIntegrationId]=useState('');
+ const supported=Boolean(cwmpIntegrationId);
+ useEffect(()=>{
+  let cancelled=false;
+  setCwmpIntegrationId('');
+  if(!API_BASE||!manufacturer.trim()||!model.trim())return;
+  fetch(API_BASE+'/api/router-integrations',{credentials:'omit',cache:'no-store'})
+   .then(async response=>{if(!response.ok)throw new Error('integration_registry_unavailable');return response.json();})
+   .then(data=>{
+    if(cancelled||!Array.isArray(data?.integrations))return;
+    const exact=data.integrations.find((item:{id?:unknown;manufacturer?:unknown;models?:unknown;managementChannels?:unknown})=>
+     typeof item.id==='string'&&typeof item.manufacturer==='string'&&item.manufacturer.trim().toLowerCase()===manufacturer.trim().toLowerCase()&&
+     Array.isArray(item.models)&&item.models.some((candidate:unknown)=>typeof candidate==='string'&&candidate!=='*'&&candidate.trim().toLowerCase()===model.trim().toLowerCase())&&
+     Array.isArray(item.managementChannels)&&item.managementChannels.some((channel:{protocol?:unknown;mode?:unknown;state?:unknown})=>channel.protocol==='cwmp_tr069'&&channel.mode==='device_initiated'&&channel.state!=='unsupported')
+    );
+    if(exact&&typeof exact.id==='string')setCwmpIntegrationId(exact.id);
+   })
+   .catch(()=>{if(!cancelled)setCwmpIntegrationId('');});
+  return()=>{cancelled=true;};
+ },[manufacturer,model]);
  const loadStatus=useCallback(async()=>{
   if(!API_BASE||!mfaEnabled)return;
   try{
@@ -114,7 +133,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
   if(!API_BASE||!profileId||!supported||!confirmed||!mfaEnabled)return;
   setBusy(true);setMessage('Creating a unique one-time router credential. This action does not change router settings.');
   try{
-   const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,integrationId:'huawei-hg8546m',manufacturer,model,serialNumber:serialNumber.trim(),ownerConfirmed:true})});
+   const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,integrationId:cwmpIntegrationId,manufacturer,model,serialNumber:serialNumber.trim(),ownerConfirmed:true})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data?.connection?.password)throw new Error(data?.error||'Could not create the router connection.');
    setIssued({id:data.enrollment.id,routerProfileId:profileId,acsUrl:data.connection.acsUrl,username:data.connection.username,password:data.connection.password,expiresAt:data.connection.expiresAt||data.enrollment.expiresAt});
