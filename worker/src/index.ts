@@ -1348,22 +1348,36 @@ export default {
         }
         const campaignClaim = await env.DB.prepare("INSERT OR IGNORE INTO campaign_sends (id,admin_account_id) VALUES (?,?)").bind(body.requestId,session.user.id).run();
         if (!campaignClaim.meta.changes) return json({ error: "This campaign request was already processed. Create a new preview before sending again." }, 409, origin ?? undefined);
+        const releaseCampaignClaim = async () => {
+          await env.DB.batch([
+            env.DB.prepare("DELETE FROM campaign_send_recipients WHERE request_id=?").bind(body.requestId),
+            env.DB.prepare("DELETE FROM campaign_sends WHERE id=? AND admin_account_id=?").bind(body.requestId,session.user.id)
+          ]);
+        };
         let recipients: string[];
-        if (sendAll) {
-          const rows = await env.DB.prepare("SELECT lower(u.email) AS email FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled' ORDER BY u.createdAt").all<{email:string}>();
-          recipients = [...new Set((rows.results ?? []).map((row) => row.email))];
-        } else {
-          recipients = [...new Set((body.recipients as string[]).map((value) => value.trim().toLowerCase()))];
-          const placeholders = recipients.map(() => "?").join(",");
-          const rows = await env.DB.prepare("SELECT lower(u.email) AS email FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled' AND lower(u.email) IN (" + placeholders + ")").bind(...recipients).all<{email:string}>();
-          const allowed = new Set((rows.results ?? []).map((row) => row.email));
-          if (allowed.size !== recipients.length) { await env.DB.prepare("DELETE FROM campaign_sends WHERE id=?").bind(body.requestId).run(); return json({ error: "One or more recipients are not verified registered user accounts." }, 400, origin ?? undefined); }
-        }
-        if (!recipients.length) { await env.DB.prepare("DELETE FROM campaign_sends WHERE id=?").bind(body.requestId).run(); return json({ error: "No verified user accounts are available." }, 400, origin ?? undefined); }
         try {
+          if (sendAll) {
+            const rows = await env.DB.prepare("SELECT lower(u.email) AS email FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled' ORDER BY u.createdAt").all<{email:string}>();
+            recipients = [...new Set((rows.results ?? []).map((row) => row.email))];
+          } else {
+            recipients = [...new Set((body.recipients as string[]).map((value) => value.trim().toLowerCase()))];
+            const placeholders = recipients.map(() => "?").join(",");
+            const rows = await env.DB.prepare("SELECT lower(u.email) AS email FROM user u LEFT JOIN account_access_controls c ON c.account_id=u.id WHERE u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled' AND lower(u.email) IN (" + placeholders + ")").bind(...recipients).all<{email:string}>();
+            const allowed = new Set((rows.results ?? []).map((row) => row.email));
+            if (allowed.size !== recipients.length) {
+              await releaseCampaignClaim();
+              return json({ error: "One or more recipients are not verified registered user accounts." }, 400, origin ?? undefined);
+            }
+          }
+          if (!recipients.length) {
+            await releaseCampaignClaim();
+            return json({ error: "No verified user accounts are available." }, 400, origin ?? undefined);
+          }
           for (const email of recipients) await env.DB.prepare("INSERT INTO campaign_send_recipients (request_id,email,status,updated_at) VALUES (?,?,'pending',?)").bind(body.requestId,email,now).run();
-        } catch {
-          await env.DB.prepare("DELETE FROM campaign_sends WHERE id=? AND admin_account_id=?").bind(body.requestId,session.user.id).run();
+        } catch (error) {
+          try { await releaseCampaignClaim(); }
+          catch (cleanupError) { console.error("Campaign initialization cleanup failed.", cleanupError instanceof Error ? cleanupError.message : "unknown error"); }
+          console.error("Campaign delivery initialization failed before SMTP.", error instanceof Error ? error.message : "unknown error");
           return json({ error: "Campaign delivery could not be initialized. No email was sent." }, 500, origin ?? undefined);
         }
         const results: Array<{email:string;status:"sent"|"failed";error?:string}> = [];
