@@ -96,3 +96,7 @@ test('traffic trend charts preserve gaps between unavailable or reset samples',(
  assert.ok(component.includes("downloadPoints.map((points,index)=><polyline"));
  assert.ok(component.includes('uploadPoints.length||downloadPoints.length'));
 });
+
+test('traffic trend accepts decimal digit strings for rate plotting',()=>{
+ assert.ok(component.includes("if(typeof raw!=='string'||!/^\\d+$/.test(raw))return null;"));
+});
