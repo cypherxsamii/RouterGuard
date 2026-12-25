@@ -1337,7 +1337,23 @@ export default {
                 { role: "user", content: "Create a RouterGuard campaign email from these facts and notes. Do not add facts:\n\n" + concept }
               ]
             });
-            const draft = normalizeCampaignAiDraft(result.response, concept);
+            let draft = normalizeCampaignAiDraft(result.response, concept);
+            if (draft.fallback) {
+              try {
+                const retry = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+                  temperature: 0.2,
+                  max_tokens: 1100,
+                  messages: [
+                    { role: "system", content: "You are a professional English-language marketing writer and translator. The admin's notes may be written in Roman Urdu, Urdu, or mixed language. Translate their meaning and rewrite them as fluent, polished customer-facing English. The subject and every sentence in the body MUST be English only. Never copy source phrases or output Roman Urdu. Preserve exact coupon codes, amounts, percentages, dates, plan names, contact details and all other factual values. Never invent a URL, CTA, eligibility rule or benefit. For a coupon offer, clearly state the discount, exact coupon code and validity date when supplied. Place the coupon code on its own line as Coupon code: EXACTCODE. Make the email complete, useful and natural, not a one-line note. Do not mention missing official links. Return only JSON with subject and message string properties." },
+                    { role: "user", content: "Translate and professionally rewrite these campaign notes into English. Preserve every verifiable fact exactly and do not add any facts:\n\n" + concept }
+                  ]
+                });
+                const retried = normalizeCampaignAiDraft(retry.response, concept);
+                if (!retried.fallback) draft = retried;
+              } catch (retryError) {
+                console.error("RouterGuard campaign AI English rewrite retry failed.", retryError instanceof Error ? retryError.message : "unknown error");
+              }
+            }
             return json({ subject: draft.subject, message: draft.message, fallback: draft.fallback }, 200, origin ?? undefined);
           } catch (error) {
             console.error("RouterGuard campaign AI generation failed.", error instanceof Error ? error.message : "unknown error");
