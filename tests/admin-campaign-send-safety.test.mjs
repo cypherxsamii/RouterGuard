@@ -57,6 +57,23 @@ test('campaign delivery returns per-recipient outcomes and records aggregate adm
   assert.ok(campaignRoute.includes('return json({ status: failed ? "partial" : "accepted", sent, failed, results }'));
 });
 
+
+test('failed campaign recipients above the 100-address limit are retried in reviewable batches', () => {
+  assert.ok(admin.includes('const firstBatch=failedRecipients.slice(0,MAX_CAMPAIGN_RECIPIENTS)'));
+  assert.ok(admin.includes('setCampaignRetryRemaining(failedRecipients.slice(MAX_CAMPAIGN_RECIPIENTS))'));
+  assert.ok(admin.includes('async function prepareNextCampaignRetryBatch()'));
+  assert.ok(admin.includes('campaignRetryRemaining.slice(0,MAX_CAMPAIGN_RECIPIENTS)'));
+  assert.ok(admin.includes('setCampaignRetryRemaining(campaignRetryRemaining.slice(MAX_CAMPAIGN_RECIPIENTS))'));
+  assert.ok(admin.includes('Prepare next retry batch'));
+  assert.ok(admin.includes('Review the preview, then confirm Send campaign.'));
+  assert.ok(admin.includes('setCampaignRetryRemaining(old=>[...firstBatch,...old])'));
+});
+
+test('retry batch outcomes update the existing per-recipient report without losing earlier results', () => {
+  assert.ok(admin.includes('const merged=new Map(old.map(result=>[result.email.toLowerCase(),result]))'));
+  assert.ok(admin.includes('delivered.forEach(result=>merged.set(result.email.toLowerCase(),result))'));
+});
+
 test('failed-recipient retry creates a fresh preview and includes only failed addresses', () => {
   const retry = admin.slice(admin.indexOf('async function retryFailedCampaign()'), admin.indexOf('async function create()'));
   assert.ok(retry.includes("result.status==='failed'"));
