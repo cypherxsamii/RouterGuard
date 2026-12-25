@@ -2,7 +2,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {Copy,RefreshCw,ShieldCheck,Unplug} from 'lucide-react';
 import {getApiBase} from './apiBase';
 type Evidence={channelStatus:'authenticated_fresh'|'not_ready';identityEvidence:'router_reported_identity_authenticated'|'incomplete';observedAt:string|null;deviceInfoComplete:boolean;reasons:string[];routerOwnership:'not_verified';routerControlAuthorized:false};
-type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;observedManufacturer:string|null;observedProductClass:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null;connectedHostsJson:string|null;connectedHostsUpdatedAt:string|null;connectedHostsStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';rpcState:'idle'|'queued'|'awaiting_response';rpcProfile:'igd'|'device2';rpcKind?:'device_info'|'hosts_count'|'hosts';rpcStartedAt:string|null;evidence?:Evidence};
+type Enrollment={id:string;routerProfileId:string;manufacturer:string;productClass:string;expectedSerialNumber:string|null;observedManufacturer:string|null;observedProductClass:string|null;serialNumber:string|null;status:'pending'|'connected'|'revoked';lastInformAt:string|null;informCount:number;expiresAt:string;deviceInfoJson:string|null;deviceInfoUpdatedAt:string|null;connectedHostsJson:string|null;connectedHostsUpdatedAt:string|null;connectedHostsStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';trafficCountersJson:string|null;trafficCountersUpdatedAt:string|null;trafficCountersStatus:'not_requested'|'pending'|'available'|'empty'|'unsupported'|'error';rpcState:'idle'|'queued'|'awaiting_response';rpcProfile:'igd'|'device2';rpcKind?:'device_info'|'hosts_count'|'hosts'|'traffic';rpcStartedAt:string|null;evidence?:Evidence};
 type IssuedConnection={id:string;routerProfileId:string;acsUrl:string;username:string;password:string;expiresAt:string};
 const API_BASE=getApiBase();
 export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEnabled}:{profileId:string;manufacturer:string;model:string;mfaEnabled:boolean}){
@@ -88,7 +88,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    {active.serialNumber&&<div style={{fontSize:12,marginTop:4}}>Router-reported serial: {active.serialNumber}</div>}
    {active.lastInformAt&&<div style={{fontSize:12,marginTop:4}}>Last contact: {new Date(active.lastInformAt).toLocaleString()}</div>}
    <div style={{fontSize:12,marginTop:4}}>Authenticated contact count: {active.informCount}</div>
-   <div style={{fontSize:12,marginTop:4}}>Read-only query progress: {active.rpcState==='queued'?'Request queued; waiting for the router to poll the ACS.':active.rpcState==='awaiting_response'?active.rpcKind==='hosts'?(active.rpcProfile==='device2'?'Waiting for the TR-181 connected-host entries.':'Waiting for the TR-098 connected-host entries.'):active.rpcKind==='hosts_count'?(active.rpcProfile==='device2'?'Waiting for the TR-181 connected-host count.':'Waiting for the TR-098 connected-host count.'):(active.rpcProfile==='device2'?'Waiting for the TR-181 DeviceInfo response.':'Waiting for the TR-098 DeviceInfo response.'):'No read-only RPC is currently pending.'}</div>
+   <div style={{fontSize:12,marginTop:4}}>Read-only query progress: {active.rpcState==='queued'?'Request queued; waiting for the router to poll the ACS.':active.rpcState==='awaiting_response'?active.rpcKind==='traffic'?'Waiting for the TR-181 Ethernet traffic-counter response.':active.rpcKind==='hosts'?(active.rpcProfile==='device2'?'Waiting for the TR-181 connected-host entries.':'Waiting for the TR-098 connected-host entries.'):active.rpcKind==='hosts_count'?(active.rpcProfile==='device2'?'Waiting for the TR-181 connected-host count.':'Waiting for the TR-098 connected-host count.'):(active.rpcProfile==='device2'?'Waiting for the TR-181 DeviceInfo response.':'Waiting for the TR-098 DeviceInfo response.'):'No read-only RPC is currently pending.'}</div>
    {active.rpcStartedAt&&<div style={{fontSize:12,marginTop:4}}>Current query started: {new Date(active.rpcStartedAt).toLocaleString()}</div>}
    <div style={{fontSize:12,marginTop:4}}>Credential expires: {new Date(active.expiresAt).toLocaleString()}</div>
    {active.deviceInfoJson&&<div style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
@@ -114,7 +114,25 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    {active.connectedHostsStatus==='unsupported'&&<small>Connected-device inventory is unsupported or unavailable on this router’s current TR-098 / TR-181 data model.</small>}
    {active.connectedHostsStatus==='empty'&&<small>Router reported no valid connected-device entries.</small>}
    {active.connectedHostsStatus==='error'&&<small>Connected-device inventory could not be refreshed; it will be retried on a later router session.</small>}
-   <small style={{display:'block',marginTop:5}}>RouterGuard tries the legacy TR-098 data model, then one TR-181 Device data-model fallback when the legacy identity response is incomplete or unsupported. Inventory is read-only and best-effort, capped at 64 entries. It does not expose live traffic inspection or blocking controls.</small>
+   {active.trafficCountersJson&&<div style={{marginTop:8,padding:9,borderRadius:8,border:'1px solid var(--border,#64748b)'}}>
+    <b style={{fontSize:13}}>Ethernet traffic counters (TR-181 read-only snapshot)</b>
+    <small>These are cumulative counters reported by the router, not live packet inspection or calculated bandwidth rates. Values are kept as exact decimal strings to preserve 64-bit precision.</small>
+    {(()=>{try{const inventory=JSON.parse(active.trafficCountersJson) as {reportedCount?:number;returnedCount?:number;truncated?:boolean;interfaces?:Array<{index:number;name:string;status:string;bytesSent:string|null;bytesReceived:string|null;packetsSent:string|null;packetsReceived:string|null}>};return <div style={{display:'grid',gap:7,marginTop:7}}>
+     <small>Router interfaces: {inventory.reportedCount??0} · Valid counter records: {inventory.returnedCount??0}{inventory.truncated?' · Display limited to 16':''}</small>
+     {(inventory.interfaces??[]).map(item=><div key={item.index} style={{padding:7,borderRadius:6,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
+      <b style={{fontSize:12}}>{item.name||'Ethernet interface '+item.index}</b>
+      <div style={{fontSize:11,opacity:.8}}>Status: {item.status}</div>
+      <div style={{fontSize:12}}>Bytes sent: {item.bytesSent??'Unavailable'} · Bytes received: {item.bytesReceived??'Unavailable'}</div>
+      <div style={{fontSize:12}}>Packets sent: {item.packetsSent??'Unavailable'} · Packets received: {item.packetsReceived??'Unavailable'}</div>
+     </div>)}
+    </div>}catch{return <small>Traffic snapshot could not be displayed safely.</small>}})()}
+    {active.trafficCountersUpdatedAt&&<small>Updated: {new Date(active.trafficCountersUpdatedAt).toLocaleString()}</small>}
+   </div>}
+   {active.trafficCountersStatus==='pending'&&<small>Traffic counters: read-only TR-181 request queued / waiting for the router response.</small>}
+   {active.trafficCountersStatus==='unsupported'&&<small>Traffic counters are unavailable: this router did not return supported TR-181 Ethernet statistics.</small>}
+   {active.trafficCountersStatus==='empty'&&<small>The router reports no Ethernet interfaces with usable traffic counters.</small>}
+   {active.trafficCountersStatus==='error'&&<small>Traffic-counter polling timed out or failed; a later authenticated router session can retry.</small>}
+   <small style={{display:'block',marginTop:5}}>RouterGuard tries the legacy TR-098 data model, then one TR-181 Device data-model fallback when the legacy identity response is incomplete or unsupported. Inventory is read-only and best-effort, capped at 64 entries. Ethernet traffic counters are a separate TR-181 cumulative snapshot capped at 16 interfaces; rates, packet inspection, traffic shaping and blocking controls are not enabled.</small>
    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}><button type="button" className="outline" onClick={()=>void loadStatus()} disabled={busy}><RefreshCw size={14}/> Refresh status</button><button type="button" className="outline" onClick={()=>void revoke(active.id)} disabled={busy}><Unplug size={14}/> Revoke</button></div>
   </div>}
   {mfaEnabled&&!active&&<div style={{display:'grid',gap:8}}>
