@@ -8,6 +8,7 @@ const migration = await readFile(new URL('../worker/migrations/0008_router_cwmp_
 const expiryMigration = await readFile(new URL('../worker/migrations/0009_router_cwmp_credential_expiry.sql', import.meta.url), 'utf8');
 const dataModelMigration = await readFile(new URL('../worker/migrations/0013_router_cwmp_data_model_fallback.sql', import.meta.url), 'utf8');
 const connectedHostsMigration = await readFile(new URL('../worker/migrations/0014_router_cwmp_connected_hosts.sql', import.meta.url), 'utf8');
+const trafficMigration = await readFile(new URL('../worker/migrations/0017_router_cwmp_traffic_snapshots.sql', import.meta.url), 'utf8');
 const registry = await readFile(new URL('../worker/src/router-integrations.ts', import.meta.url), 'utf8');
 const ui = await readFile(new URL('../src/RouterCwmpEnrollment.tsx', import.meta.url), 'utf8');
 const onboarding = await readFile(new URL('../docs/CUSTOMER_MANAGED_CWMP_ONBOARDING.md', import.meta.url), 'utf8');
@@ -99,7 +100,7 @@ test('customer UI explains no-install management-plane and provider ACS warning'
   assert.ok(ui.includes('window.setInterval'));
   assert.ok(ui.includes('Authenticated contact count'));
   assert.ok(ui.includes('RouterGuard stores its hash, not the plaintext password'));
-  assert.ok(ui.includes('does not expose live traffic'));
+  assert.ok(ui.includes('not live packet inspection'));
 
 });
 
@@ -194,7 +195,7 @@ test('expired and revoked CWMP enrollments never return cached device informatio
   const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson"));
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt"));
-  assert.ok(getRoute.includes('.bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all()'));
+  assert.ok(getRoute.includes('.bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all()'));
 });
 
 test('both scheduled and on-demand expiry cleanup erase cached router information and RPC state', () => {
@@ -238,7 +239,7 @@ test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Devic
   assert.ok(dataModelMigration.includes("CHECK (rpc_profile IN ('igd','device2'))"));
   assert.ok(route.includes('rpc_profile:"igd"|"device2"'));
   assert.ok(route.includes('rpc_kind:"device_info"|"hosts_count"|"hosts"'));
-  assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json FROM router_cwmp_enrollments'));
+  assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status FROM router_cwmp_enrollments'));
   assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1)'));
   assert.ok(route.includes('const queueDevice2Fallback=async()'));
   assert.ok(route.includes("rpc_profile='device2'"));
@@ -253,7 +254,7 @@ test('CWMP RPC timeout, credential expiry and revocation reset the data-model re
   const scheduled = worker.split('async scheduled(')[1]?.split('async fetch(')[0] ?? '';
   const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
   assert.ok(scheduled.includes("rpc_profile='igd'"));
-  assert.ok(route.includes("rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=?"));
+  assert.ok(route.includes("rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,traffic_counters_status=CASE WHEN rpc_kind='traffic' THEN 'error' ELSE traffic_counters_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=?"));
   assert.ok(route.includes("rpc_profile=CASE WHEN rpc_state='idle' THEN 'igd' ELSE rpc_profile END"));
 });
 
@@ -375,4 +376,22 @@ test('production readiness requires complete CWMP enrollment, RPC and multi-inte
  ]) assert.ok(ready.includes(required), 'missing readiness requirement: '+required);
  assert.ok(ready.includes('if (!required.every((column) => available.has(column)))'));
  assert.ok(ready.includes('status: ready ? "ready" : "not-ready"'));
+});
+
+
+test('CWMP ACS queues, persists and exposes bounded authenticated TR-181 traffic snapshots', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  for (const required of [
+    "rpc_kind='traffic'", "rpc_profile='device2'", "rpc_host_count=16",
+    'normalizeTr181TrafficCounters(values,16)', 'finishTrafficInventory("unsupported")',
+    'traffic_counters_json=?', "traffic_counters_status='pending'"
+  ]) assert.ok(route.includes(required), required);
+  assert.ok(worker.includes('AS trafficCountersJson'));
+  assert.ok(worker.includes('AS trafficCountersUpdatedAt'));
+  for (const field of ['traffic_counters_json', 'traffic_counters_updated_at', 'traffic_counters_status']) {
+    assert.ok(trafficMigration.includes(field));
+  }
+  assert.ok(ui.includes('Ethernet traffic counters (TR-181 read-only snapshot)'));
+  assert.ok(ui.includes('cumulative counters'));
+  assert.ok(ui.includes('Display limited to 16'));
 });
