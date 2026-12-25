@@ -7,6 +7,7 @@ import { composeCampaign } from "./email/campaign";
 import { ROUTER_INTEGRATIONS } from "./router-integrations";
 import { authorizeRouterCommand } from "./router-command-policy.mjs";
 import { assessRouterCapability } from "./router-capability-assessment.mjs";
+import { deviceInfoManufacturerMatches, routerManufacturerMatches } from "./router-manufacturer-identity.mjs";
 import { issueRouterProfileAttestation, verifyRouterProfileAttestation } from "./router-profile-attestation.mjs";
 import { buildGetParameterValuesRequest, buildInformResponse, cwmpUnauthorizedResponse, generateCwmpSecret, hashCwmpSecret, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpInform, parseCwmpParameterValuesResponse, parseCwmpFaultResponse, readCwmpHeaderId, verifyCwmpSecret } from "./router-cwmp.mjs";
 import { assessCwmpEnrollmentEvidence } from "./router-cwmp-evidence.mjs";
@@ -911,16 +912,16 @@ export default {
       const reportedFirmware = typeof deviceInfo?.softwareVersion === "string" ? deviceInfo.softwareVersion : null;
       const reportedHardwareRevision = typeof deviceInfo?.hardwareVersion === "string" ? deviceInfo.hardwareVersion : null;
       const exactSerialIdentity = Boolean(routerEvidence?.expectedSerialNumber && routerEvidence?.observedSerialNumber && routerEvidence.expectedSerialNumber.trim().toLowerCase() === routerEvidence.observedSerialNumber.trim().toLowerCase());
-      const deviceInfoManufacturerMatches = Boolean(typeof deviceInfo?.manufacturer === "string" && typeof routerEvidence?.observedManufacturer === "string" && deviceInfo.manufacturer.trim().toLowerCase() === routerEvidence.observedManufacturer.trim().toLowerCase());
+      const deviceInfoMatchesInformManufacturer = deviceInfoManufacturerMatches(routerEvidence?.observedManufacturer, deviceInfo?.manufacturer);
       const exactModelIdentity = Boolean(
-        routerEvidence?.observedManufacturer?.toLowerCase() === integration.manufacturer.toLowerCase() &&
+        routerManufacturerMatches(integration.manufacturer, routerEvidence?.observedManufacturer) &&
         reportedModel && integration.models.some((model) => model !== "*" && model.toLowerCase() === reportedModel.toLowerCase()) &&
-        exactSerialIdentity && deviceInfoManufacturerMatches
+        exactSerialIdentity && deviceInfoMatchesInformManufacturer
       );
       const routerIdentityVerified = Boolean(exactModelIdentity && freshAuthenticatedInform && freshDeviceInfo);
       const capabilityAssessment = assessRouterCapability(integration, reportedModel, featureId, reportedFirmware, reportedHardwareRevision);
       if (!exactSerialIdentity) capabilityAssessment.reasons.unshift("The authenticated router serial must exactly match the serial enrolled for this account profile.");
-      if (!deviceInfoManufacturerMatches) capabilityAssessment.reasons.unshift("Read-only DeviceInfo manufacturer must match the authenticated Inform manufacturer.");
+      if (!deviceInfoMatchesInformManufacturer) capabilityAssessment.reasons.unshift("Read-only DeviceInfo manufacturer must match the authenticated Inform manufacturer.");
       if (!routerIdentityVerified) capabilityAssessment.reasons.unshift("A fresh authenticated CWMP Inform and DeviceInfo snapshot for this exact account profile is required.");
       const adapterVerified = capabilityAssessment.adapterVerified && integration.firmware.status === "verified";
       const capabilityVerified = routerIdentityVerified && capabilityAssessment.capabilityVerified;
