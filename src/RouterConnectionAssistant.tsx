@@ -27,7 +27,8 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  const capabilities=assessCapabilities(router);
  useEffect(()=>{if(!profileId){setDetails(emptyDetails);setState('idle');setMessage('Save a router profile to begin.');return;}try{const raw=localStorage.getItem(keyFor(profileId));setDetails(raw?{...emptyDetails,...JSON.parse(raw)}:emptyDetails);}catch{setDetails(emptyDetails);} },[profileId]);
  async function checkConnection(protocolPreference:ManualDetails['protocol']=details.protocol,portPreference=details.port){
-  if(!profileId||!isPrivateGateway(gateway)){setState('blocked');setMessage('A valid private IPv4 or ULA IPv6 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
+  if(!profileId){setState('blocked');setLastChecked(new Date().toLocaleString());setMessage('Add and select a router profile first. Then retry will check that saved private gateway.');return;}
+  if(!isPrivateGateway(gateway)){setState('blocked');setLastChecked(new Date().toLocaleString());setMessage('A valid private IPv4 or ULA IPv6 gateway is required. Enter the gateway supplied by your network administrator or router settings.');return;}
   if(!isValidRouterPort(portPreference)){setState('blocked');setMessage('Management port must be a canonical number from 1 to 65535, or left blank for the default port.');return;}
   if(protocolPreference==='api'||protocolPreference==='snmp'){setState('blocked');setMessage(protocolPreference.toUpperCase()+' probing is not implemented in this browser. No HTTP/HTTPS fallback or router request was made.');return;}
   setState('checking');setMessage('Trying the saved router gateway over HTTPS and HTTP, checking the standard router management page. No credentials are sent.');setLastChecked(new Date().toLocaleString());
@@ -77,7 +78,7 @@ export default function RouterConnectionAssistant({profileId,gateway,router,netw
  const labelStyle={display:'grid',gap:6,fontSize:11,fontWeight:700,letterSpacing:'.04em',color:'var(--muted,#94a3b8)'};
  const pageUrl=buildRouterManagementUrl(gateway,details.protocol,details.port,details.managementUrl);
  return <section className="panel" aria-live="polite">
-  <div className="paneltitle"><div><h2><Router size={17}/> Router discovery & authorized connection</h2><p>Automatic check first; manual identification and setup remain available.</p></div><button type="button" className="outline" onClick={()=>void checkConnection()} disabled={state==='checking'||!profileId}><RefreshCw size={14}/> Retry connection</button></div>
+  <div className="paneltitle"><div><h2><Router size={17}/> Router discovery & authorized connection</h2><p>Automatic check first; manual identification and setup remain available.</p></div><button type="button" className="outline" onClick={()=>void checkConnection()} disabled={state==='checking'}><RefreshCw size={14}/> {state==='checking'?'Checking…':'Retry connection'}</button></div>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:10,padding:12,border:'1px solid var(--border,#334155)',borderRadius:10,marginBottom:14}} aria-label="Router identity evidence">
    <div><small>MANUFACTURER FAMILY</small><p style={{margin:'4px 0',fontWeight:700}}>{evidence.adapter.id==='generic'?'Unknown / generic':evidence.adapter.label}</p><small>{evidence.adapter.id==='generic'?'No registry family match':'Registry text match only · not hardware verified'}</small></div>
    <div><small>EXACT MODEL</small><p style={{margin:'4px 0',fontWeight:700}}>{evidence.model||'Not supplied'}</p><small>Profile value · not independently verified</small></div>
