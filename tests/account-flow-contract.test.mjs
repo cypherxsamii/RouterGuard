@@ -482,3 +482,15 @@ test("campaign SMTP ambiguous outcomes are never converted into retryable failur
   assert.match(worker, /const failed = results\.filter\(\(result\) => result\.status === "failed"\)\.length/);
   assert.match(worker, /unknown, results/);
 });
+
+
+test('campaign report presents ambiguous and in-progress delivery states distinctly', () => {
+  const admin = read('../src/AdminPanel.tsx');
+  const styles = read('../src/styles.css');
+  assert.ok(admin.includes('Outcome unknown — check mailbox before any manual retry'), 'unknown SMTP outcomes must not be labelled as ordinary failures');
+  assert.ok(admin.includes('Sending — still in progress'), 'active delivery attempts must be distinguishable from stale unknown outcomes');
+  assert.ok(admin.includes('campaign-delivery-status-unknown'), 'unknown outcomes must receive their own visual status');
+  assert.ok(admin.includes('campaign-delivery-status-sending'), 'sending outcomes must receive their own visual status');
+  assert.ok(admin.includes('SMTP acceptance could not be confirmed'), 'unknown outcomes must explain the reason for caution');
+  assert.ok(styles.includes('.campaign-delivery-status-unknown') && styles.includes('.campaign-delivery-status-failed'), 'unknown and failed outcomes must have distinct styling');
+});
