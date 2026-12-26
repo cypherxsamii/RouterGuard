@@ -183,3 +183,11 @@ test('campaign delivery prunes completed history beyond 100 per admin but preser
   assert.ok(retentionDelete > sendRoute.indexOf('await recordAdminAudit(env, session.user.id, "campaign_delivery_attempted"'));
   assert.ok(retentionDelete < sendRoute.indexOf('return json({ status: failed ? "partial" : "accepted"'));
 });
+
+test('campaign history refreshes after delivery and status recovery without requiring a manual page refresh', () => {
+  const send = admin.slice(admin.indexOf('async function sendCampaign()'), admin.indexOf('async function checkCampaignStatus()'));
+  const status = admin.slice(admin.indexOf('async function checkCampaignStatus()'), admin.indexOf('function updateCampaignRecipient'));
+  assert.ok(send.includes('await Promise.all([loadAudit(),loadCampaignHistory()])'));
+  assert.ok(send.includes('await loadCampaignHistory()'));
+  assert.ok(status.includes('await loadCampaignHistory()'));
+});
