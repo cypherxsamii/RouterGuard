@@ -85,7 +85,7 @@ function renderBody(body: string, insertAfterFirstParagraph = ""): string {
   return blocks.join("");
 }
 
-export function composeCampaign(message: string, suppliedSubject?: string, activationKey?: string, design: { badgeAngle?: number; badgeSize?: number; badgePosition?: string; imageUrl?: string } = {}): CampaignDraft {
+export function composeCampaign(message: string, suppliedSubject?: string, activationKey?: string, design: { badgeAngle?: number; badgeSize?: number; badgePosition?: string; badgeX?: number; badgeY?: number; imageUrl?: string } = {}): CampaignDraft {
   const body = message.trim();
   if (!body || body.length > 12000) throw new Error("Write a message between 1 and 12,000 characters.");
   const key = activationKey?.trim() || "";
@@ -102,15 +102,21 @@ export function composeCampaign(message: string, suppliedSubject?: string, activ
   const codeValue = key ? safeKey : escapeHtml(highlightedCode);
   const badgeAngle = Number.isFinite(design.badgeAngle) ? Math.max(-90, Math.min(90, Number(design.badgeAngle))) : -45;
   const badgeSize = Number.isFinite(design.badgeSize) ? Math.max(8, Math.min(18, Number(design.badgeSize))) : 10;
-  const badgePosition = design.badgePosition === "right" ? "right:-8px;left:auto;top:18px" : design.badgePosition === "top" ? "left:50%;right:auto;top:-15px" : "left:-8px;right:auto;top:18px";
+  const badgePosition = design.badgePosition === "right" ? "right" : "left";
+  const badgeY = Number.isFinite(design.badgeY) ? Math.max(0, Math.min(100, Number(design.badgeY))) : 50;
+  const badgeVAlign = badgeY < 34 ? "top" : badgeY > 66 ? "bottom" : "middle";
+  const ribbonSize = Math.round(Math.max(8, Math.min(18, badgeSize)) * 8);
   let imageUrl = "";
   if (typeof design.imageUrl === "string" && design.imageUrl.trim()) { try { const parsed = new URL(design.imageUrl.trim()); if (parsed.protocol === "https:" && !parsed.username && !parsed.password) imageUrl = parsed.toString(); } catch { /* Ignore unsafe image URLs. */ } }
   const offerImage = imageUrl ? '<img src="' + escapeHtml(imageUrl) + '" alt="Campaign artwork" style="display:block;width:100%;max-width:360px;height:auto;margin:0 auto 18px;border-radius:10px">' : "";
-  const offerCard = highlightedCode
-    ? '<div style="position:relative;margin:34px 0 28px;padding-left:14px"><div style="position:absolute;z-index:2;' + badgePosition + ';transform:rotate(' + badgeAngle + 'deg);transform-origin:center;background:#f2b94b;color:#172337;padding:8px 15px;border-radius:4px;font-size:' + badgeSize + 'px;font-weight:800;letter-spacing:2px;white-space:nowrap">SPECIAL OFFER</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:430px;margin:0 auto;background:#102b43;border:2px dashed #42cbb4;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.25)"><tr><td align="center" style="padding:28px 18px 22px">' +
+  const ribbonImage = '<img src="https://router-guard.pages.dev/routerguard-special-offer-ribbon.svg" width="'+ribbonSize+'" height="'+ribbonSize+'" alt="Special offer" style="display:block;width:'+ribbonSize+'px;height:'+ribbonSize+'px;border:0">';
+  const ribbonCell = '<td width="'+Math.max(76,ribbonSize+12)+'" valign="'+badgeVAlign+'" align="center" style="padding:4px 3px">'+ribbonImage+'</td>';
+  const cardTable = '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:430px;margin:0 auto;background:#102b43;border:2px dashed #42cbb4;border-radius:16px"><tr><td align="center" style="padding:28px 18px 22px">' +
       offerImage +
       (discount ? '<div style="font-size:34px;line-height:1.15;font-weight:800;color:#fff;margin:8px 0 6px">' + escapeHtml(discount) + '</div>' : '') +
-      '<div style="font-size:11px;letter-spacing:2px;color:#91b8c9;font-weight:bold;margin:5px 0 12px">' + codeLabel + '</div><div style="display:inline-block;padding:13px 20px;background:#f5f8fc;border:1px solid #b6d9e0;border-radius:8px;color:#102d43;font-family:Consolas,monospace;font-size:21px;font-weight:800;letter-spacing:2px;word-break:break-all">' + codeValue + '</div><div style="font-size:11px;color:#9fb7c8;margin-top:13px">Copy the code and apply it at checkout</div></td></tr></table></div>'
+      '<div style="font-size:11px;letter-spacing:2px;color:#91b8c9;font-weight:bold;margin:5px 0 12px">' + codeLabel + '</div><div style="display:inline-block;padding:13px 20px;background:#f5f8fc;border:1px solid #b6d9e0;border-radius:8px;color:#102d43;font-family:Consolas,monospace;font-size:21px;font-weight:800;letter-spacing:2px;word-break:break-all">' + codeValue + '</div><div style="font-size:11px;color:#9fb7c8;margin-top:13px">Copy the code and apply it at checkout</div></td></tr></table>';
+  const offerCard = highlightedCode
+    ? '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:26px 0 28px"><tr>' + (badgePosition === "left" ? ribbonCell + '<td valign="middle" style="padding:0 4px">' + cardTable + '</td>' : '<td valign="middle" style="padding:0 4px">' + cardTable + '</td>' + ribbonCell) + '</tr></table>'
     : "";
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:28px 12px;background:#071426;font-family:Arial,Helvetica,sans-serif;color:#e8f1fb"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#0d1c31;border:1px solid #25415e;border-radius:16px;overflow:hidden"><tr><td style="padding:27px 30px;background:linear-gradient(120deg,#092c57,#064d68 58%,#087c75)"><table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="vertical-align:middle;padding-right:14px"><img src="cid:routerguard-logo" width="58" height="58" alt="RouterGuard" style="display:block;width:58px;height:58px;object-fit:contain;border:0"></td><td style="vertical-align:middle"><div style="font-size:24px;font-weight:bold;color:#fff">RouterGuard</div><div style="font-size:10px;letter-spacing:2px;color:#b7f4e7;margin-top:5px">SMART NETWORK SECURITY</div></td></tr></table></td></tr><tr><td style="padding:32px 30px"><div style="font-size:10px;letter-spacing:2px;color:#57dfc1;font-weight:bold;margin-bottom:10px">OFFICIAL ROUTERGUARD UPDATE</div><h1 style="font-size:25px;line-height:1.3;color:#f2f7ff;margin:0 0 20px">' + escapeHtml(subject) + '</h1>' + renderBody(body, offerCard) + contactActions(body, subject) + '<div style="margin-top:28px;padding-top:18px;border-top:1px solid #233951;color:#8298b2;font-size:11px;line-height:1.6">RouterGuard · Secure your network. Protect your privacy.</div></td></tr></table></td></tr></table></body></html>';
   return { subject, html, text: body + (key ? "\n\nActivation key: " + key : "") };
