@@ -261,9 +261,9 @@ test('AI campaign mode generates editable user-directed email HTML without autom
   assert.ok(worker.includes('composeCustomCampaign(parsed.html, parsed.subject)'));
   assert.ok(worker.includes('Return ONLY valid JSON with exactly subject and html string properties'));
   assert.ok(admin.includes("request('/api/admin/email/campaign/generate'"));
-  assert.ok(admin.includes('Generate email HTML with AI'));
+  assert.ok(admin.includes('Generate email code'));
   assert.ok(admin.includes('setCampaignHtml(data.html)'));
-  assert.ok(admin.includes('Paste your complete HTML email code here'));
+  assert.ok(admin.includes('Paste or edit complete HTML email code here'));
   assert.ok(workerConfig.includes('[ai]'));
 });
 
@@ -280,7 +280,11 @@ test('admin Gmail campaigns are MFA-gated and preview/send exact custom HTML for
   assert.ok(admin.includes('All verified users'));
   assert.ok(admin.includes('Selected users'));
   assert.ok(admin.includes('html:campaignHtml'));
-  assert.ok(admin.includes('Manual HTML code'));
+  assert.ok(admin.includes('Write manually'));
+  assert.ok(admin.includes('Paste code'));
+  assert.ok(admin.includes('buildManualCampaign'));
+  assert.ok(admin.includes('Convert message to HTML'));
+  assert.ok(admin.includes("useState<'ai'|'write'|'code'>('ai')"));
   assert.ok(!admin.includes('badgeAngle'));
   assert.ok(!admin.includes('campaignDesign'));
   assert.ok(campaign.includes('Paste a complete HTML email document'));
