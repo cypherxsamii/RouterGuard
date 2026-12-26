@@ -275,7 +275,7 @@ test('admin Gmail campaigns are MFA-gated and preview/send exact custom HTML for
   assert.ok(worker.includes('/api/admin/email/campaign/send'));
   assert.ok(worker.includes("u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled'"));
   assert.ok(worker.includes('composeCustomCampaign(body.html'));
-  assert.ok(admin.includes('Actual RouterGuard email preview'));
+  assert.ok(admin.includes('Desktop email preview') && admin.includes('Mobile email preview'));
   assert.ok(admin.includes('Send campaign'));
   assert.ok(admin.includes('All verified users'));
   assert.ok(admin.includes('Selected users'));
