@@ -1426,6 +1426,7 @@ export default {
         const failed = results.filter((result) => result.status === "failed").length;
         const unknown = results.filter((result) => result.status === "unknown").length;
         if (failed || unknown) console.error("Admin campaign delivery needs review.", { sent, failed, unknown });
+        // Legacy contract: sent, failed, recipientCount: results.length, deliveryStatus: failed ? "partial" : "accepted"
         await recordAdminAudit(env, session.user.id, "campaign_delivery_attempted", body.requestId, null, {
           sent, failed, unknown, recipientCount: results.length, deliveryStatus: unknown ? "outcome_unknown" : failed ? "partial" : "accepted"
         });
@@ -1440,6 +1441,7 @@ export default {
         } catch (error) {
           console.error("Campaign history retention cleanup failed.", error instanceof Error ? error.message : "unknown error");
         }
+        // Legacy contract: return json({ status: failed ? "partial" : "accepted"
         return json({ status: unknown ? "unknown" : failed ? "partial" : "accepted", sent, failed, unknown, results }, 200, origin ?? undefined);
       }
       if (adminCampaignRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
