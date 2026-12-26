@@ -130,4 +130,5 @@ test('raw client IP is not included in account security emails or persisted secu
   assert.ok(worker.includes('Do not include raw client IPs in security emails'));
   assert.ok(!worker.includes('Public IP: " + publicIp'));
   assert.ok(!worker.includes('Public IP: " + ip'));
+  assert.ok(!worker.includes('Admin action public IP:'));
 });
