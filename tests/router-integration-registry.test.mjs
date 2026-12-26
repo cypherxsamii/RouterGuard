@@ -50,7 +50,7 @@ test('network context exposes transient public network metadata without persiste
 });
 
 test('frontend requests network context automatically without sending account credentials',()=>{
-  assert.ok(read('../src/App.tsx').includes("fetch(API_BASE+'/api/network/context',{method:'GET',credentials:'omit',cache:'no-store'})"));
+  assert.ok(read('../src/App.tsx').includes("fetch(API_BASE+'/api/network/context?refresh='+Date.now(),{method:'GET',credentials:'omit',cache:'no-store',headers:{'cache-control':'no-cache','pragma':'no-cache'}})"));
   assert.ok(read('../src/App.tsx').includes('no password guessing or fabricated router details'));
 });
 
