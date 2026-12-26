@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
 import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, sendCampaignGmail, sendSupportRequest, SmtpDeliveryOutcomeUnknownError, type GmailEnv } from "./email/gmail";
-import { composeCampaign, composeCustomCampaign } from "./email/campaign";
+import { composeCustomCampaign } from "./email/campaign";
 import { normalizeCampaignAiDraft } from "./email/campaign-copy.mjs";
 import { ROUTER_INTEGRATIONS } from "./router-integrations";
 import { authorizeRouterCommand } from "./router-command-policy.mjs";
