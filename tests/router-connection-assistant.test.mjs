@@ -109,3 +109,25 @@ test('router identity evidence separates vendor family text match from unverifie
   assert.ok(assistant.includes('Profile value · not independently verified'));
   assert.ok(assistant.includes('Manual profile value · unverified'));
 });
+
+
+test('router retry remains clickable without a saved profile and explains the required setup',()=>{
+  assert.ok(assistant.includes("if(!profileId){setState('blocked');setLastChecked(new Date().toLocaleString());setMessage('Add and select a router profile first."));
+  assert.ok(assistant.includes("disabled={state==='checking'}"));
+  assert.ok(!assistant.includes("disabled={state==='checking'||!profileId}"));
+});
+
+test('network identification can be manually refreshed without browser or edge caching',()=>{
+  assert.ok(app.includes("async function refreshNetworkContext()"));
+  assert.ok(app.includes("'/api/network/context?refresh='+Date.now()"));
+  assert.ok(app.includes("cache:'no-store'"));
+  assert.ok(app.includes('Refresh network details'));
+});
+
+test('raw client IP is not included in account security emails or persisted security-event details',()=>{
+  const worker=readFileSync(new URL('../worker/src/index.ts',import.meta.url),'utf8');
+  assert.ok(worker.includes('Raw client IPs are deliberately excluded'));
+  assert.ok(worker.includes('Do not include raw client IPs in security emails'));
+  assert.ok(!worker.includes('Public IP: " + publicIp'));
+  assert.ok(!worker.includes('Public IP: " + ip'));
+});
