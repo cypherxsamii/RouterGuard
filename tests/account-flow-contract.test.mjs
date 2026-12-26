@@ -254,38 +254,36 @@ test('activation grants drive the live plan display and can be removed by their 
   assert.ok(admin.includes("Refreshing…"));
 });
 
-test('AI campaign writer is branded, admin-MFA gated, and leaves the generated draft editable', () => {
+test('AI campaign mode generates editable user-directed email HTML without automatic branding', () => {
   const admin = read('../src/AdminPanel.tsx');
   assert.ok(worker.includes('/api/admin/email/campaign/generate'));
   assert.ok(worker.includes('env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast"'));
-  assert.ok(worker.includes("You are RouterGuard's senior marketing copywriter"));
-  assert.ok(worker.includes("Never copy the input verbatim as the subject or body"));
-  assert.ok(worker.includes('Never invent URLs, phone numbers, email addresses, coupon codes, discount amounts'));
-  assert.ok(worker.includes('return json({ subject: draft.subject, message: draft.message, fallback: draft.fallback }'));
-  assert.ok(worker.includes('normalizeCampaignAiDraft("", concept)'));
-  const campaignCopy = read('../worker/src/email/campaign-copy.mjs');
-  assert.ok(campaignCopy.includes('return professionalFallback(concept)'));
+  assert.ok(worker.includes('composeCustomCampaign(parsed.html, parsed.subject)'));
+  assert.ok(worker.includes('Return ONLY valid JSON with exactly subject and html string properties'));
   assert.ok(admin.includes("request('/api/admin/email/campaign/generate'"));
-  assert.ok(admin.includes('Email body — edit manually anytime'));
-  assert.ok(admin.includes('setCampaignMessage(data.message)'));
+  assert.ok(admin.includes('Generate email HTML with AI'));
+  assert.ok(admin.includes('setCampaignHtml(data.html)'));
+  assert.ok(admin.includes('Paste your complete HTML email code here'));
   assert.ok(workerConfig.includes('[ai]'));
 });
 
-test('admin Gmail campaigns are MFA-gated, previewable, branded, and limited to verified active user recipients', () => {
+test('admin Gmail campaigns are MFA-gated and preview/send exact custom HTML for verified recipients', () => {
   const admin = read('../src/AdminPanel.tsx');
   const campaign = read('../worker/src/email/campaign.ts');
   const gmail = read('../worker/src/email/gmail.ts');
   assert.ok(worker.includes('/api/admin/email/campaign/preview'));
   assert.ok(worker.includes('/api/admin/email/campaign/send'));
   assert.ok(worker.includes("u.emailVerified=1 AND COALESCE(u.role,'user') <> 'admin' AND COALESCE(c.status,'active') <> 'disabled'"));
-  assert.ok(worker.includes('composeCampaign(body.message'));
+  assert.ok(worker.includes('composeCustomCampaign(body.html'));
   assert.ok(admin.includes('Actual RouterGuard email preview'));
   assert.ok(admin.includes('Send campaign'));
   assert.ok(admin.includes('All verified users'));
   assert.ok(admin.includes('Selected users'));
-  assert.ok(admin.includes('window.confirm('));
-  assert.ok(campaign.includes('YOUR ACTIVATION KEY'));
-  assert.ok(campaign.includes('https?:'));
+  assert.ok(admin.includes('html:campaignHtml'));
+  assert.ok(admin.includes('Manual HTML code'));
+  assert.ok(!admin.includes('badgeAngle'));
+  assert.ok(!admin.includes('campaignDesign'));
+  assert.ok(campaign.includes('Paste a complete HTML email document'));
   assert.ok(gmail.includes('export async function sendCampaignGmail'));
 });
 
