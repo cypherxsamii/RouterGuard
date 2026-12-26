@@ -191,3 +191,10 @@ test('campaign history refreshes after delivery and status recovery without requ
   assert.ok(send.includes('await loadCampaignHistory()'));
   assert.ok(status.includes('await loadCampaignHistory()'));
 });
+
+
+test('loading a saved campaign report refreshes recent campaign history after status recovery', () => {
+  const report = admin.slice(admin.indexOf('async function loadCampaignReport('), admin.indexOf('async function testEmail('));
+  assert.ok(report.includes("request('/api/admin/email/campaign/status',{requestId})"));
+  assert.ok(report.includes('await loadCampaignHistory()'));
+});
