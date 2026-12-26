@@ -79,3 +79,15 @@ test("custom HTML composer rejects non-web URL schemes and legacy CSS execution"
     );
   }
 });
+
+test("custom HTML composer rejects CSS-escaped unsafe URL schemes", () => {
+  const base = '<html><head></head><body>CONTENT</body></html>';
+  const blocked = [
+    '<style>.x{background:url(j\\61vascript:alert(1))}</style>',
+    '<div style="background-image:url(vb\\73 cript:msgbox(1))">x</div>',
+    '<style>.x{background:url(\\64 ata:text/html,hello)}</style>',
+  ];
+  for (const markup of blocked) {
+    assert.throws(() => composeCustomCampaign(base.replace("CONTENT", markup)), /unsafe HTML/);
+  }
+});
