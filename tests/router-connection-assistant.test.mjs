@@ -64,7 +64,7 @@ test('feature access requires both plan tier and verified capability state',()=>
 });
 
 test('ISP is auto-populated from public IP network metadata without requiring manual entry',()=>{
-  assert.ok(app.includes("fetch(API_BASE+'/api/network/context'"));
+  assert.ok(app.includes("fetch(API_BASE+'/api/network/context?refresh='+Date.now()"));
   assert.ok(app.includes('networkContext?.asOrganization'));
   assert.ok(assistant.includes('networkOperator?:string|null'));
   assert.ok(assistant.includes('Automatically detected from public IP'));
