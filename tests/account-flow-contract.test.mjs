@@ -451,7 +451,7 @@ test('custom HTML email rejects entity-obfuscated JavaScript URL schemes', () =>
   const normalizer = campaign.slice(start, end);
   assert.ok(normalizer.includes('/&#(x[0-9a-f]+|[0-9]+);?/gi'), 'decimal and hexadecimal character references must be decoded');
   assert.ok(normalizer.includes('/&colon;/gi'), 'named colon entities must be decoded');
-  assert.ok(normalizer.includes('/&tab;/gi') && normalizer.includes('/&newline;/gi'), 'encoded whitespace entities must be normalized');
+  assert.ok(normalizer.includes('/&tab;|&newline;/gi'), 'encoded whitespace entities must be normalized');
   const composerStart = campaign.indexOf('export function composeCustomCampaign(');
   const composer = campaign.slice(composerStart);
   assert.ok(composer.includes('normalizeEmailSecurityMarkup(html)'), 'the normalized markup must be validated');
