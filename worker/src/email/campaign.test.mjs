@@ -203,3 +203,24 @@ test("custom HTML subject strips newlines and limits length", () => {
   assert.equal(draft.subject, "Release Bcc:bad@example.test");
   assert.equal(composeCustomCampaign(source, "S".repeat(180)).subject.length, 150);
 });
+
+
+test("custom HTML composer rejects entity-encoded and whitespace-obfuscated unsafe URL schemes", () => {
+  const base = '<!doctype html><html><head></head><body>CONTENT</body></html>';
+  const blocked = [
+    '<a href="javascript&#58;alert(1)">x</a>',
+    '<a href="javascript&colon;alert(1)">x</a>',
+    '<a href="java&#x09;script:alert(1)">x</a>',
+    '<a href="java&#10;script:alert(1)">x</a>',
+    '<a href="java\tscript:alert(1)">x</a>',
+    '<a href="java\nscript:alert(1)">x</a>',
+    '<a href="vbscript&#58;msgbox(1)">x</a>',
+  ];
+  for (const markup of blocked) {
+    assert.throws(
+      () => composeCustomCampaign(base.replace("CONTENT", markup)),
+      /unsafe HTML/,
+      "unsafe obfuscated URL must be rejected: " + JSON.stringify(markup)
+    );
+  }
+});
