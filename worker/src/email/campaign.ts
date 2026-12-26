@@ -109,7 +109,7 @@ export function composeCampaign(message: string, suppliedSubject?: string, activ
   let imageUrl = "";
   if (typeof design.imageUrl === "string" && design.imageUrl.trim()) { try { const parsed = new URL(design.imageUrl.trim()); if (parsed.protocol === "https:" && !parsed.username && !parsed.password) imageUrl = parsed.toString(); } catch { /* Ignore unsafe image URLs. */ } }
   const offerImage = imageUrl ? '<img src="' + escapeHtml(imageUrl) + '" alt="Campaign artwork" style="display:block;width:100%;max-width:360px;height:auto;margin:0 auto 18px;border-radius:10px">' : "";
-  const ribbonImage = '<img src="https://router-guard.pages.dev/routerguard-special-offer-ribbon.svg" width="'+ribbonSize+'" height="'+ribbonSize+'" alt="Special offer" style="display:block;width:'+ribbonSize+'px;height:'+ribbonSize+'px;border:0">';
+  const ribbonImage = '<img src="https://router-guard.pages.dev/routerguard-special-offer-ribbon.svg" width="'+ribbonSize+'" height="'+ribbonSize+'" alt="SPECIAL OFFER" title="SPECIAL OFFER" style="display:block;width:'+ribbonSize+'px;height:'+ribbonSize+'px;border:0">';
   const ribbonCell = '<td width="'+Math.max(76,ribbonSize+12)+'" valign="'+badgeVAlign+'" align="center" style="padding:4px 3px">'+ribbonImage+'</td>';
   const cardTable = '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:430px;margin:0 auto;background:#102b43;border:2px dashed #42cbb4;border-radius:16px"><tr><td align="center" style="padding:28px 18px 22px">' +
       offerImage +
