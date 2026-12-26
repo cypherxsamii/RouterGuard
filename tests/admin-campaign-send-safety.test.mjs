@@ -18,7 +18,7 @@ test('campaign generate, preview and send endpoints require a verified admin wit
 test('campaign preview is composed server-side and returns rendered HTML without sending mail', () => {
   const preview = campaignRoute.indexOf('if (url.pathname.endsWith("/preview"))');
   const send = campaignRoute.indexOf('if (typeof body.requestId !== "string"', preview);
-  assert.ok(campaignRoute.includes('draft = composeCampaign('));
+  assert.ok(campaignRoute.includes('draft = composeCustomCampaign('));
   assert.ok(preview >= 0 && send > preview);
   assert.ok(campaignRoute.includes('return json({ subject: draft.subject, html: draft.html, text: draft.text }, 200'));
   assert.ok(!campaignRoute.slice(0, send).includes('sendCampaignGmail'));
@@ -219,7 +219,7 @@ test('campaign previews and AI drafts are discarded when the editor changes duri
   assert.ok(admin.includes('if(campaignDraftRevision.current===draftRevision)setCampaignPreview(data)'));
   assert.ok(admin.includes('The draft changed while preview was generating. The stale preview was discarded'));
   assert.ok(admin.includes('if(campaignDraftRevision.current!==draftRevision)'));
-  assert.ok(admin.includes('Your draft was edited while AI writing was running. Your edits were kept'));
+  assert.ok(admin.includes('Your draft changed while AI was working. Your edits were kept'));
   assert.ok(admin.includes('The draft changed while the retry preview was generating. The stale preview was discarded'));
 });
 
