@@ -78,6 +78,15 @@ test("offer card follows the introduction and supports manual badge and artwork 
   assert.ok(draft.html.includes('src="https://cdn.example.test/offer.png"'));
 });
 
+test("selected ribbon angle is preserved with an email-client-safe pre-rendered asset", () => {
+  const positive = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: 30 });
+  const negative = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: -90 });
+  const rounded = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: 37 });
+  assert.ok(positive.html.includes("routerguard-special-offer-ribbon-plus-30.svg"));
+  assert.ok(negative.html.includes("routerguard-special-offer-ribbon-minus-90.svg"));
+  assert.ok(rounded.html.includes("routerguard-special-offer-ribbon-plus-30.svg"));
+});
+
 test("campaign input limits reject empty, oversized messages and oversized keys", () => {
   assert.throws(() => composeCampaign("   "), /between 1 and 12,000 characters/);
   assert.throws(() => composeCampaign("x".repeat(12001)), /between 1 and 12,000 characters/);
