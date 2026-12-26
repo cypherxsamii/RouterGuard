@@ -91,3 +91,31 @@ test("custom HTML composer rejects CSS-escaped unsafe URL schemes", () => {
     assert.throws(() => composeCustomCampaign(base.replace("CONTENT", markup)), /unsafe HTML/);
   }
 });
+
+test("custom HTML composer preserves email-client-friendly table layout and inline styles verbatim", () => {
+  const html = '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>@media only screen and (max-width:600px){.container{width:100%!important}}</style></head><body><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;border-collapse:collapse"><tr><td style="padding:24px;font-family:Arial,sans-serif;color:#182230"><h1 style="margin:0;font-size:24px;line-height:1.3">Release update</h1><p style="margin:16px 0 0">Details inside.</p></td></tr></table></body></html>';
+  const draft = composeCustomCampaign(html, "Release update");
+  assert.equal(draft.html, html);
+  assert.ok(draft.html.includes('role="presentation"'));
+  assert.ok(draft.html.includes('cellpadding="0" cellspacing="0"'));
+  assert.ok(draft.html.includes('style="padding:24px;font-family:Arial,sans-serif;color:#182230"'));
+  assert.ok(draft.html.includes("@media only screen and (max-width:600px)"));
+});
+
+test("custom HTML composer preserves responsive image and absolute web-link markup", () => {
+  const html = '<html><head></head><body><a href="https://routerguard.example.test/releases" target="_blank"><img src="https://cdn.example.test/release.png" width="560" alt="Read release notes" style="display:block;width:100%;max-width:560px;height:auto;border:0"></a></body></html>';
+  const draft = composeCustomCampaign(html);
+  assert.equal(draft.html, html);
+  assert.ok(draft.html.includes('href="https://routerguard.example.test/releases"'));
+  assert.ok(draft.html.includes('alt="Read release notes"'));
+  assert.ok(draft.html.includes("max-width:560px;height:auto"));
+});
+
+test("custom HTML plain-text alternative contains readable content but not embedded CSS", () => {
+  const html = '<html><head><style>.hidden{display:none}</style></head><body><table><tr><td><h1>RouterGuard release</h1><p>New security updates are available.</p><a href="https://routerguard.example.test/releases">Read release notes</a></td></tr></table></body></html>';
+  const draft = composeCustomCampaign(html);
+  assert.match(draft.text, /RouterGuard release/);
+  assert.match(draft.text, /New security updates are available\./);
+  assert.match(draft.text, /Read release notes/);
+  assert.doesNotMatch(draft.text, /\.hidden\s*\{/);
+});
