@@ -78,6 +78,12 @@ test("offer card follows the introduction and supports manual badge and artwork 
   assert.ok(draft.html.includes('src="https://cdn.example.test/offer.png"'));
 });
 
+test("custom campaign artwork is shown even when there is no coupon or activation key", () => {
+  const draft = composeCampaign("A product announcement for our community.", undefined, undefined, { imageUrl: "https://cdn.example.test/announcement.png" });
+  assert.ok(draft.html.includes('src="https://cdn.example.test/announcement.png"'));
+  assert.ok(!draft.html.includes("SPECIAL OFFER"));
+});
+
 test("selected ribbon angle is preserved with an email-client-safe pre-rendered asset", () => {
   const positive = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: 30 });
   const negative = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: -90 });
