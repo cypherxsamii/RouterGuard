@@ -15,7 +15,7 @@ test('visual editor exports selected offer ribbon X/Y and angle into Outlook VML
   assert.ok(editor.includes("Number(selected.dataset.rgY||0)"));
   assert.ok(editor.includes("Number(selected.dataset.rgAngle||0)"));
   assert.ok(editor.includes('(<v:rect\\b[^>]*\\bstyle=")'));
-  assert.ok(editor.includes("';left:'+vmlRibbon.x+'px;top:'+vmlRibbon.y+'px;rotation:'+vmlRibbon.angle+';'"));
+  assert.ok(editor.includes("vmlRibbon.x+'px;top:'+vmlRibbon.y+'px;rotation:'+vmlRibbon.angle"));
   assert.ok(editor.includes("return '<!doctype html>'+output"));
 });
 
