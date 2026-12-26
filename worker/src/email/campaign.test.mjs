@@ -119,3 +119,16 @@ test("custom HTML plain-text alternative contains readable content but not embed
   assert.match(draft.text, /Read release notes/);
   assert.doesNotMatch(draft.text, /\.hidden\s*\{/);
 });
+
+
+test("custom HTML plain-text alternative includes image alt text and destinations for useful links", () => {
+  const html = '<html><head></head><body><h1>Release</h1><a href="https://routerguard.example.test/releases"><img src="https://cdn.example.test/banner.png" alt="View release notes"></a><p><a href="https://routerguard.example.test/pricing">Compare plans</a></p><a href="#details">Jump to details</a><a href="mailto:support@routerguard.example.test">Email support</a></body></html>';
+  const draft = composeCustomCampaign(html);
+  assert.match(draft.text, /View release notes/);
+  assert.match(draft.text, /https:\/\/routerguard\.example\.test\/releases/);
+  assert.match(draft.text, /Compare plans \(https:\/\/routerguard\.example\.test\/pricing\)/);
+  assert.match(draft.text, /Jump to details/);
+  assert.doesNotMatch(draft.text, /\(#details\)/);
+  assert.match(draft.text, /Email support/);
+  assert.doesNotMatch(draft.text, /mailto:/);
+});
