@@ -142,7 +142,7 @@ export function composeCustomCampaign(htmlInput: string, suppliedSubject?: strin
   if (!/<html[\s>]/i.test(html) || !/<body[\s>]/i.test(html)) throw new Error("Paste a complete HTML email document containing html and body tags.");
   const decodedSecurityMarkup = normalizeEmailSecurityMarkup(html);
   const compactSecurityMarkup = decodedSecurityMarkup.replace(/[\u0000-\u0020]+/g, "");
-  if (/<\s*script\b|<\s*iframe\b|<\s*object\b|<\s*embed\b|<\s*form\b|<\s*meta\b[^>]*http-equiv\s*=|\son[a-z]+\s*=|javascript\s*:/i.test(decodedSecurityMarkup) || /javascript:|vbscript:/i.test(compactSecurityMarkup)) {
+  if (/<\s*script\b|<\s*iframe\b|<\s*object\b|<\s*embed\b|<\s*form\b|<\s*meta\b[^>]*http-equiv\s*=|\son[a-z]+\s*=|(?:javascript|vbscript|data|file|blob)\s*:/i.test(decodedSecurityMarkup) || /(?:javascript|vbscript|data|file|blob):/i.test(compactSecurityMarkup) || /expression\s*\(/i.test(decodedSecurityMarkup)) {
     throw new Error("This email contains active JavaScript or unsafe HTML. Email clients block JavaScript; remove scripts, event handlers and javascript: URLs, then preview again.");
   }
   const subject = (suppliedSubject?.trim() || "An update from RouterGuard").replace(/[\r\n]+/g, " ").slice(0,150);
