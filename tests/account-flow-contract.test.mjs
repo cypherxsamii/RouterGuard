@@ -414,6 +414,15 @@ test('campaign editor modes keep code editable and invalidate stale previews on 
 });
 
 
+test('campaign preview-to-send contract binds the exact draft and audience and guards duplicate clicks', () => {
+  const panel = read('../src/AdminPanel.tsx');
+  assert.ok(panel.includes('campaignPreviewFingerprint'), 'a preview fingerprint must be stored');
+  assert.ok(panel.includes('campaignFingerprint(campaignHtml,campaignSubject,recipientMode,recipients)'), 'send must compare the exact draft and audience');
+  assert.ok(panel.includes('campaignSendLock.current'), 'a synchronous lock must prevent rapid duplicate send clicks');
+  assert.ok(panel.includes('setCampaignPreviewFingerprint(previewFingerprint)'), 'preview must store the fingerprint it reviewed');
+  assert.ok(panel.includes('if(currentFingerprint!==campaignPreviewFingerprint)'), 'changed draft or recipients must block sending');
+});
+
 test('custom HTML email validation rejects active content and unsafe URL handlers', () => {
   const campaign = read('../worker/src/email/campaign.ts');
   const start = campaign.indexOf('export function composeCustomCampaign(');
