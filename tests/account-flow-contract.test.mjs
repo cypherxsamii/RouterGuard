@@ -499,6 +499,8 @@ test('campaign visual editor supports safe in-preview selection, drag and rotati
   assert.ok(admin.includes("type:'rg-campaign-editor-set-angle'"), 'rotation controls must update the selected element');
   assert.ok(admin.includes("selected.dataset.rgX=String(moveX+event.clientX-startX)"), 'selected elements must be draggable');
   assert.ok(admin.includes("rotate('+angle+'deg)"), 'rotation must be written into the element transform');
+  assert.ok(admin.includes("rg-campaign-editor-set-cursor"), 'the editor must support selectable authoring cursor styles');
+  assert.ok(admin.includes("['crosshair','grab','pointer','move','default']"), 'cursor choices must be allowlisted');
   assert.ok(admin.includes('setCampaignPreview(null);setCampaignPreviewFingerprint(\'\')'), 'visual edits must invalidate the reviewed preview before sending');
   assert.ok(admin.includes('Visual edits saved to your HTML draft. Generate a fresh server preview before sending.'), 'the editor must tell the admin to regenerate a validated preview');
   assert.ok(styles.includes('.campaign-visual-tools'), 'visual editor controls must have responsive styling');
