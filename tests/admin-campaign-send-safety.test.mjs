@@ -266,3 +266,9 @@ test('visual campaign editor exposes exact bounded X/Y positioning controls and 
   assert.ok(admin.includes('setCampaignSelectedX(Number(data.x)||0)'));
   assert.ok(admin.includes('setCampaignSelectedY(Number(data.y)||0)'));
 });
+
+test('pointer selection publishes the selected element current X/Y offsets to keep controls synchronized', () => {
+  const pointerSelection = admin.match(/send\('select',\{angle:Number\(selected\.dataset\.rgAngle\),x:Number\(selected\.dataset\.rgX\|\|0\),y:Number\(selected\.dataset\.rgY\|\|0\),label:/);
+  assert.ok(pointerSelection, 'pointerdown selection must publish both current offsets');
+  assert.ok(admin.includes("setCampaignSelectedX(Number(data.x)||0);setCampaignSelectedY(Number(data.y)||0);"));
+});
