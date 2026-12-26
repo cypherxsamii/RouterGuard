@@ -455,6 +455,6 @@ test('custom HTML email rejects entity-obfuscated JavaScript URL schemes', () =>
   const composerStart = campaign.indexOf('export function composeCustomCampaign(');
   const composer = campaign.slice(composerStart);
   assert.ok(composer.includes('normalizeEmailSecurityMarkup(html)'), 'the normalized markup must be validated');
-  assert.ok(composer.includes('securityMarkup.replace(/[\\\\u0000-\\\\u0020]+/g, "")'), 'control characters and whitespace must not split a blocked scheme');
-  assert.ok(composer.includes('javascript:/i.test(securityMarkup)'), 'obfuscated JavaScript schemes must be rejected after normalization');
+  assert.ok(composer.includes('decodedSecurityMarkup.replace(/[\\\\u0000-\\\\u0020]+/g, "")'), 'control characters and whitespace must not split a blocked scheme');
+  assert.ok(composer.includes('javascript:|vbscript:/i.test(compactSecurityMarkup)'), 'obfuscated JavaScript schemes must be rejected after normalization');
 });
