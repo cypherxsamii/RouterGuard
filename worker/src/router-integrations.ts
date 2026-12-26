@@ -97,7 +97,24 @@ function unverifiedReportedModelIntegration(id: string, manufacturer: string, mo
 }
 
 export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
-  unverifiedReportedModelIntegration("huawei-hs8145c5", "Huawei", "HS8145C5", "180F.A", "V5R019C20S142"),
+  {
+    ...unverifiedReportedModelIntegration("huawei-hs8145c5", "Huawei", "HS8145C5", "180F.A", "V5R019C20S142"),
+    managementChannels: [
+      {
+        protocol: "cwmp_tr069",
+        state: "candidate",
+        mode: "device_initiated",
+        notes: "Owner-reported router menu shows an empty ACS URL, Periodic Inform enabled, and no Connection Request username. This is preliminary setup evidence only: ACS field editability, ISP authorization, HTTPS authentication behavior, and the exact CWMP data model remain unverified. Device-initiated Inform does not require a Connection Request username. Do not change ISP-managed provisioning or enter RouterGuard ACS settings unless the owner is authorized to manage this section."
+      }
+    ],
+    limitations: [
+      "Model, hardware revision and firmware are owner-reported and have not been independently authenticated.",
+      "The owner reports Periodic Inform enabled but the ACS URL field blank; this does not establish a live ACS connection or prove that the field is editable.",
+      "A device-initiated CWMP enrollment is only a candidate setup path. ISP authorization, safe ACS configuration, authenticated Inform, exact DeviceInfo and supported data-model objects must be verified before any monitoring feature is enabled.",
+      "No local management protocol, API, router control operation, device inventory or traffic collection is verified.",
+      "Do not overwrite provider-managed ACS settings or alter WAN/remote-management provisioning."
+    ]
+  },
   {
     id: "huawei-hg8546m",
     manufacturer: "Huawei",
