@@ -34,7 +34,10 @@ test('failed connection explains browser restrictions without claiming router is
 
 test('manual router details are saved locally and no password field is provided',()=>{
   for(const field of ['isp','hardwareRevision','firmware','managementUrl','protocol','port','username','notes']) assert.ok(assistant.includes(field));
-  assert.ok(assistant.includes("localStorage.setItem(keyFor(profileId),JSON.stringify(details))"));
+  assert.ok(assistant.includes('localStorage.setItem(storageKey,serialized)'));
+  assert.ok(assistant.includes('localStorage.getItem(storageKey)'));
+  assert.ok(assistant.includes('Saved successfully in this browser for the selected router profile.'));
+  assert.ok(assistant.includes('browser storage is blocked or unavailable'));
   assert.ok(assistant.includes('Do not enter router passwords into RouterGuard'));
 });
 
