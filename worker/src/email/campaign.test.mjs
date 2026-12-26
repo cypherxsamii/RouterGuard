@@ -84,6 +84,25 @@ test("custom campaign artwork is shown even when there is no coupon or activatio
   assert.ok(!draft.html.includes("SPECIAL OFFER"));
 });
 
+
+test("custom campaign artwork accepts only credential-free HTTPS URLs and escapes attributes", () => {
+  const safe = composeCampaign("A product announcement.", undefined, undefined, {
+    imageUrl: "https://cdn.example.test/offer.png?campaign=summer&source=admin"
+  });
+  assert.ok(safe.html.includes('src="https://cdn.example.test/offer.png?campaign=summer&amp;source=admin"'));
+
+  for (const imageUrl of [
+    "http://cdn.example.test/offer.png",
+    "javascript:alert(1)",
+    "https://user:secret@cdn.example.test/offer.png",
+    "not-a-url"
+  ]) {
+    const draft = composeCampaign("A product announcement.", undefined, undefined, { imageUrl });
+    assert.ok(!draft.html.includes("Campaign artwork"), "Unsafe artwork URL was rendered: " + imageUrl);
+    assert.ok(!draft.html.includes('src="' + imageUrl + '"'), "Unsafe artwork URL was included: " + imageUrl);
+  }
+});
+
 test("selected ribbon angle is preserved with an email-client-safe pre-rendered asset", () => {
   const positive = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: 30 });
   const negative = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: -90 });
