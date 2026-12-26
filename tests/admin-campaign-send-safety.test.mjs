@@ -239,6 +239,6 @@ test('campaign preview can switch between desktop and mobile widths without chan
   assert.ok(admin.includes('aria-label="Preview screen size"'));
   assert.ok(admin.includes("setCampaignPreviewViewport('desktop')"));
   assert.ok(admin.includes("setCampaignPreviewViewport('mobile')"));
-  assert.ok(admin.includes('srcDoc={campaignPreview.html}'));
+  assert.ok(admin.includes('srcDoc={campaignEditorEnabled?buildCampaignEditorDocument(campaignPreview.html):campaignPreview.html}'));
   assert.ok(admin.includes('data-viewport={campaignPreviewViewport}'));
 });
