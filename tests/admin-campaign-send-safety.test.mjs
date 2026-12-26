@@ -272,3 +272,17 @@ test('pointer selection publishes the selected element current X/Y offsets to ke
   assert.ok(pointerSelection, 'pointerdown selection must publish both current offsets');
   assert.ok(admin.includes("setCampaignSelectedX(Number(data.x)||0);setCampaignSelectedY(Number(data.y)||0);"));
 });
+
+test('campaign builder inserts a 45-degree offer ribbon with Outlook VML and CSS fallback', () => {
+  assert.ok(admin.includes('Insert 45° offer ribbon'));
+  assert.ok(admin.includes('aria-label="Diagonal offer ribbon text"'));
+  assert.ok(admin.includes('xmlns:v="urn:schemas-microsoft-com:vml"'));
+  assert.ok(admin.includes('rotation:45;v-text-anchor:middle;'));
+  assert.ok(admin.includes('<!--[if mso]>'));
+  assert.ok(admin.includes('<!--[if !mso]><!-->'));
+  assert.ok(admin.includes('transform:rotate(45deg)'));
+  assert.ok(admin.includes("campaignHtml.replace(/(<body\\b[^>]*>)/i,'$1'+ribbon)"));
+  assert.ok(admin.includes("const safeLabel=escapeHtml(label)"));
+  assert.ok(admin.includes("slice(0,48)"));
+  assert.ok(admin.includes('Outlook desktop uses a VML-specific version'));
+});
