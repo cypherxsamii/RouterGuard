@@ -25,8 +25,8 @@ function decodePlainTextEntities(value: string): string {
 /** Builds a readable plain-text alternative while preserving the original HTML for delivery. */
 function createPlainTextAlternative(html: string): string {
   const readable = html
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ")
     .replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_match, attributes: string, content: string) => {
       const href = attributes.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
       const url = href?.[1] ?? href?.[2] ?? href?.[3] ?? "";
