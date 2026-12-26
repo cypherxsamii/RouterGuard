@@ -74,7 +74,30 @@ function unverifiedVendorIntegration(id: string, manufacturer: string): RouterIn
   };
 }
 
+
+function unverifiedReportedModelIntegration(id: string, manufacturer: string, model: string, hardwareRevision: string, firmwareVersion: string): RouterIntegrationDefinition {
+  const base = unverifiedVendorIntegration(id, manufacturer);
+  return {
+    ...base,
+    models: [model],
+    hardwareRevisionsReported: [hardwareRevision],
+    firmware: {
+      status: "unknown",
+      ownerReportedVersions: [firmwareVersion],
+      testedVersions: [],
+      supportedRanges: []
+    },
+    limitations: [
+      "Model, hardware revision and firmware were supplied by the owner and have not been independently verified.",
+      "No local management protocol, API, authenticated read-only data source or control operation has been verified for this exact firmware.",
+      "No router credentials, cookies, MAC address, device inventory or traffic history are stored in this registry.",
+      "Do not change ISP-managed ACS/TR-069 settings or execute router write actions as part of identification."
+    ]
+  };
+}
+
 export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
+  unverifiedReportedModelIntegration("huawei-hs8145c5", "Huawei", "HS8145C5", "180F.A", "V5R019C20S142"),
   {
     id: "huawei-hg8546m",
     manufacturer: "Huawei",

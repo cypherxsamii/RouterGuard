@@ -115,3 +115,17 @@ test('basic traffic counters use the Basic tier consistently across backend and 
   assert.ok(registry.includes('id: "traffic_counters",\n        label: "Traffic counters",\n        minimumPlan: "basic"'));
   assert.ok(adapter.includes("id:'counters',label:'Traffic counters',level:'basic'"));
 });
+
+test('Huawei EchoLife HS8145C5 owner-reported hardware and firmware are registered as unverified',()=>{
+  for (const value of [
+    'unverifiedReportedModelIntegration("huawei-hs8145c5", "Huawei", "HS8145C5", "180F.A", "V5R019C20S142")',
+    'models: [model]',
+    'hardwareRevisionsReported: [hardwareRevision]',
+    'ownerReportedVersions: [firmwareVersion]',
+    'No local management protocol, API, authenticated read-only data source or control operation has been verified'
+  ]) assert.ok(registry.includes(value), value);
+  assert.ok(adapter.includes("id:'huawei-hs8145c5'"));
+  assert.ok(adapter.includes("label:'Huawei EchoLife HS8145C5'"));
+  assert.ok(adapter.includes("hasBrand(r.model,'HS8145C5')"));
+  assert.ok(adapter.includes('V5R019C20S142'));
+});

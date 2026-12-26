@@ -16,6 +16,13 @@ const unknownCapabilities = (reason:string):Capability[] => [
   {id:'pcap',label:'Packet capture',level:'gateway',state:'unknown',reason}
 ];
 
+const huaweiHs8145c5:Adapter={
+  id:'huawei-hs8145c5',
+  label:'Huawei EchoLife HS8145C5',
+  matches:r=>hasBrand(r.manufacturer,'Huawei')&&hasBrand(r.model,'HS8145C5'),
+  assess:()=>unknownCapabilities('Owner-reported target: hardware 180F.A, firmware V5R019C20S142. This exact tuple has not yet passed read-only interface or protocol validation; no router controls are enabled.')
+};
+
 const huaweiHg8546m:Adapter={
   id:'huawei-hg8546m',
   label:'Huawei HG8546M',
@@ -95,7 +102,7 @@ const generic:Adapter={
   assess:()=>unknownCapabilities('A supported management protocol and exact router capabilities must be identified.')
 };
 
-const registry=[huaweiHg8546m,...vendorAdapters,generic];
+const registry=[huaweiHs8145c5,huaweiHg8546m,...vendorAdapters,generic];
 
 function readUsableIdentity(value:unknown):RouterIdentity|null {
   try {
