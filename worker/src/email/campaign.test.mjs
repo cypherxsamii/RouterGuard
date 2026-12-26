@@ -12,7 +12,7 @@ const compiled = ts.transpileModule(source, {
   },
 }).outputText;
 const moduleUrl = "data:text/javascript;base64," + Buffer.from(compiled).toString("base64");
-const { composeCampaign } = await import(moduleUrl);
+const { composeCampaign, composeCustomCampaign } = await import(moduleUrl);
 
 test("campaign body and activation key are HTML-escaped", () => {
   const draft = composeCampaign('<img src=x onerror="alert(1)"> & welcome', undefined, '<script>alert(1)</script>');
@@ -175,4 +175,31 @@ test("WhatsApp action appears only when an actual phone number is supplied", () 
   const withoutPhone = composeCampaign("A general RouterGuard announcement.");
   assert.ok(withPhone.html.includes("https://wa.me/923001234567"));
   assert.ok(!withoutPhone.html.includes("https://wa.me/"));
+});
+
+
+test("custom HTML composer preserves user-authored HTML and CSS without adding a template", () => {
+  const source = '<!doctype html><html><head><style>body{color:#123456}</style></head><body><table><tr><td><img src="https://cdn.example.test/a.png"><a href="https://example.test">Visit</a></td></tr></table></body></html>';
+  const draft = composeCustomCampaign(source, "My campaign");
+  assert.equal(draft.subject, "My campaign");
+  assert.equal(draft.html, source);
+  assert.ok(draft.text.includes("Visit"));
+  assert.ok(!draft.html.includes("SPECIAL OFFER"));
+  assert.ok(!draft.html.includes("RouterGuard"));
+});
+
+test("custom HTML composer rejects scripts, handlers, unsafe URLs and oversized or incomplete documents", () => {
+  const base = '<!doctype html><html><head></head><body>hello</body></html>';
+  assert.throws(() => composeCustomCampaign(base.replace("hello", '<script>alert(1)</script>')), /unsafe HTML/);
+  assert.throws(() => composeCustomCampaign(base.replace("hello", '<img src=x onerror="alert(1)">')), /unsafe HTML/);
+  assert.throws(() => composeCustomCampaign(base.replace("hello", '<a href="javascript:alert(1)">x</a>')), /unsafe HTML/);
+  assert.throws(() => composeCustomCampaign('<html><body>missing head is allowed?'));
+  assert.throws(() => composeCustomCampaign("x".repeat(100001)), /between 1 and 100,000/);
+});
+
+test("custom HTML subject strips newlines and limits length", () => {
+  const source = '<html><head></head><body>Hello</body></html>';
+  const draft = composeCustomCampaign(source, "Release\r\nBcc:bad@example.test");
+  assert.equal(draft.subject, "Release Bcc:bad@example.test");
+  assert.equal(composeCustomCampaign(source, "S".repeat(180)).subject.length, 150);
 });
