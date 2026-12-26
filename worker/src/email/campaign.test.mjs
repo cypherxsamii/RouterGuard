@@ -63,7 +63,6 @@ test("Roman Urdu offer notes preserve the exact coupon code and keep the offer b
   assert.ok(!draft.html.includes("transform:rotate(-45deg)"));
 });
 
-
 test("offer card follows the introduction and supports manual badge and artwork settings", () => {
   const draft = composeCampaign("Hello community.\n\nSave 25% off with coupon code TEST25.\n\nThank you for your support.", undefined, undefined, {
     badgeAngle: -45, badgeSize: 14, badgePosition: "right", badgeX: 88, badgeY: 50, imageUrl: "https://cdn.example.test/offer.png"
@@ -73,8 +72,8 @@ test("offer card follows the introduction and supports manual badge and artwork 
   const later = draft.html.indexOf("Save 25% off with coupon code TEST25.");
   assert.ok(intro >= 0 && card > intro && later > card);
   assert.ok(draft.html.includes("routerguard-special-offer-ribbon.png"));
-  assert.ok(draft.html.includes("width=\"112\""));
-  assert.ok(draft.html.includes("valign=\"middle\""));
+  assert.ok(draft.html.includes('width="112"'));
+  assert.ok(draft.html.includes('valign="middle"'));
   assert.ok(draft.html.includes('src="https://cdn.example.test/offer.png"'));
 });
 
@@ -83,7 +82,6 @@ test("custom campaign artwork is shown even when there is no coupon or activatio
   assert.ok(draft.html.includes('src="https://cdn.example.test/announcement.png"'));
   assert.ok(!draft.html.includes("SPECIAL OFFER"));
 });
-
 
 test("custom campaign artwork accepts only credential-free HTTPS URLs and escapes attributes", () => {
   const safe = composeCampaign("A product announcement.", undefined, undefined, {
@@ -124,6 +122,31 @@ test("every supported ribbon angle resolves to an existing deployed PNG asset", 
     assert.equal(assetSource.readUInt32BE(20), 128, "Unexpected ribbon height for " + angle + " degrees");
     const draft = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: angle });
     assert.ok(draft.html.includes("https://router-guard.pages.dev/" + asset), "Email does not reference the " + angle + " degree asset");
+  }
+});
+
+test("all six snapped ribbon positions are represented in the email HTML", () => {
+  const cases = [
+    { name: "left-top", badgePosition: "left", badgeX: 12, badgeY: 12, valign: "top", order: "left" },
+    { name: "left-middle", badgePosition: "left", badgeX: 12, badgeY: 50, valign: "middle", order: "left" },
+    { name: "left-bottom", badgePosition: "left", badgeX: 12, badgeY: 88, valign: "bottom", order: "left" },
+    { name: "right-top", badgePosition: "right", badgeX: 88, badgeY: 12, valign: "top", order: "right" },
+    { name: "right-middle", badgePosition: "right", badgeX: 88, badgeY: 50, valign: "middle", order: "right" },
+    { name: "right-bottom", badgePosition: "right", badgeX: 88, badgeY: 88, valign: "bottom", order: "right" },
+  ];
+  for (const position of cases) {
+    const draft = composeCampaign("Save 20% off with coupon code POSITION20.", undefined, undefined, {
+      badgeAngle: 45,
+      badgePosition: position.badgePosition,
+      badgeX: position.badgeX,
+      badgeY: position.badgeY,
+    });
+    const ribbonIndex = draft.html.indexOf("SPECIAL OFFER");
+    const cardIndex = draft.html.indexOf("YOUR COUPON CODE");
+    const ribbonCell = draft.html.slice(ribbonIndex - 180, ribbonIndex + 180);
+    assert.ok(ribbonCell.includes('valign="' + position.valign + '"'), position.name + " vertical alignment was not applied");
+    assert.ok(draft.html.includes("routerguard-special-offer-ribbon-plus-45.png"), position.name + " angle was not preserved");
+    assert.ok(position.order === "left" ? ribbonIndex < cardIndex : ribbonIndex > cardIndex, position.name + " horizontal side was not applied");
   }
 });
 
