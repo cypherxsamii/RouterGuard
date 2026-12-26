@@ -667,3 +667,12 @@ header{gap:12px}
 
 /* Explicit per-recipient campaign outcomes: an ambiguous SMTP result is not a failure. */
 .campaign-delivery-row{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin:7px 0;color:#c8d5e5;font-size:11px;line-height:1.5}.campaign-delivery-row>b{overflow-wrap:anywhere}.campaign-delivery-status{display:inline-flex;align-items:center;gap:4px;flex:none;padding:2px 7px;border:1px solid currentColor;border-radius:999px;font-size:10px;font-weight:800}.campaign-delivery-status-sent{color:#75d7aa;background:rgba(55,150,105,.12)}.campaign-delivery-status-failed{color:#f09b9b;background:rgba(190,65,75,.12)}.campaign-delivery-status-unknown{color:#f0c46f;background:rgba(190,135,40,.14)}.campaign-delivery-status-sending{color:#83bdf2;background:rgba(65,125,190,.13)}.campaign-delivery-status-pending,.campaign-delivery-status-other{color:#aab8c8;background:rgba(130,145,165,.1)}
+
+.admin-campaign .campaign-visual-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,180px) minmax(120px,1fr) auto;align-items:center;gap:12px;margin:10px 0;padding:12px;border:1px solid #28735d;border-radius:8px;background:#0c211f}
+.admin-campaign .campaign-visual-tools>div{display:grid;gap:4px;min-width:0;color:#cde8dd;font-size:11px}
+.admin-campaign .campaign-visual-tools small{color:#8daea2;font-size:9px;line-height:1.5}
+.admin-campaign .campaign-visual-tools label{display:flex;align-items:center;gap:7px;color:#a9c6ba;font-size:10px}
+.admin-campaign .campaign-visual-tools input[type=number]{width:76px;min-width:0;padding:8px;border:1px solid #34594f;border-radius:6px;background:#091b1a;color:#e6f4ed;font:600 12px 'DM Sans'}
+.admin-campaign .campaign-visual-tools input[type=range]{width:100%;accent-color:#56d3a4}
+.admin-campaign .campaign-visual-tools .save-defaults{margin:0;white-space:nowrap}
+@media(max-width:760px){.admin-campaign .campaign-visual-tools{grid-template-columns:1fr 1fr}.admin-campaign .campaign-visual-tools>div{grid-column:1/-1}.admin-campaign .campaign-visual-tools .save-defaults{grid-column:1/-1}}
