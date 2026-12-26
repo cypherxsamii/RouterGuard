@@ -6,6 +6,11 @@ function normalizeEmailSecurityMarkup(value: string): string {
       const point = code[0].toLowerCase() === "x" ? Number.parseInt(code.slice(1), 16) : Number.parseInt(code, 10);
       return Number.isFinite(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : " ";
     })
+    .replace(/\\\\([0-9a-f]{1,6})\\s?/gi, (_match, code: string) => {
+      const point = Number.parseInt(code, 16);
+      return Number.isFinite(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : " ";
+    })
+    .replace(/\\\\([^\\r\\n])/g, "$1")
     .replace(/&colon;/gi, ":")
     .replace(/&tab;|&newline;/gi, (entity) => entity.toLowerCase() === "&tab;" ? "\t" : "\n");
 }
