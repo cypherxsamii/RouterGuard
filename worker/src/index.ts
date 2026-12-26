@@ -2,7 +2,7 @@
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { emailOTP, twoFactor } from "better-auth/plugins";
-import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, sendCampaignGmail, sendSupportRequest, type GmailEnv } from "./email/gmail";
+import { sendBrandedGmail, sendBrandedOtpGmail, sendSecurityAlert, sendCampaignGmail, sendSupportRequest, SmtpDeliveryOutcomeUnknownError, type GmailEnv } from "./email/gmail";
 import { composeCampaign, composeCustomCampaign } from "./email/campaign";
 import { normalizeCampaignAiDraft } from "./email/campaign-copy.mjs";
 import { ROUTER_INTEGRATIONS } from "./router-integrations";
@@ -1397,7 +1397,7 @@ export default {
           console.error("Campaign delivery initialization failed before SMTP.", error instanceof Error ? error.message : "unknown error");
           return json({ error: "Campaign delivery could not be initialized. No email was sent." }, 500, origin ?? undefined);
         }
-        const results: Array<{email:string;status:"sent"|"failed";error?:string}> = [];
+        const results: Array<{email:string;status:"sent"|"failed"|"unknown";error?:string}> = [];
         for (let offset = 0; offset < recipients.length; offset += 3) {
           const batchEmails = recipients.slice(offset, offset + 3);
           await env.DB.batch(batchEmails.map(email => env.DB.prepare("UPDATE campaign_send_recipients SET status='sending',error=NULL,updated_at=? WHERE request_id=? AND email=? AND status='pending'").bind(new Date().toISOString(),body.requestId,email)));
@@ -1409,17 +1409,25 @@ export default {
             const result = batch[index];
             const email = batchEmails[index];
             const outcome = result.status === "fulfilled" ? { email, status: "sent" as const } :
-              { email, status: "failed" as const, error: result.reason instanceof Error ? result.reason.message.slice(0, 180) : "Delivery failed." };
+              result.reason instanceof SmtpDeliveryOutcomeUnknownError
+                ? { email, status: "unknown" as const, error: "SMTP accepted DATA but no final acknowledgement was observed. Do not retry automatically." }
+                : { email, status: "failed" as const, error: result.reason instanceof Error ? result.reason.message.slice(0, 180) : "Delivery failed." };
             results.push(outcome);
-            await env.DB.prepare("UPDATE campaign_send_recipients SET status=?,error=?,updated_at=? WHERE request_id=? AND email=?")
-              .bind(outcome.status,outcome.error ?? null,new Date().toISOString(),body.requestId,email).run();
+            // The existing schema intentionally stores ambiguous attempts as
+            // 'sending'; status/history expose stale sending rows as 'unknown'.
+            // This keeps them outside the confirmed-failed retry selection.
+            if (outcome.status !== "unknown") {
+              await env.DB.prepare("UPDATE campaign_send_recipients SET status=?,error=?,updated_at=? WHERE request_id=? AND email=?")
+                .bind(outcome.status,outcome.error ?? null,new Date().toISOString(),body.requestId,email).run();
+            }
           }
         }
         const sent = results.filter((result) => result.status === "sent").length;
-        const failed = results.length - sent;
-        if (failed) console.error("Admin campaign delivery partially failed.", { sent, failed });
+        const failed = results.filter((result) => result.status === "failed").length;
+        const unknown = results.filter((result) => result.status === "unknown").length;
+        if (failed || unknown) console.error("Admin campaign delivery needs review.", { sent, failed, unknown });
         await recordAdminAudit(env, session.user.id, "campaign_delivery_attempted", body.requestId, null, {
-          sent, failed, recipientCount: results.length, deliveryStatus: failed ? "partial" : "accepted"
+          sent, failed, unknown, recipientCount: results.length, deliveryStatus: unknown ? "outcome_unknown" : failed ? "partial" : "accepted"
         });
         // Bound D1 storage while preserving unresolved delivery attempts for recovery.
         try {
@@ -1432,7 +1440,7 @@ export default {
         } catch (error) {
           console.error("Campaign history retention cleanup failed.", error instanceof Error ? error.message : "unknown error");
         }
-        return json({ status: failed ? "partial" : "accepted", sent, failed, results }, 200, origin ?? undefined);
+        return json({ status: unknown ? "unknown" : failed ? "partial" : "accepted", sent, failed, unknown, results }, 200, origin ?? undefined);
       }
       if (adminCampaignRoute) return json({ error: "Method not allowed" }, 405, origin ?? undefined);
       if (userKeyRoute) {
