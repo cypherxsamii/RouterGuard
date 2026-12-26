@@ -59,7 +59,7 @@ test("Roman Urdu offer notes preserve the exact coupon code and keep the offer b
   assert.ok(draft.html.includes("50% off"));
   assert.ok(draft.html.includes(">Gaurd50</div>"));
   assert.ok(!draft.html.includes(">CODE</div>"));
-  assert.ok(draft.html.includes("routerguard-special-offer-ribbon.svg"));
+  assert.ok(draft.html.includes("routerguard-special-offer-ribbon.png"));
   assert.ok(!draft.html.includes("transform:rotate(-45deg)"));
 });
 
@@ -72,7 +72,7 @@ test("offer card follows the introduction and supports manual badge and artwork 
   const card = draft.html.indexOf("SPECIAL OFFER");
   const later = draft.html.indexOf("Save 25% off with coupon code TEST25.");
   assert.ok(intro >= 0 && card > intro && later > card);
-  assert.ok(draft.html.includes("routerguard-special-offer-ribbon.svg"));
+  assert.ok(draft.html.includes("routerguard-special-offer-ribbon.png"));
   assert.ok(draft.html.includes("width=\"112\""));
   assert.ok(draft.html.includes("valign=\"middle\""));
   assert.ok(draft.html.includes('src="https://cdn.example.test/offer.png"'));
@@ -107,19 +107,21 @@ test("selected ribbon angle is preserved with an email-client-safe pre-rendered 
   const positive = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: 30 });
   const negative = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: -90 });
   const rounded = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: 37 });
-  assert.ok(positive.html.includes("routerguard-special-offer-ribbon-plus-30.svg"));
-  assert.ok(negative.html.includes("routerguard-special-offer-ribbon-minus-90.svg"));
-  assert.ok(rounded.html.includes("routerguard-special-offer-ribbon-plus-30.svg"));
+  assert.ok(positive.html.includes("routerguard-special-offer-ribbon-plus-30.png"));
+  assert.ok(negative.html.includes("routerguard-special-offer-ribbon-minus-90.png"));
+  assert.ok(rounded.html.includes("routerguard-special-offer-ribbon-plus-30.png"));
 });
 
-test("every supported ribbon angle resolves to an existing deployed SVG asset", () => {
+test("every supported ribbon angle resolves to an existing deployed PNG asset", () => {
   const angles = Array.from({ length: 13 }, (_, index) => -90 + index * 15);
   for (const angle of angles) {
     const asset = angle === -45
-      ? "routerguard-special-offer-ribbon.svg"
-      : "routerguard-special-offer-ribbon-" + (angle < 0 ? "minus-" + Math.abs(angle) : "plus-" + angle) + ".svg";
-    const assetSource = readFileSync(new URL("../../../public/" + asset, import.meta.url), "utf8");
-    assert.match(assetSource, /<svg\b/, "Missing or invalid ribbon asset for " + angle + " degrees");
+      ? "routerguard-special-offer-ribbon.png"
+      : "routerguard-special-offer-ribbon-" + (angle < 0 ? "minus-" + Math.abs(angle) : "plus-" + angle) + ".png";
+    const assetSource = readFileSync(new URL("../../../public/" + asset, import.meta.url));
+    assert.equal(assetSource.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "Missing or invalid PNG ribbon asset for " + angle + " degrees");
+    assert.equal(assetSource.readUInt32BE(16), 128, "Unexpected ribbon width for " + angle + " degrees");
+    assert.equal(assetSource.readUInt32BE(20), 128, "Unexpected ribbon height for " + angle + " degrees");
     const draft = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: angle });
     assert.ok(draft.html.includes("https://router-guard.pages.dev/" + asset), "Email does not reference the " + angle + " degree asset");
   }
