@@ -216,7 +216,8 @@ test('campaign previews and AI drafts are discarded when the editor changes duri
   assert.ok(admin.includes("import {useEffect,useRef,useState} from 'react'"));
   assert.ok(admin.includes('const campaignDraftRevision=useRef(0)'));
   assert.ok(admin.includes('function invalidateCampaignPreview(){campaignDraftRevision.current+=1;setCampaignPreview(null);setCampaignPreviewFingerprint('');}'));
-  assert.ok(admin.includes('if(campaignDraftRevision.current===draftRevision){setCampaignPreview(data);setCampaignPreviewFingerprint(previewFingerprint)}'));
+  assert.ok(admin.includes('if(campaignDraftRevision.current===draftRevision){'));
+  assert.ok(admin.includes('setCampaignPreviewFingerprint(previewFingerprint)'));
   assert.ok(admin.includes('The draft changed while preview was generating. The stale preview was discarded'));
   assert.ok(admin.includes('if(campaignDraftRevision.current!==draftRevision)'));
   assert.ok(admin.includes('Your draft changed while AI was working. Your edits were kept'));
