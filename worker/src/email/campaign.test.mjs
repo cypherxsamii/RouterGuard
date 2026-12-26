@@ -12,7 +12,7 @@ const compiled = ts.transpileModule(source, {
   },
 }).outputText;
 const moduleUrl = "data:text/javascript;base64," + Buffer.from(compiled).toString("base64");
-const { composeCampaign, composeCustomCampaign } = await import(moduleUrl);
+const { composeCustomCampaign } = await import(moduleUrl);
 
 test("campaign body and activation key are HTML-escaped", () => {
   const draft = composeCampaign('<img src=x onerror="alert(1)"> & welcome', undefined, '<script>alert(1)</script>');
