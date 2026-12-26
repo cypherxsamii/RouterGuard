@@ -222,3 +222,11 @@ test('campaign previews and AI drafts are discarded when the editor changes duri
   assert.ok(admin.includes('Your draft was edited while AI writing was running. Your edits were kept'));
   assert.ok(admin.includes('The draft changed while the retry preview was generating. The stale preview was discarded'));
 });
+
+
+test('editing the campaign concept invalidates an in-flight AI-generated draft', () => {
+  assert.ok(admin.includes('value={campaignConcept} onChange={e=>{setCampaignConcept(e.target.value);invalidateCampaignPreview();}}'));
+  assert.ok(admin.includes('const draftRevision=++campaignDraftRevision.current'));
+  assert.ok(admin.includes('if(campaignDraftRevision.current!==draftRevision)'));
+  assert.ok(admin.includes('Your draft was edited while AI writing was running. Your edits were kept'));
+});
