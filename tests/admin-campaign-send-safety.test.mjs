@@ -233,3 +233,12 @@ test('editing the campaign concept invalidates an in-flight AI-generated draft',
   assert.ok(admin.includes('if(campaignDraftRevision.current!==draftRevision)'));
   assert.ok(admin.includes('Your draft changed while AI was working. Your edits were kept'));
 });
+
+test('campaign preview can switch between desktop and mobile widths without changing the email source', () => {
+  assert.ok(admin.includes("const [campaignPreviewViewport,setCampaignPreviewViewport]=useState<'desktop'|'mobile'>('desktop')"));
+  assert.ok(admin.includes('aria-label="Preview screen size"'));
+  assert.ok(admin.includes("setCampaignPreviewViewport('desktop')"));
+  assert.ok(admin.includes("setCampaignPreviewViewport('mobile')"));
+  assert.ok(admin.includes('srcDoc={campaignPreview.html}'));
+  assert.ok(admin.includes('data-viewport={campaignPreviewViewport}'));
+});
