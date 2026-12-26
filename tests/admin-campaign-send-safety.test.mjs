@@ -198,3 +198,15 @@ test('loading a saved campaign report refreshes recent campaign history after st
   assert.ok(report.includes("request('/api/admin/email/campaign/status',{requestId})"));
   assert.ok(report.includes('await loadCampaignHistory()'));
 });
+
+
+test('historical campaign reports cannot retry failed recipients using the current editor draft', () => {
+  assert.ok(admin.includes('const [campaignReportReadOnly,setCampaignReportReadOnly]=useState(false)'));
+  const report = admin.slice(admin.indexOf('async function loadCampaignReport('), admin.indexOf('async function testEmail('));
+  assert.ok(report.includes('setCampaignReportReadOnly(true)'));
+  const retry = admin.slice(admin.indexOf('async function retryFailedCampaign()'), admin.indexOf('async function prepareNextCampaignRetryBatch()'));
+  assert.ok(retry.includes('if(campaignReportReadOnly)'));
+  assert.ok(retry.includes('original email content is not stored'));
+  assert.ok(admin.includes('campaignResults.some(result=>result.status===\'failed\')&&!campaignReportReadOnly'));
+  assert.ok(admin.includes('setCampaignReportReadOnly(false)'));
+});
