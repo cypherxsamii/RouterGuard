@@ -24,7 +24,7 @@ function buildCampaignEditorDocument(html:string):string {
  const style = '<style data-rg-editor>.rg-campaign-selected{outline:2px dashed #16a085!important;outline-offset:3px!important;cursor:move!important}body{cursor:crosshair!important}a{cursor:crosshair!important}</style>';
  const script = '<script data-rg-editor>'+editorScript+'</scr'+'ipt>';
  const insertion = style+script;
- return /<\\/body\\s*>/i.test(html)?html.replace(/<\\/body\\s*>/i,insertion+'</body>'):html+insertion;
+ return /<\/body\s*>/i.test(html)?html.replace(/<\/body\s*>/i,insertion+'</body>'):html+insertion;
 }
 
 export default function AdminPanel(){
