@@ -93,6 +93,19 @@ test("selected ribbon angle is preserved with an email-client-safe pre-rendered 
   assert.ok(rounded.html.includes("routerguard-special-offer-ribbon-plus-30.svg"));
 });
 
+test("every supported ribbon angle resolves to an existing deployed SVG asset", () => {
+  const angles = Array.from({ length: 13 }, (_, index) => -90 + index * 15);
+  for (const angle of angles) {
+    const asset = angle === -45
+      ? "routerguard-special-offer-ribbon.svg"
+      : "routerguard-special-offer-ribbon-" + (angle < 0 ? "minus-" + Math.abs(angle) : "plus-" + angle) + ".svg";
+    const assetSource = readFileSync(new URL("../../../public/" + asset, import.meta.url), "utf8");
+    assert.match(assetSource, /<svg\b/, "Missing or invalid ribbon asset for " + angle + " degrees");
+    const draft = composeCampaign("Save 20% off with coupon code ANGLE20.", undefined, undefined, { badgeAngle: angle });
+    assert.ok(draft.html.includes("https://router-guard.pages.dev/" + asset), "Email does not reference the " + angle + " degree asset");
+  }
+});
+
 test("campaign input limits reject empty, oversized messages and oversized keys", () => {
   assert.throws(() => composeCampaign("   "), /between 1 and 12,000 characters/);
   assert.throws(() => composeCampaign("x".repeat(12001)), /between 1 and 12,000 characters/);
