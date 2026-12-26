@@ -1322,7 +1322,9 @@ export default {
             const staleSending = row.status === "sending" && (!Number.isFinite(updatedAtMs) || updatedAtMs > nowMs || nowMs - updatedAtMs > 120000);
             return { email: row.email, status: staleSending ? "unknown" : row.status, error: row.error ?? undefined };
           });
-          return json({ requestId:body.requestId,results,sent:results.filter(row=>row.status==="sent").length,failed:results.filter(row=>row.status==="failed").length,unknown:results.filter(row=>row.status==="unknown").length,pending:results.filter(row=>row.status==="pending").length,sending:results.filter(row=>row.status==="sending").length },200,origin ??        if (url.pathname.endsWith("/generate")) {
+          return json({ requestId:body.requestId,results,sent:results.filter(row=>row.status==="sent").length,failed:results.filter(row=>row.status==="failed").length,unknown:results.filter(row=>row.status==="unknown").length,pending:results.filter(row=>row.status==="pending").length,sending:results.filter(row=>row.status==="sending").length },200,origin ?? undefined);
+        }
+        if (url.pathname.endsWith("/generate")) {
           const concept = typeof body.concept === "string" ? body.concept.trim() : "";
           if (!concept || concept.length > 5000) return json({ error: "Describe the email in 1 to 5,000 characters." }, 400, origin ?? undefined);
           if (!env.AI) return json({ error: "AI email-code generation is unavailable. Use the manual HTML editor." }, 503, origin ?? undefined);
@@ -1344,9 +1346,6 @@ export default {
           } catch (error) {
             console.error("RouterGuard AI email HTML generation failed.", error instanceof Error ? error.message : "unknown error");
             return json({ error: "AI could not produce valid safe email HTML. Try a clearer brief or use manual code." }, 502, origin ?? undefined);
-          }
-        }
-
           }
         }
         if (typeof body.html !== "string") return json({ error: "Paste or generate the email HTML code first." }, 400, origin ?? undefined);
