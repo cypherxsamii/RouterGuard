@@ -20,7 +20,7 @@ const huaweiHs8145c5:Adapter={
   id:'huawei-hs8145c5',
   label:'Huawei EchoLife HS8145C5',
   matches:r=>hasBrand(r.manufacturer,'Huawei')&&hasBrand(r.model,'HS8145C5'),
-  assess:()=>unknownCapabilities('Owner-reported target: hardware 180F.A, firmware V5R019C20S142. This exact tuple has not yet passed read-only interface or protocol validation; no router controls are enabled.')
+  assess:r=>unknownCapabilities('Profile-supplied hardware revision: '+(r.hardwareRevision?.trim()||'not supplied')+'; firmware: '+(r.firmware?.trim()||'not supplied')+'. Owner-reported target is hardware 180F.A with firmware V5R019C20S142. These values are not independently verified and have not passed read-only interface or protocol validation; no router controls are enabled.')
 };
 
 const huaweiHg8546m:Adapter={
@@ -109,7 +109,7 @@ function readUsableIdentity(value:unknown):RouterIdentity|null {
     if(value===null||typeof value!=='object'||Array.isArray(value))return null;
     const prototype=Object.getPrototypeOf(value);
     if(prototype!==Object.prototype&&prototype!==null)return null;
-    const allowed=new Set(['manufacturer','model','firmware','confidence']);
+    const allowed=new Set(['manufacturer','model','hardwareRevision','firmware','confidence']);
     const keys=Reflect.ownKeys(value);
     if(keys.some(key=>typeof key!=='string'||!allowed.has(key)))return null;
     for(const key of ['manufacturer','model','confidence'])if(!keys.includes(key))return null;
@@ -121,11 +121,13 @@ function readUsableIdentity(value:unknown):RouterIdentity|null {
     const manufacturer=descriptors.manufacturer.value;
     const model=descriptors.model.value;
     const confidence=descriptors.confidence.value;
+    const hardwareRevision=descriptors.hardwareRevision?.value;
     const firmware=descriptors.firmware?.value;
     if(typeof manufacturer!=='string'||typeof model!=='string'||model.trim().length===0)return null;
+    if(hardwareRevision!==undefined&&typeof hardwareRevision!=='string')return null;
     if(firmware!==undefined&&typeof firmware!=='string')return null;
     if(confidence!=='verified'&&confidence!=='probable'&&confidence!=='unknown')return null;
-    return firmware===undefined?{manufacturer,model,confidence}:{manufacturer,model,firmware,confidence};
+    return {manufacturer,model,...(hardwareRevision===undefined?{}:{hardwareRevision}),...(firmware===undefined?{}:{firmware}),confidence};
   } catch {
     return null;
   }
