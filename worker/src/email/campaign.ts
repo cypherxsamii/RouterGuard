@@ -132,8 +132,7 @@ function normalizeEmailSecurityMarkup(value: string): string {
       return Number.isFinite(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : " ";
     })
     .replace(/&colon;/gi, ":")
-    .replace(/&tab;/gi, "\t")
-    .replace(/&newline;/gi, "\n");
+    .replace(/&tab;|&newline;/gi, (entity) => entity.toLowerCase() === "&tab;" ? "\t" : "\n");
 }
 
 /** Validates a user-authored email document without adding or redesigning its layout. */
