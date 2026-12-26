@@ -664,3 +664,6 @@ header{gap:12px}
 .update-channel-summary b{font-size:13px;overflow-wrap:anywhere}
 .update-checked-at{display:block}
 @media(max-width:560px){.update-channel-summary{grid-template-columns:1fr}.update-current{align-items:flex-start}}
+
+/* Explicit per-recipient campaign outcomes: an ambiguous SMTP result is not a failure. */
+.campaign-delivery-row{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin:7px 0;color:#c8d5e5;font-size:11px;line-height:1.5}.campaign-delivery-row>b{overflow-wrap:anywhere}.campaign-delivery-status{display:inline-flex;align-items:center;gap:4px;flex:none;padding:2px 7px;border:1px solid currentColor;border-radius:999px;font-size:10px;font-weight:800}.campaign-delivery-status-sent{color:#75d7aa;background:rgba(55,150,105,.12)}.campaign-delivery-status-failed{color:#f09b9b;background:rgba(190,65,75,.12)}.campaign-delivery-status-unknown{color:#f0c46f;background:rgba(190,135,40,.14)}.campaign-delivery-status-sending{color:#83bdf2;background:rgba(65,125,190,.13)}.campaign-delivery-status-pending,.campaign-delivery-status-other{color:#aab8c8;background:rgba(130,145,165,.1)}
