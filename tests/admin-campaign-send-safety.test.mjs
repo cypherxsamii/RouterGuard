@@ -210,3 +210,15 @@ test('historical campaign reports cannot retry failed recipients using the curre
   assert.ok(admin.includes('campaignResults.some(result=>result.status===\'failed\')&&!campaignReportReadOnly'));
   assert.ok(admin.includes('setCampaignReportReadOnly(false)'));
 });
+
+
+test('campaign previews and AI drafts are discarded when the editor changes during an in-flight request', () => {
+  assert.ok(admin.includes("import {useEffect,useRef,useState} from 'react'"));
+  assert.ok(admin.includes('const campaignDraftRevision=useRef(0)'));
+  assert.ok(admin.includes('function invalidateCampaignPreview(){campaignDraftRevision.current+=1;setCampaignPreview(null);}'));
+  assert.ok(admin.includes('if(campaignDraftRevision.current===draftRevision)setCampaignPreview(data)'));
+  assert.ok(admin.includes('The draft changed while preview was generating. The stale preview was discarded'));
+  assert.ok(admin.includes('if(campaignDraftRevision.current!==draftRevision)'));
+  assert.ok(admin.includes('Your draft was edited while AI writing was running. Your edits were kept'));
+  assert.ok(admin.includes('The draft changed while the retry preview was generating. The stale preview was discarded'));
+});
