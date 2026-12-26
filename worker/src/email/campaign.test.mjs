@@ -193,7 +193,7 @@ test("custom HTML composer rejects scripts, handlers, unsafe URLs and oversized 
   assert.throws(() => composeCustomCampaign(base.replace("hello", '<script>alert(1)</script>')), /unsafe HTML/);
   assert.throws(() => composeCustomCampaign(base.replace("hello", '<img src=x onerror="alert(1)">')), /unsafe HTML/);
   assert.throws(() => composeCustomCampaign(base.replace("hello", '<a href="javascript:alert(1)">x</a>')), /unsafe HTML/);
-  assert.throws(() => composeCustomCampaign('<html><head></head><div>missing body</div></html>'), /html document/);
+  assert.throws(() => composeCustomCampaign('<html><head></head><div>missing body</div></html>'), /complete HTML email document/);
   assert.throws(() => composeCustomCampaign("x".repeat(100001)), /between 1 and 100,000/);
 });
 
