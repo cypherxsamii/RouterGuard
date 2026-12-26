@@ -489,7 +489,6 @@ test('campaign retry selection includes only confirmed failed recipients', () =>
   assert.ok(admin.includes("function getRetryableCampaignRecipients(results:Array<{email:string;status:string}>)"), 'retry selection must be isolated for regression coverage');
   assert.ok(admin.includes("results.filter(result=>result.status==='failed')"), 'only confirmed failed recipients may be retried');
   assert.ok(admin.includes("const failedRecipients=getRetryableCampaignRecipients(campaignResults)"), 'the retry flow must use the guarded recipient selector');
-  assert.ok(admin.includes("result.status==='unknown'") === false || admin.includes("result.status==='failed'"), 'unknown outcomes must never be added to retry recipients');
   assert.ok(admin.includes('Previously successful recipients will not be included.'), 'the retry confirmation must explain successful recipients are excluded');
 });
 
