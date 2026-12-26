@@ -66,7 +66,7 @@ test("Roman Urdu offer notes preserve the exact coupon code and keep the offer b
 
 test("offer card follows the introduction and supports manual badge and artwork settings", () => {
   const draft = composeCampaign("Hello community.\n\nSave 25% off with coupon code TEST25.\n\nThank you for your support.", undefined, undefined, {
-    badgeAngle: -45, badgeSize: 14, badgePosition: "right", imageUrl: "https://cdn.example.test/offer.png"
+    badgeAngle: -45, badgeSize: 14, badgePosition: "right", badgeX: 88, badgeY: 50, imageUrl: "https://cdn.example.test/offer.png"
   });
   const intro = draft.html.indexOf("Hello community.");
   const card = draft.html.indexOf("SPECIAL OFFER");
