@@ -28,3 +28,18 @@ test("unverified vendor-family placeholders cannot enable CWMP enrollment", () =
   assert.ok(worker.includes('const channel = integration?.managementChannels?.find'));
   assert.ok(worker.includes('item.protocol === "cwmp_tr069" && item.mode === "device_initiated" && item.state !== "unsupported"'));
 });
+
+
+test("HS8145C5 may offer only a guarded device-initiated CWMP setup candidate", () => {
+  const exact = registry.match(/unverifiedReportedModelIntegration\("huawei-hs8145c5"[\s\S]*?\n  },/);
+  assert.ok(exact, "exact HS8145C5 integration must exist");
+  assert.ok(exact[0].includes('protocol: "cwmp_tr069"'));
+  assert.ok(exact[0].includes('state: "candidate"'));
+  assert.ok(exact[0].includes('mode: "device_initiated"'));
+  assert.ok(exact[0].includes("ACS URL field blank"));
+  assert.ok(exact[0].includes("does not establish a live ACS connection"));
+  assert.ok(exact[0].includes("Do not overwrite provider-managed ACS settings"));
+  assert.ok(exact[0].includes("unverifiedReportedModelIntegration"));
+  assert.equal(exact[0].includes('state: "verified"'), false);
+  assert.equal(exact[0].includes('verificationStatus: "verified"'), false);
+});
