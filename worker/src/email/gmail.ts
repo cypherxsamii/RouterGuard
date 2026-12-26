@@ -10,6 +10,14 @@ export interface GmailEnv {
 
 const SMTP_OPERATION_TIMEOUT_MS = 10_000;
 
+/** SMTP accepted the DATA command, but the final server acknowledgement was not observed. */
+export class SmtpDeliveryOutcomeUnknownError extends Error {
+  constructor() {
+    super("Gmail SMTP delivery outcome is unknown after DATA; do not retry automatically.");
+    this.name = "SmtpDeliveryOutcomeUnknownError";
+  }
+}
+
 function withSmtpTimeout<T>(operation: Promise<T>, label: string): Promise<T> {
   return new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("Gmail SMTP " + label + " timed out.")), SMTP_OPERATION_TIMEOUT_MS);
@@ -87,8 +95,17 @@ async function sendSmtp(env: GmailEnv, to: string, raw: string): Promise<void> {
     await smtp.command("RCPT TO:<" + safeHeader(to) + ">", [250, 251]);
     await smtp.command("DATA", [354]);
     const message = raw.replace(/\r?\n/g, "\r\n").replace(/^\./gm, "..");
-    await smtp.command(message + "\r\n.", [250]);
-    await smtp.command("QUIT", [221]);
+    try {
+      await smtp.command(message + "\r\n.", [250]);
+    } catch (error) {
+      // An explicit 4xx/5xx response is a confirmed rejection. A write/read
+      // failure after DATA may happen after Gmail accepted the message.
+      if (error instanceof Error && /^Gmail SMTP rejected a command \(code \d{3}\)\./.test(error.message)) throw error;
+      throw new SmtpDeliveryOutcomeUnknownError();
+    }
+    // A 250 after DATA means Gmail accepted the message. QUIT is cleanup only;
+    // its failure must never turn an accepted message into a retryable failure.
+    try { await smtp.command("QUIT", [221]); } catch { /* accepted delivery; best-effort SMTP shutdown */ }
   } finally {
     await smtp.close();
     try { socket.close(); } catch { /* best effort */ }
