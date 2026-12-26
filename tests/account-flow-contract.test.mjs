@@ -425,7 +425,8 @@ test('custom HTML email validation rejects active content and unsafe URL handler
     assert.ok(composer.includes('<\\s*' + tag), 'active ' + tag + ' elements must be rejected');
   }
   assert.ok(composer.includes('on[a-z]+\\s*='), 'event-handler attributes with optional whitespace must be rejected');
-  assert.ok(composer.includes('javascript\\s*:'), 'javascript URLs must be rejected');
+  assert.ok(composer.includes('(?:javascript|vbscript|data|file|blob)\\s*:'), 'dangerous URL schemes must be rejected');
+  assert.ok(composer.includes('expression\\s*\\('), 'legacy CSS execution expressions must be rejected');
   assert.ok(composer.includes('http-equiv'), 'meta refresh redirects must be rejected');
   assert.ok(composer.includes('Email clients block JavaScript'), 'the validation error must explain why active content is blocked');
 });
@@ -456,5 +457,5 @@ test('custom HTML email rejects entity-obfuscated JavaScript URL schemes', () =>
   const composer = campaign.slice(composerStart);
   assert.ok(composer.includes('normalizeEmailSecurityMarkup(html)'), 'the normalized markup must be validated');
   assert.ok(composer.includes('decodedSecurityMarkup.replace(/[\\u0000-\\u0020]+/g, "")'), 'control characters and whitespace must not split a blocked scheme');
-  assert.ok(composer.includes('javascript:|vbscript:/i.test(compactSecurityMarkup)'), 'obfuscated JavaScript schemes must be rejected after normalization');
+  assert.ok(composer.includes('(?:javascript|vbscript|data|file|blob):/i.test(compactSecurityMarkup)'), 'obfuscated dangerous URL schemes must be rejected after normalization');
 });
