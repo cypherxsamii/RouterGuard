@@ -110,6 +110,11 @@ test('router identity evidence separates vendor family text match from unverifie
   assert.ok(assistant.includes('Owner-supplied value · not independently verified'));
   assert.ok(assistant.includes('value={details.hardwareRevision}'));
   assert.ok(assistant.includes('Save router details'));
+  assert.ok(assistant.includes('function save(){if(!profileId){setMessage(\'Select a saved router profile before saving details.\');return;}try{'));
+  assert.ok(assistant.includes('const saved=localStorage.getItem(storageKey);if(saved!==serialized)throw new Error(\'The browser did not confirm the saved value.\');'));
+  assert.ok(assistant.includes('browser storage is blocked or unavailable'));
+  assert.ok(assistant.includes('<div style={{display:\'grid\',alignContent:\'start\',gap:8}}><label'));
+  assert.ok(!assistant.includes('<button type="button" className="outline" onClick={save} disabled={!profileId}><Save size={14}/> Save router details</button></label>'));
 });
 
 
