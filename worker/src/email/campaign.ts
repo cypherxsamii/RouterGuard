@@ -100,7 +100,8 @@ export function composeCampaign(message: string, suppliedSubject?: string, activ
   const highlightedCode = key || couponMatch?.[1] || "";
   const codeLabel = key ? "YOUR ACTIVATION KEY" : "YOUR COUPON CODE";
   const codeValue = key ? safeKey : escapeHtml(highlightedCode);
-  const badgeAngle = Number.isFinite(design.badgeAngle) ? Math.max(-90, Math.min(90, Number(design.badgeAngle))) : -45;
+  const requestedAngle = Number.isFinite(design.badgeAngle) ? Math.max(-90, Math.min(90, Number(design.badgeAngle))) : -45;
+  const badgeAngle = Math.round(requestedAngle / 15) * 15;
   const badgeSize = Number.isFinite(design.badgeSize) ? Math.max(8, Math.min(18, Number(design.badgeSize))) : 10;
   const badgePosition = design.badgePosition === "right" ? "right" : "left";
   const badgeY = Number.isFinite(design.badgeY) ? Math.max(0, Math.min(100, Number(design.badgeY))) : 50;
@@ -109,7 +110,8 @@ export function composeCampaign(message: string, suppliedSubject?: string, activ
   let imageUrl = "";
   if (typeof design.imageUrl === "string" && design.imageUrl.trim()) { try { const parsed = new URL(design.imageUrl.trim()); if (parsed.protocol === "https:" && !parsed.username && !parsed.password) imageUrl = parsed.toString(); } catch { /* Ignore unsafe image URLs. */ } }
   const offerImage = imageUrl ? '<img src="' + escapeHtml(imageUrl) + '" alt="Campaign artwork" style="display:block;width:100%;max-width:360px;height:auto;margin:0 auto 18px;border-radius:10px">' : "";
-  const ribbonImage = '<img src="https://router-guard.pages.dev/routerguard-special-offer-ribbon.svg" width="'+ribbonSize+'" height="'+ribbonSize+'" alt="SPECIAL OFFER" title="SPECIAL OFFER" style="display:block;width:'+ribbonSize+'px;height:'+ribbonSize+'px;border:0">';
+  const angleAsset = badgeAngle === -45 ? "routerguard-special-offer-ribbon.svg" : "routerguard-special-offer-ribbon-" + (badgeAngle < 0 ? "minus-" + Math.abs(badgeAngle) : "plus-" + badgeAngle) + ".svg";
+  const ribbonImage = '<img src="https://router-guard.pages.dev/'+angleAsset+'" width="'+ribbonSize+'" height="'+ribbonSize+'" alt="SPECIAL OFFER" title="SPECIAL OFFER" style="display:block;width:'+ribbonSize+'px;height:'+ribbonSize+'px;border:0">';
   const ribbonCell = '<td width="'+Math.max(76,ribbonSize+12)+'" valign="'+badgeVAlign+'" align="center" style="padding:4px 3px">'+ribbonImage+'</td>';
   const cardTable = '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:430px;margin:0 auto;background:#102b43;border:2px dashed #42cbb4;border-radius:16px"><tr><td align="center" style="padding:28px 18px 22px">' +
       offerImage +
