@@ -141,8 +141,9 @@ export function composeCustomCampaign(htmlInput: string, suppliedSubject?: strin
   const html = htmlInput.trim();
   if (!html || html.length > 100000) throw new Error("Paste an HTML email between 1 and 100,000 characters.");
   if (!/<html[\s>]/i.test(html) || !/<body[\s>]/i.test(html)) throw new Error("Paste a complete HTML email document containing html and body tags.");
-  const securityMarkup = normalizeEmailSecurityMarkup(html).replace(/[\u0000-\u0020]+/g, "");
-  if (/<\s*script\b|<\s*iframe\b|<\s*object\b|<\s*embed\b|<\s*form\b|<\s*meta\b[^>]*http-equiv\s*=|\son[a-z]+\s*=|javascript\s*:/i.test(securityMarkup)) {
+  const decodedSecurityMarkup = normalizeEmailSecurityMarkup(html);
+  const compactSecurityMarkup = decodedSecurityMarkup.replace(/[\\u0000-\\u0020]+/g, "");
+  if (/<\\s*script\\b|<\\s*iframe\\b|<\\s*object\\b|<\\s*embed\\b|<\\s*form\\b|<\\s*meta\\b[^>]*http-equiv\\s*=|\\son[a-z]+\\s*=|javascript\\s*:/i.test(decodedSecurityMarkup) || /javascript:|vbscript:/i.test(compactSecurityMarkup)) {
     throw new Error("This email contains active JavaScript or unsafe HTML. Email clients block JavaScript; remove scripts, event handlers and javascript: URLs, then preview again.");
   }
   const subject = (suppliedSubject?.trim() || "An update from RouterGuard").replace(/[\r\n]+/g, " ").slice(0,150);
