@@ -441,3 +441,20 @@ test('custom HTML email preview derives bounded plain text and normalizes subjec
   assert.ok(composer.includes('text.slice(0,20000)'), 'plain-text fallback must be bounded');
   assert.ok(composer.includes('return { subject, html, text:'), 'preview and send must receive the validated HTML and its text fallback');
 });
+
+
+test('custom HTML email rejects entity-obfuscated JavaScript URL schemes', () => {
+  const campaign = read('../worker/src/email/campaign.ts');
+  const start = campaign.indexOf('function normalizeEmailSecurityMarkup(');
+  const end = campaign.indexOf('/** Validates a user-authored email document', start);
+  assert.ok(start >= 0 && end > start, 'security markup normalization must run before validation');
+  const normalizer = campaign.slice(start, end);
+  assert.ok(normalizer.includes('/&#(x[0-9a-f]+|[0-9]+);?/gi'), 'decimal and hexadecimal character references must be decoded');
+  assert.ok(normalizer.includes('/&colon;/gi'), 'named colon entities must be decoded');
+  assert.ok(normalizer.includes('/&tab;|&newline;/gi'), 'encoded whitespace entities must be normalized');
+  const composerStart = campaign.indexOf('export function composeCustomCampaign(');
+  const composer = campaign.slice(composerStart);
+  assert.ok(composer.includes('normalizeEmailSecurityMarkup(html)'), 'the normalized markup must be validated');
+  assert.ok(composer.includes('decodedSecurityMarkup.replace(/[\\u0000-\\u0020]+/g, "")'), 'control characters and whitespace must not split a blocked scheme');
+  assert.ok(composer.includes('javascript:|vbscript:/i.test(compactSecurityMarkup)'), 'obfuscated JavaScript schemes must be rejected after normalization');
+});
