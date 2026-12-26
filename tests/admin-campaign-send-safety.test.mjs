@@ -228,5 +228,5 @@ test('editing the campaign concept invalidates an in-flight AI-generated draft',
   assert.ok(admin.includes('value={campaignConcept} onChange={e=>{setCampaignConcept(e.target.value);invalidateCampaignPreview();}}'));
   assert.ok(admin.includes('const draftRevision=++campaignDraftRevision.current'));
   assert.ok(admin.includes('if(campaignDraftRevision.current!==draftRevision)'));
-  assert.ok(admin.includes('Your draft was edited while AI writing was running. Your edits were kept'));
+  assert.ok(admin.includes('Your draft changed while AI was working. Your edits were kept'));
 });
