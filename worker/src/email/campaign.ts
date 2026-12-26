@@ -30,7 +30,7 @@ function createPlainTextAlternative(html: string): string {
     .replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_match, attributes: string, content: string) => {
       const href = attributes.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
       const url = href?.[1] ?? href?.[2] ?? href?.[3] ?? "";
-      const label = content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      const label = content.replace(/<img\b([^>]*)>/gi, (_imageMatch, imageAttributes: string) => { const alt = imageAttributes.match(/\balt\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i); return alt?.[1] ?? alt?.[2] ?? alt?.[3] ?? " "; }).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
       if (!url || url.startsWith("#") || url.toLowerCase().startsWith("mailto:")) return label;
       if (!label) return url;
       return label.includes(url) ? label : label + " (" + url + ")";
