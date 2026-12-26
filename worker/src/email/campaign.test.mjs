@@ -224,3 +224,22 @@ test("custom HTML composer rejects entity-encoded and whitespace-obfuscated unsa
     );
   }
 });
+
+test("custom HTML composer rejects non-web URL schemes and legacy CSS execution", () => {
+  const base = '<!doctype html><html><head></head><body>CONTENT</body></html>';
+  const blocked = [
+    '<a href="data:text/html;base64,PHNjcmlwdD4=">x</a>',
+    '<img src="data:image/svg+xml;base64,PHN2Zz4=">',
+    '<a href="file:///etc/passwd">x</a>',
+    '<a href="blob:https://example.test/id">x</a>',
+    '<div style="width:expression(alert(1))">x</div>',
+    '<style>.x{background:url(data:text/html,hello)}</style>',
+  ];
+  for (const markup of blocked) {
+    assert.throws(
+      () => composeCustomCampaign(base.replace("CONTENT", markup)),
+      /unsafe HTML/,
+      "unsafe URL or CSS must be rejected: " + JSON.stringify(markup)
+    );
+  }
+});
