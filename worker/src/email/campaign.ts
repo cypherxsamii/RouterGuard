@@ -1,3 +1,5 @@
+export interface CampaignDraft { subject: string; html: string; text: string; }
+
 function normalizeEmailSecurityMarkup(value: string): string {
   return value
     .replace(/&#(x[0-9a-f]+|[0-9]+);?/gi, (_match, code: string) => {
