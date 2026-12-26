@@ -381,3 +381,34 @@ test('CI and release validation run admin browser tests against an isolated admi
     assert.ok(workflow.includes('--grep "administrator portal requires MFA|non-admin account remains"'));
   }
 });
+
+
+test('manual-write campaign converts plain text safely without interpreting user markup', () => {
+  const admin = read('../src/AdminPanel.tsx');
+  const builderStart = admin.indexOf('function buildManualCampaign()');
+  const builderEnd = admin.indexOf('async function generateCampaign()', builderStart);
+  assert.ok(builderStart >= 0 && builderEnd > builderStart, 'manual-write conversion must remain a distinct function');
+  const builder = admin.slice(builderStart, builderEnd);
+  for (const entity of ['&amp;', '&lt;', '&gt;', '&quot;', '&#39;']) {
+    assert.ok(builder.includes(entity), 'plain text must escape ' + entity);
+  }
+  assert.ok(builder.includes("split(/\\n\\s*\\n/)"), 'blank lines must split paragraphs');
+  assert.ok(builder.includes(".replace(/\\n/g,'<br>')"), 'single newlines must remain visible as line breaks');
+  assert.ok(builder.includes("'<p style="), 'manual writing should produce only simple paragraph markup');
+  assert.ok(builder.includes('escapeHtml(part)'), 'message content must be escaped before insertion into HTML');
+  assert.ok(builder.includes('escapeHtml(campaignSubject||\'Email\')'), 'the document title must be escaped');
+  assert.ok(builder.includes('setCampaignHtml(html)'), 'the converted HTML must populate the editable source');
+  assert.ok(builder.includes('invalidateCampaignPreview()'), 'converting a message must invalidate any earlier preview');
+});
+
+test('campaign editor modes keep code editable and invalidate stale previews on source edits', () => {
+  const admin = read('../src/AdminPanel.tsx');
+  assert.ok(admin.includes("useState<'ai'|'write'|'code'>('ai')"), 'AI, manual-write and raw-code modes must be explicit');
+  assert.ok(admin.includes("setCampaignMode('ai')"));
+  assert.ok(admin.includes("setCampaignMode('write')"));
+  assert.ok(admin.includes("setCampaignMode('code')"));
+  assert.ok(admin.includes('Paste or edit complete HTML email code here'));
+  assert.ok(admin.includes('onChange={event=>{setCampaignHtml(event.target.value);invalidateCampaignPreview();}}'), 'editing source code must invalidate the reviewed preview');
+  assert.ok(admin.includes('if(campaignDraftRevision.current===draftRevision)setCampaignPreview(data)'), 'a preview may be accepted only if the source has not changed');
+  assert.ok(admin.includes('The draft changed while preview was generating. The stale preview was discarded'), 'stale preview results must be explicitly discarded');
+});
