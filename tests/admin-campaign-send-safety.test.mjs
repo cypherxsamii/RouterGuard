@@ -242,3 +242,13 @@ test('campaign preview can switch between desktop and mobile widths without chan
   assert.ok(admin.includes('srcDoc={campaignEditorEnabled?buildCampaignEditorDocument(campaignPreview.html):campaignPreview.html}'));
   assert.ok(admin.includes('data-viewport={campaignPreviewViewport}'));
 });
+
+
+test('visual campaign rotation exports vendor-prefixed transforms and warns about email-client limitations',()=>{
+  assert.ok(admin.includes("selected.style.setProperty('transform',transform)"));
+  assert.ok(admin.includes("selected.style.setProperty('-webkit-transform',transform)"));
+  assert.ok(admin.includes("selected.style.setProperty('-ms-transform',transform)"));
+  assert.ok(admin.includes("selected.style.setProperty('transform-origin','center center')"));
+  assert.ok(admin.includes('campaign-compat-note'));
+  assert.ok(admin.includes('Outlook desktop and some email clients may ignore rotation'));
+});

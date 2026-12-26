@@ -678,3 +678,5 @@ header{gap:12px}
 @media(max-width:760px){.admin-campaign .campaign-visual-tools{grid-template-columns:1fr 1fr}.admin-campaign .campaign-visual-tools>div{grid-column:1/-1}.admin-campaign .campaign-visual-tools .save-defaults{grid-column:1/-1}}
 
 .admin-campaign .campaign-visual-tools select{min-width:100px;padding:8px;border:1px solid #34594f;border-radius:6px;background:#091b1a;color:#e6f4ed;font:10px 'DM Sans'}
+
+.admin-campaign .campaign-compat-note{margin:10px 0;padding:10px 12px;border:1px solid #8a6b35;border-radius:7px;background:rgba(138,107,53,.12);color:#e8cb8d;font-size:11px;line-height:1.6}
