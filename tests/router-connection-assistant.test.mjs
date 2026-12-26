@@ -107,7 +107,9 @@ test('router identity evidence separates vendor family text match from unverifie
   assert.ok(assistant.includes('HARDWARE REVISION'));
   assert.ok(assistant.includes('FIRMWARE'));
   assert.ok(assistant.includes('Profile value · not independently verified'));
-  assert.ok(assistant.includes('Manual profile value · unverified'));
+  assert.ok(assistant.includes('Owner-supplied value · not independently verified'));
+  assert.ok(assistant.includes('value={details.hardwareRevision}'));
+  assert.ok(assistant.includes('Save router details'));
 });
 
 

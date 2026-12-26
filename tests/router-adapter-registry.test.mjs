@@ -244,7 +244,8 @@ test('router registry accepts documented optional firmware as an own data proper
 test('connection assistant renders the registry capability assessment without overstating support', async () => {
   const assistant = await readFile(new URL('../src/RouterConnectionAssistant.tsx', import.meta.url), 'utf8');
   assert.ok(assistant.includes("import {assessCapabilities,identifyAdapter} from './adapters/registry';"));
-  assert.ok(assistant.includes('const capabilities=assessCapabilities(router);'));
+  assert.ok(assistant.includes('const profileIdentity:RouterIdentity={...router,hardwareRevision:details.hardwareRevision.trim(),firmware:(details.firmware||router.firmware||\'\').trim()};'));
+  assert.ok(assistant.includes('const capabilities=assessCapabilities(profileIdentity);'));
   assert.ok(assistant.includes('{capabilities.map(capability=>'));
   assert.ok(assistant.includes("capability.state==='available'?'Available'"));
   assert.ok(assistant.includes("capability.state==='requires_setup'?'Setup required'"));
