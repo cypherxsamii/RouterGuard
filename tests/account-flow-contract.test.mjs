@@ -484,6 +484,14 @@ test("campaign SMTP ambiguous outcomes are never converted into retryable failur
 });
 
 
+test('campaign retry selection includes only confirmed failed recipients', () => {
+  const admin = read('../src/AdminPanel.tsx');
+  assert.ok(admin.includes("function getRetryableCampaignRecipients(results:Array<{email:string;status:string}>)"), 'retry selection must be isolated for regression coverage');
+  assert.ok(admin.includes("results.filter(result=>result.status==='failed')"), 'only confirmed failed recipients may be retried');
+  assert.ok(admin.includes("const failedRecipients=getRetryableCampaignRecipients(campaignResults)"), 'the retry flow must use the guarded recipient selector');
+  assert.ok(admin.includes('Previously successful recipients will not be included.'), 'the retry confirmation must explain successful recipients are excluded');
+});
+
 test('campaign report presents ambiguous and in-progress delivery states distinctly', () => {
   const admin = read('../src/AdminPanel.tsx');
   const styles = read('../src/styles.css');

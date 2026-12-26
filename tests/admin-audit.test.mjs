@@ -54,7 +54,7 @@ test('admin panel refreshes the audit feed after each successful audited action'
 
 test('campaign retry prepares a fresh idempotency key and targets only failed recipients', () => {
   const retry = admin.split('async function retryFailedCampaign()')[1]?.split('async function create()')[0] ?? '';
-  assert.ok(retry.includes("result.status==='failed'"));
+  assert.ok(retry.includes("getRetryableCampaignRecipients(campaignResults)"));
   assert.ok(retry.includes('crypto.randomUUID()'));
   assert.ok(retry.includes("setRecipientMode('selected')"));
   assert.ok(retry.includes('setCampaignRecipients(firstBatch)'));

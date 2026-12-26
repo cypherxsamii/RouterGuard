@@ -10,6 +10,7 @@ type AuditRow={id:string;action:string;targetId:string|null;reason:string|null;c
 function campaignDeliveryStatusLabel(status:string){switch(status){case 'sent':return 'Sent';case 'failed':return 'Failed';case 'unknown':return 'Outcome unknown — check mailbox before any manual retry';case 'sending':return 'Sending — still in progress';case 'pending':return 'Pending';default:return 'Unrecognized status';}}
 function campaignDeliveryStatusSymbol(status:string){switch(status){case 'sent':return '✓';case 'failed':return '✕';case 'unknown':return '?';case 'sending':return '…';case 'pending':return '○';default:return '!';}}
 function campaignDeliveryStatusClass(status:string){switch(status){case 'sent':return 'campaign-delivery-status-sent';case 'failed':return 'campaign-delivery-status-failed';case 'unknown':return 'campaign-delivery-status-unknown';case 'sending':return 'campaign-delivery-status-sending';case 'pending':return 'campaign-delivery-status-pending';default:return 'campaign-delivery-status-other';}}
+function getRetryableCampaignRecipients(results:Array<{email:string;status:string}>){return [...new Set(results.filter(result=>result.status==='failed').map(result=>result.email.trim().toLowerCase()).filter(Boolean))];}
 async function request(path:string,body?:Record<string,unknown>){
  if(!API_BASE) throw new Error('Account service is not configured for this preview.');
  const response=await fetch(API_BASE+path,{method:body?'POST':'GET',credentials:'include',headers:body?{'content-type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
@@ -45,7 +46,7 @@ export default function AdminPanel(){
  }
  async function retryFailedCampaign(){
   if(campaignReportReadOnly){setCampaignError('This is a historical report. Its original email content is not stored, so retry is blocked to prevent sending a different draft. Create and review a new campaign instead.');return;}
-  const failedRecipients=[...new Set(campaignResults.filter(result=>result.status==='failed').map(result=>result.email.trim().toLowerCase()).filter(Boolean))];
+  const failedRecipients=getRetryableCampaignRecipients(campaignResults);
   if(!failedRecipients.length||campaignBusy)return;
   const firstBatch=failedRecipients.slice(0,MAX_CAMPAIGN_RECIPIENTS);
   setCampaignRetryActive(true);setCampaignRetryRemaining(failedRecipients.slice(MAX_CAMPAIGN_RECIPIENTS));setRecipientMode('selected');setCampaignRecipients(firstBatch);setCampaignRequestId(crypto.randomUUID());const draftRevision=campaignDraftRevision.current;const previewRequest={html:campaignHtml,subject:campaignSubject};setCampaignPreview(null);setCampaignBusy(true);setCampaignError('');setCampaignNotice('Preparing retry batch 1 of '+Math.ceil(failedRecipients.length/MAX_CAMPAIGN_RECIPIENTS)+' for '+failedRecipients.length+' failed recipient(s). Previously successful recipients will not be included.');

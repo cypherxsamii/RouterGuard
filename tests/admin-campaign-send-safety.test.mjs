@@ -79,7 +79,7 @@ test('retry batch outcomes update the existing per-recipient report without losi
 
 test('failed-recipient retry creates a fresh preview and includes only failed addresses', () => {
   const retry = admin.slice(admin.indexOf('async function retryFailedCampaign()'), admin.indexOf('async function create()'));
-  assert.ok(retry.includes("result.status==='failed'"));
+  assert.ok(retry.includes("getRetryableCampaignRecipients(campaignResults)"));
   assert.ok(retry.includes('setCampaignRequestId(crypto.randomUUID())'));
   assert.ok(retry.includes('setRecipientMode(\'selected\')'));
   assert.ok(retry.includes('setCampaignRecipients(firstBatch)'));
