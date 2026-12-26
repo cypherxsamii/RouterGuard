@@ -1002,9 +1002,9 @@ export default {
         await auth.api.setPassword({ body: { newPassword: password }, headers: request.headers });
         try {
           const cf = (request as Request & { cf?: { city?: string; region?: string; country?: string } }).cf;
-          const ip = request.headers.get("cf-connecting-ip") || "Unavailable";
           const location = [cf?.city, cf?.region, cf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
-          await notifySecurity(env, [session.user.email, ...adminSecurityRecipients(env)], "RouterGuard password created", "Account password created", "A first sign-in password was created for RouterGuard account " + session.user.email + ". Approximate location: " + location + ". Public IP: " + ip + ". Device/browser: " + (request.headers.get("user-agent") || "Unavailable") + ". Time: " + new Date().toISOString() + ". Location may be inaccurate.");
+          // Do not include raw client IPs in security emails or persisted event details.
+          await notifySecurity(env, [session.user.email, ...adminSecurityRecipients(env)], "RouterGuard password created", "Account password created", "A first sign-in password was created for RouterGuard account " + session.user.email + ". Approximate location: " + location + ". Device/browser: " + (request.headers.get("user-agent") || "Unavailable") + ". Time: " + new Date().toISOString() + ". Location may be inaccurate.");
         } catch (error) {
           console.error("Initial password notification delivery failed.", error instanceof Error ? error.message : "unknown error");
         }
@@ -1109,10 +1109,10 @@ export default {
         }
       }
       const requestCf = (request as Request & { cf?: { city?: string; region?: string; country?: string; timezone?: string } }).cf;
-      const publicIp = request.headers.get("cf-connecting-ip") || "Unavailable";
       const approximateLocation = [requestCf?.city, requestCf?.region, requestCf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
       const userAgent = request.headers.get("user-agent") || "Unavailable";
-      const signInContext = "Approximate location: " + approximateLocation + ". Public IP: " + publicIp + ". Device/browser: " + userAgent + ". Time: " + new Date().toISOString() + ". Location is inferred from network IP and may be inaccurate, especially with VPNs or mobile networks.";
+      // Raw client IPs are deliberately excluded from sign-in/security notifications and event details.
+      const signInContext = "Approximate location: " + approximateLocation + ". Device/browser: " + userAgent + ". Time: " + new Date().toISOString() + ". Location is inferred from network IP and may be inaccurate, especially with VPNs or mobile networks.";
 
       const passwordChangeSession = passwordChangePath ? await auth.api.getSession({ headers: request.headers }) : null;
       const profileChangeSession = profileUpdatePath ? await auth.api.getSession({ headers: request.headers }) : null;
