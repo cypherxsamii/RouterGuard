@@ -252,3 +252,17 @@ test('visual campaign rotation exports vendor-prefixed transforms and warns abou
   assert.ok(admin.includes('campaign-compat-note'));
   assert.ok(admin.includes('Outlook desktop and some email clients may ignore rotation'));
 });
+
+
+test('visual campaign editor exposes exact bounded X/Y positioning controls and persists position changes into the HTML draft',()=>{
+  assert.ok(admin.includes("type:'rg-campaign-editor-set-position'"));
+  assert.ok(admin.includes('Selected element horizontal offset'));
+  assert.ok(admin.includes('Selected element vertical offset'));
+  assert.ok(admin.includes('Reset position'));
+  assert.ok(admin.includes('Math.max(-2000,Math.min(2000,Number(event.data.x)||0))'));
+  assert.ok(admin.includes('Math.max(-2000,Math.min(2000,Number(event.data.y)||0))'));
+  assert.ok(admin.includes("x:selected?Number(selected.dataset.rgX||0):0"));
+  assert.ok(admin.includes("y:selected?Number(selected.dataset.rgY||0):0"));
+  assert.ok(admin.includes('setCampaignSelectedX(Number(data.x)||0)'));
+  assert.ok(admin.includes('setCampaignSelectedY(Number(data.y)||0)'));
+});
