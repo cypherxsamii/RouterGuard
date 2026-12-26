@@ -1497,11 +1497,10 @@ export default {
           await env.DB.prepare("DELETE FROM session WHERE userId=?").bind(targetId).run();
         }
         const actionLabel = action === "disable" ? "disabled" : "re-enabled";
-        const ip = request.headers.get("cf-connecting-ip") || "Unavailable";
         const cf = (request as Request & { cf?: { city?: string; region?: string; country?: string } }).cf;
         const location = [cf?.city, cf?.region, cf?.country].filter(Boolean).join(", ") || request.headers.get("cf-ipcountry") || "Approximate location unavailable";
         const context = "An administrator " + actionLabel + " your RouterGuard account. Reason: " + (reason || "Not provided") +
-          ". Admin action public IP: " + ip + ". Approximate location: " + location +
+          ". Approximate location: " + location +
           ". Time: " + now + ". If you did not expect this change, contact RouterGuard support.";
         await notifySecurity(env, [target.email], "RouterGuard account access " + actionLabel, "Account access " + actionLabel, context);
         return json({ status: action === "disable" ? "disabled" : "active" }, 200, origin ?? undefined);
