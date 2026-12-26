@@ -123,3 +123,17 @@ export function composeCampaign(message: string, suppliedSubject?: string, activ
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:28px 12px;background:#071426;font-family:Arial,Helvetica,sans-serif;color:#e8f1fb"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#0d1c31;border:1px solid #25415e;border-radius:16px;overflow:hidden"><tr><td style="padding:27px 30px;background:linear-gradient(120deg,#092c57,#064d68 58%,#087c75)"><table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="vertical-align:middle;padding-right:14px"><img src="cid:routerguard-logo" width="58" height="58" alt="RouterGuard" style="display:block;width:58px;height:58px;object-fit:contain;border:0"></td><td style="vertical-align:middle"><div style="font-size:24px;font-weight:bold;color:#fff">RouterGuard</div><div style="font-size:10px;letter-spacing:2px;color:#b7f4e7;margin-top:5px">SMART NETWORK SECURITY</div></td></tr></table></td></tr><tr><td style="padding:32px 30px"><div style="font-size:10px;letter-spacing:2px;color:#57dfc1;font-weight:bold;margin-bottom:10px">OFFICIAL ROUTERGUARD UPDATE</div><h1 style="font-size:25px;line-height:1.3;color:#f2f7ff;margin:0 0 20px">' + escapeHtml(subject) + '</h1>' + renderBody(body, offerCard) + contactActions(body, subject) + '<div style="margin-top:28px;padding-top:18px;border-top:1px solid #233951;color:#8298b2;font-size:11px;line-height:1.6">RouterGuard · Secure your network. Protect your privacy.</div></td></tr></table></td></tr></table></body></html>';
   return { subject, html, text: body + (key ? "\n\nActivation key: " + key : "") };
 }
+
+
+/** Validates a user-authored email document without adding or redesigning its layout. */
+export function composeCustomCampaign(htmlInput: string, suppliedSubject?: string): CampaignDraft {
+  const html = htmlInput.trim();
+  if (!html || html.length > 100000) throw new Error("Paste an HTML email between 1 and 100,000 characters.");
+  if (!/<html[\\s>]/i.test(html) || !/<body[\\s>]/i.test(html)) throw new Error("Paste a complete HTML email document containing html and body tags.");
+  if (/<\\s*script\\b|<\\s*iframe\\b|<\\s*object\\b|<\\s*embed\\b|<\\s*form\\b|<\\s*meta\\b[^>]*http-equiv\\s*=|\\son[a-z]+\\s*=|javascript\\s*:/i.test(html)) {
+    throw new Error("This email contains active JavaScript or unsafe HTML. Email clients block JavaScript; remove scripts, event handlers and javascript: URLs, then preview again.");
+  }
+  const subject = (suppliedSubject?.trim() || "An update from RouterGuard").replace(/[\\r\\n]+/g, " ").slice(0,150);
+  const text = html.replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi," ").replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi," ").replace(/<\\/(?:p|div|h[1-6]|tr|li|br)>/gi,"\\n").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;/gi,"'").replace(/[ \\t]+/g," ").replace(/\\n\\s*\\n+/g,"\\n").trim();
+  return { subject, html, text: text.slice(0,20000) || subject };
+}
