@@ -486,3 +486,20 @@ test('campaign report presents ambiguous and in-progress delivery states distinc
   assert.ok(admin.includes('SMTP acceptance could not be confirmed'), 'unknown outcomes must explain the reason for caution');
   assert.ok(styles.includes('.campaign-delivery-status-unknown') && styles.includes('.campaign-delivery-status-failed'), 'unknown and failed outcomes must have distinct styling');
 });
+
+
+test('campaign visual editor supports safe in-preview selection, drag and rotation before a fresh send preview', () => {
+  const admin = read('../src/AdminPanel.tsx');
+  const styles = read('../src/styles.css');
+  assert.ok(admin.includes('function buildCampaignEditorDocument(html:string)'), 'visual editor document must be built separately from the delivered HTML');
+  assert.ok(admin.includes("sandbox={campaignEditorEnabled?'allow-scripts':''}"), 'scripts are enabled only in the isolated visual editor iframe');
+  assert.ok(!admin.includes("sandbox='allow-scripts allow-same-origin'"), 'the editor iframe must not combine scripts with same-origin access');
+  assert.ok(admin.includes("event.source!==campaignEditorFrame.current?.contentWindow"), 'parent must accept editor messages only from its own iframe');
+  assert.ok(admin.includes("event.origin!=='null'"), 'opaque sandbox origin must be checked');
+  assert.ok(admin.includes("type:'rg-campaign-editor-set-angle'"), 'rotation controls must update the selected element');
+  assert.ok(admin.includes("selected.dataset.rgX=String(moveX+event.clientX-startX)"), 'selected elements must be draggable');
+  assert.ok(admin.includes("rotate('+angle+'deg)"), 'rotation must be written into the element transform');
+  assert.ok(admin.includes('setCampaignPreview(null);setCampaignPreviewFingerprint(\'\')'), 'visual edits must invalidate the reviewed preview before sending');
+  assert.ok(admin.includes('Visual edits saved to your HTML draft. Generate a fresh server preview before sending.'), 'the editor must tell the admin to regenerate a validated preview');
+  assert.ok(styles.includes('.campaign-visual-tools'), 'visual editor controls must have responsive styling');
+});
