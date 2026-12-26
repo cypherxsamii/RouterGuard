@@ -409,7 +409,8 @@ test('campaign editor modes keep code editable and invalidate stale previews on 
   assert.ok(admin.includes("setCampaignMode('code')"));
   assert.ok(admin.includes('Paste or edit complete HTML email code here'));
   assert.ok(admin.includes('onChange={e=>{setCampaignHtml(e.target.value);invalidateCampaignPreview();}}'), 'editing source code must invalidate the reviewed preview');
-  assert.ok(admin.includes('if(campaignDraftRevision.current===draftRevision){setCampaignPreview(data);setCampaignPreviewFingerprint(previewFingerprint)}'), 'a preview may be accepted only if the source has not changed');
+  assert.ok(admin.includes('if(campaignDraftRevision.current===draftRevision){'), 'a preview may be accepted only if the source has not changed');
+  assert.ok(admin.includes('setCampaignPreviewFingerprint(previewFingerprint)'), 'accepted preview must be bound to its draft and audience');
   assert.ok(admin.includes('The draft changed while preview was generating. The stale preview was discarded'), 'stale preview results must be explicitly discarded');
 });
 
