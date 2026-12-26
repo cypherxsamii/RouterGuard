@@ -468,3 +468,17 @@ test('custom HTML email rejects entity-obfuscated JavaScript URL schemes', () =>
   assert.ok(composer.includes('decodedSecurityMarkup.replace(/[\\u0000-\\u0020]+/g, "")'), 'control characters and whitespace must not split a blocked scheme');
   assert.ok(composer.includes('(?:javascript|vbscript|data|file|blob):/i.test(compactSecurityMarkup)'), 'obfuscated dangerous URL schemes must be rejected after normalization');
 });
+
+
+test("campaign SMTP ambiguous outcomes are never converted into retryable failures", async () => {
+  const gmail = readFileSync(new URL("../worker/src/email/gmail.ts", import.meta.url), "utf8");
+  const worker = readFileSync(new URL("../worker/src/index.ts", import.meta.url), "utf8");
+  assert.match(gmail, /class SmtpDeliveryOutcomeUnknownError extends Error/);
+  assert.match(gmail, /await smtp\.command\(message \+ "\\r\\n\.", \[250\]\)/);
+  assert.match(gmail, /throw new SmtpDeliveryOutcomeUnknownError\(\)/);
+  assert.match(gmail, /try \{ await smtp\.command\("QUIT", \[221\]\); \} catch/);
+  assert.match(worker, /result\.reason instanceof SmtpDeliveryOutcomeUnknownError/);
+  assert.match(worker, /outcome\.status !== "unknown"/);
+  assert.match(worker, /const failed = results\.filter\(\(result\) => result\.status === "failed"\)\.length/);
+  assert.match(worker, /unknown, results/);
+});

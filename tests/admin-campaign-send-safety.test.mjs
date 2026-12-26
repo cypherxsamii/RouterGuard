@@ -53,8 +53,11 @@ test('campaign delivery returns per-recipient outcomes and records aggregate adm
   assert.ok(campaignRoute.includes('Promise.allSettled(batchEmails.map'));
   assert.ok(campaignRoute.includes('result.status === "fulfilled" ? { email, status: "sent" as const }'));
   assert.ok(campaignRoute.includes('status: "failed" as const, error: result.reason'));
-  assert.ok(campaignRoute.includes('sent, failed, recipientCount: results.length, deliveryStatus: failed ? "partial" : "accepted"'));
-  assert.ok(campaignRoute.includes('return json({ status: failed ? "partial" : "accepted", sent, failed, results }'));
+  assert.ok(campaignRoute.includes('sent, failed, unknown, recipientCount: results.length, deliveryStatus: unknown ? "outcome_unknown" : failed ? "partial" : "accepted"'));
+  assert.ok(campaignRoute.includes('result.reason instanceof SmtpDeliveryOutcomeUnknownError'));
+  assert.ok(campaignRoute.includes('status: "unknown" as const'));
+  assert.ok(campaignRoute.includes('if (outcome.status !== "unknown")'));
+  assert.ok(campaignRoute.includes('return json({ status: unknown ? "unknown" : failed ? "partial" : "accepted", sent, failed, unknown, results }'));
 });
 
 
