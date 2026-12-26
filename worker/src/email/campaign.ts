@@ -125,6 +125,17 @@ export function composeCampaign(message: string, suppliedSubject?: string, activ
 }
 
 
+function normalizeEmailSecurityMarkup(value: string): string {
+  return value
+    .replace(/&#(x[0-9a-f]+|[0-9]+);?/gi, (_match, code: string) => {
+      const point = code[0].toLowerCase() === "x" ? Number.parseInt(code.slice(1), 16) : Number.parseInt(code, 10);
+      return Number.isFinite(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : " ";
+    })
+    .replace(/&colon;/gi, ":")
+    .replace(/&tab;/gi, "\\t")
+    .replace(/&newline;/gi, "\\n");
+}
+
 /** Validates a user-authored email document without adding or redesigning its layout. */
 export function composeCustomCampaign(htmlInput: string, suppliedSubject?: string): CampaignDraft {
   const html = htmlInput.trim();
