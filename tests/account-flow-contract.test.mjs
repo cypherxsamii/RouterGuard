@@ -412,3 +412,32 @@ test('campaign editor modes keep code editable and invalidate stale previews on 
   assert.ok(admin.includes('if(campaignDraftRevision.current===draftRevision)setCampaignPreview(data)'), 'a preview may be accepted only if the source has not changed');
   assert.ok(admin.includes('The draft changed while preview was generating. The stale preview was discarded'), 'stale preview results must be explicitly discarded');
 });
+
+
+test('custom HTML email validation rejects active content and unsafe URL handlers', () => {
+  const campaign = read('../worker/src/email/campaign.ts');
+  const start = campaign.indexOf('export function composeCustomCampaign(');
+  assert.ok(start >= 0, 'custom HTML composer must be present');
+  const composer = campaign.slice(start);
+  assert.ok(composer.includes('html.length > 100000'), 'custom HTML source must have a hard size limit');
+  assert.ok(composer.includes('/<html[\\s>]/i') && composer.includes('/<body[\\s>]/i'), 'only complete HTML documents should be accepted');
+  for (const tag of ['script', 'iframe', 'object', 'embed', 'form']) {
+    assert.ok(composer.includes('<\\s*' + tag), 'active ' + tag + ' elements must be rejected');
+  }
+  assert.ok(composer.includes('on[a-z]+\\s*='), 'event-handler attributes with optional whitespace must be rejected');
+  assert.ok(composer.includes('javascript\\s*:'), 'javascript URLs must be rejected');
+  assert.ok(composer.includes('http-equiv'), 'meta refresh redirects must be rejected');
+  assert.ok(composer.includes('Email clients block JavaScript'), 'the validation error must explain why active content is blocked');
+});
+
+test('custom HTML email preview derives bounded plain text and normalizes subject headers', () => {
+  const campaign = read('../worker/src/email/campaign.ts');
+  const start = campaign.indexOf('export function composeCustomCampaign(');
+  const composer = campaign.slice(start);
+  assert.ok(composer.includes('.replace(/[\\r\\n]+/g, " ")'), 'subject CR/LF characters must be flattened to prevent header injection');
+  assert.ok(composer.includes('.slice(0,150)'), 'subject length must be bounded');
+  assert.ok(composer.includes('replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi," ")'), 'CSS must not leak into the plain-text fallback');
+  assert.ok(composer.includes('replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi," ")'), 'script contents must not leak into the plain-text fallback');
+  assert.ok(composer.includes('text.slice(0,20000)'), 'plain-text fallback must be bounded');
+  assert.ok(composer.includes('return { subject, html, text:'), 'preview and send must receive the validated HTML and its text fallback');
+});
