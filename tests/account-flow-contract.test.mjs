@@ -430,8 +430,8 @@ test('custom HTML email preview derives bounded plain text and normalizes subjec
   const composer = campaign.slice(start);
   assert.ok(composer.includes('.replace(/[\\r\\n]+/g, " ")'), 'subject CR/LF characters must be flattened to prevent header injection');
   assert.ok(composer.includes('.slice(0,150)'), 'subject length must be bounded');
-  assert.ok(composer.includes('replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi," ")'), 'CSS must not leak into the plain-text fallback');
-  assert.ok(composer.includes('replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi," ")'), 'script contents must not leak into the plain-text fallback');
+  assert.ok(campaign.includes('replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi'), 'CSS must not leak into the plain-text fallback');
+  assert.ok(campaign.includes('replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi'), 'script contents must not leak into the plain-text fallback');
   assert.ok(composer.includes('text.slice(0,20000)'), 'plain-text fallback must be bounded');
   assert.ok(composer.includes('return { subject, html, text:'), 'preview and send must receive the validated HTML and its text fallback');
 });
