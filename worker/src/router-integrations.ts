@@ -23,6 +23,7 @@ export interface RouterIntegrationDefinition {
     testedVersions: string[];
     supportedRanges: string[];
   };
+  requiresConnectionRequestCallback?: boolean;
   managementChannels: {
     protocol: "cwmp_tr069" | "usp_tr369" | "vendor_api";
     state: "candidate" | "verified" | "unsupported";
@@ -99,6 +100,7 @@ function unverifiedReportedModelIntegration(id: string, manufacturer: string, mo
 export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
   {
     ...unverifiedReportedModelIntegration("huawei-hs8145c5", "Huawei", "HS8145C5", "180F.A", "V5R019C20S142"),
+    requiresConnectionRequestCallback: true,
     managementChannels: [
       {
         protocol: "cwmp_tr069",
