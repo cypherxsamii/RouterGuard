@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTr181WifiMetadataParameterPaths, buildTr098WifiMetadataParameterPaths } from "./router-cwmp-wifi.mjs";
+import { buildTr181WifiMetadataParameterPaths, buildTr098WifiMetadataParameterPaths, normalizeWifiMetadata } from "./router-cwmp-wifi.mjs";
 import { buildGetParameterValuesRequest, buildInformResponse, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpFaultResponse, parseCwmpInform, parseCwmpParameterValuesResponse, readCwmpHeaderId } from "./router-cwmp.mjs";
 
 const inform = (overrides = {}) => {
@@ -776,4 +776,25 @@ test("Wi-Fi metadata request paths are bounded and exclude credential material",
   assert.equal(tr098.length, 32 * 3);
   assert.ok(tr098.includes("InternetGatewayDevice.LANDevice.1.WLANConfiguration.32.Channel"));
   assert.equal(tr098.some((path) => /(?:Password|Key|PreShared)/i.test(path)), false);
+});
+
+test("normalizes only safe TR-181 radio, SSID and access-point operational metadata", () => {
+  const normalized=normalizeWifiMetadata({
+    "Device.WiFi.Radio.1.Enable":"true","Device.WiFi.Radio.1.Status":"Up","Device.WiFi.Radio.1.Channel":"36","Device.WiFi.Radio.1.OperatingFrequencyBand":"5GHz",
+    "Device.WiFi.SSID.1.Enable":"false","Device.WiFi.SSID.1.Status":"Disabled",
+    "Device.WiFi.AccessPoint.1.Enable":"true","Device.WiFi.AccessPoint.1.Status":"Up",
+    "Device.WiFi.AccessPoint.1.Security.KeyPassphrase":"never persist"
+  },"device2");
+  assert.deepEqual(normalized.radios,[{index:1,enable:true,status:"Up",channel:36,frequencyBand:"5GHz"}]);
+  assert.deepEqual(normalized.ssids,[{index:1,enable:false,status:"Disabled"}]);
+  assert.deepEqual(normalized.accessPoints,[{index:1,enable:true,status:"Up"}]);
+  assert.equal(JSON.stringify(normalized).includes("never persist"),false);
+});
+test("normalizes only safe TR-098 WLAN metadata and bounds channel values", () => {
+  const normalized=normalizeWifiMetadata({
+    "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.Enable":"1",
+    "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.Status":"Up",
+    "InternetGatewayDevice.LANDevice.1.WLANConfiguration.1.Channel":"999"
+  },"igd");
+  assert.deepEqual(normalized.wlanConfigurations,[{index:1,enable:true,status:"Up",channel:null}]);
 });

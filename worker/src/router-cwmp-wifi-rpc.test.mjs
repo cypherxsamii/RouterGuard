@@ -35,3 +35,12 @@ test("parses allowlisted TR-181 Wi-Fi counts and safe metadata while excluding k
     "InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries":"8"
   });
 });
+
+test("builds bounded read-only metadata requests from explicit allowlisted paths", () => {
+  const paths=["Device.WiFi.Radio.1.Enable","Device.WiFi.Radio.1.Status","Device.WiFi.Radio.1.Channel","Device.WiFi.Radio.1.OperatingFrequencyBand","Device.WiFi.SSID.1.Enable","Device.WiFi.AccessPoint.1.Status"];
+  const xml=buildGetParameterValuesRequest("rg-12345678","urn:dslforum-org:cwmp-1-0","device2","wifi_metadata",0,1,paths);
+  for(const path of paths)assert.ok(xml.includes("<string>"+path+"</string>"));
+  assert.equal((xml.match(/<string>/g)||[]).length,paths.length);
+  assert.throws(()=>buildGetParameterValuesRequest("rg-12345678","urn:dslforum-org:cwmp-1-0","device2","wifi_metadata",0,1,["Device.WiFi.AccessPoint.1.Security.KeyPassphrase"]));
+  assert.throws(()=>buildGetParameterValuesRequest("rg-12345678","urn:dslforum-org:cwmp-1-0","device2","wifi_metadata",0,1,Array(161).fill("Device.WiFi.Radio.1.Enable")));
+});

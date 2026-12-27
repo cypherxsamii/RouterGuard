@@ -644,8 +644,8 @@ function isAllowedTr098WifiParameter(name) {
   return Boolean(match && Number(match[1]) >= 1 && Number(match[1]) <= 32);
 }
 
-export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace, profile = "igd", requestType = "device_info", hostCount = 64, hostInterfaceIndex = 1) {
- if(typeof cwmpId!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(cwmpId)||!/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)||!["igd","device2"].includes(profile)||!["device_info","hosts_count","hosts","traffic","wifi"].includes(requestType))throw new Error("invalid_cwmp_request_header");
+export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace, profile = "igd", requestType = "device_info", hostCount = 64, hostInterfaceIndex = 1, wifiMetadataPaths = []) {
+ if(typeof cwmpId!=="string"||!/^[A-Za-z0-9_-]{8,128}$/.test(cwmpId)||!/^urn:dslforum-org:cwmp-1-[0-3]$/.test(cwmpNamespace)||!["igd","device2"].includes(profile)||!["device_info","hosts_count","hosts","traffic","wifi","wifi_metadata"].includes(requestType))throw new Error("invalid_cwmp_request_header");
 
  let paths;
  if(requestType==="device_info"){
@@ -657,6 +657,11 @@ export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace, profile = 
   if(profile==="device2")paths=["Device.WiFi.RadioNumberOfEntries","Device.WiFi.SSIDNumberOfEntries","Device.WiFi.AccessPointNumberOfEntries"];
   else if(profile==="igd")paths=["InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries"];
   else throw new Error("invalid_cwmp_request_header");
+ }else if(requestType==="wifi_metadata"){
+  if(!Array.isArray(wifiMetadataPaths)||wifiMetadataPaths.length<1||wifiMetadataPaths.length>160)throw new Error("invalid_cwmp_request_header");
+  const allowed=profile==="device2"?isAllowedTr181WifiParameter:isAllowedTr098WifiParameter;
+  paths=[...new Set(wifiMetadataPaths)];
+  if(paths.length!==wifiMetadataPaths.length||paths.some(path=>!allowed(path)||/NumberOfEntries$/.test(path)))throw new Error("invalid_cwmp_request_header");
  }else if(requestType==="traffic"){
   if(profile!=="device2"||!Number.isInteger(hostCount)||hostCount<0||hostCount>16)throw new Error("invalid_cwmp_request_header");
   paths=["Device.Ethernet.InterfaceNumberOfEntries"];
