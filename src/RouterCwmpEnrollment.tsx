@@ -187,7 +187,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
   if(!API_BASE||!profileId||!supported||!confirmed||!acsEditableConfirmed||!mfaEnabled)return;
   setBusy(true);setMessage('Creating a unique one-time router credential. This action does not change router settings.');
   try{
-   const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,integrationId:cwmpIntegrationId,manufacturer,model,serialNumber:serialNumber.trim(),ownerConfirmed:true})});
+   const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,integrationId:cwmpIntegrationId,manufacturer,model,serialNumber:serialNumber.trim(),ownerConfirmed:true,acsEditableConfirmed:true})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data?.connection?.password)throw new Error(data?.error||'Could not create the router connection.');
    setIssued({id:data.enrollment.id,routerProfileId:profileId,acsUrl:data.connection.acsUrl,username:data.connection.username,password:data.connection.password,expiresAt:data.connection.expiresAt||data.enrollment.expiresAt});
