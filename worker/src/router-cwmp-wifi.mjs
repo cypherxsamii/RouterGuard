@@ -101,7 +101,7 @@ export function normalizeWifiMetadata(values, profile = "device2") {
         const value=values[root+"."+field];
         if (value === undefined) continue;
         if (field === "Enable") item.enable=readBoolean(value);
-        else if (field === "Channel") item.channel=typeof value==="string"&&/^\\d{1,3}$/.test(value)&&Number(value)<=196?Number(value):null;
+        else if (field === "Channel") item.channel=typeof value==="string"&&/^\d{1,3}$/.test(value)&&Number(value)<=196?Number(value):null;
         else item[field==="Status"?"status":"frequencyBand"]=readText(value);
       }
       if(Object.keys(item).length>1) result.radios.push(item);
@@ -123,7 +123,7 @@ export function normalizeWifiMetadata(values, profile = "device2") {
       for(const field of ["Enable","Status","Channel"]){
         const value=values[root+"."+field];if(value===undefined)continue;
         if(field==="Enable")item.enable=readBoolean(value);
-        else if(field==="Channel")item.channel=typeof value==="string"&&/^\\d{1,3}$/.test(value)&&Number(value)<=196?Number(value):null;
+        else if(field==="Channel")item.channel=typeof value==="string"&&/^\d{1,3}$/.test(value)&&Number(value)<=196?Number(value):null;
         else item.status=readText(value);
       }
       if(Object.keys(item).length>1)result.wlanConfigurations.push(item);
