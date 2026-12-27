@@ -44,7 +44,7 @@ test("Huawei config inspection handles child elements and empty ACS URL", () => 
 
 test("unsupported XML and entity declarations fail closed", () => {
   assert.throws(() => inspectHuaweiConfigText("<router/>"), /does not look like/);
-  assert.throws(() => inspectHuaweiConfigText("<!DOCTYPE x [<!ENTITY a 'x'>]><InternetGatewayDevice/>"), /DTD\\/entity/);
+  assert.throws(() => inspectHuaweiConfigText("<!DOCTYPE x [<!ENTITY a 'x'>]><InternetGatewayDevice/>"), /DTD\/entity/);
 });
 
 test("missing ManagementServer is not treated as ready", () => {
