@@ -18,10 +18,10 @@ export default function HuaweiConfigPreflight(){
  const row={display:'flex',justifyContent:'space-between',gap:12,fontSize:13,padding:'6px 0',borderBottom:'1px solid var(--border,rgba(148,163,184,.2))'};
  return <section style={{display:'grid',gap:9,padding:12,border:'1px solid var(--border,#64748b)',borderRadius:9}} aria-live="polite">
   <div style={{display:'flex',alignItems:'center',gap:7}}><FileSearch size={17}/><b>Huawei configuration backup · local inspection</b></div>
-  <p style={{margin:0,fontSize:12}}>Select the saved <code>hw_ctree.xml</code> file. Inspection runs in this browser only; the file and its secrets are not sent to RouterGuard or saved.</p>
+  <p style={{margin:0,fontSize:12}}>Select the saved <code>hw_ctree.xml</code> file. RouterGuard validates the XML structure and required fields locally in this browser; the file and its secrets are never uploaded or saved.</p>
   <label className="outline" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,padding:9,borderRadius:7,cursor:'pointer',width:'fit-content'}}>
    <FileSearch size={15}/>{busy?'Inspecting locally…':'Choose Huawei XML backup'}
-   <input type="file" accept=".xml,text/xml,application/xml" disabled={busy} hidden onChange={e=>void inspect(e.target.files?.[0])}/>
+   <input type="file" accept=".xml,text/xml,application/xml" disabled={busy} hidden onChange={e=>{const file=e.target.files?.[0];e.target.value='';void inspect(file)}}/>
   </label>
   {error&&<p role="alert" style={{margin:0,fontSize:12}}>{error}</p>}
   {result&&<>
