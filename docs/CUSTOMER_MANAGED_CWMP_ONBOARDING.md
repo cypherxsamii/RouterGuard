@@ -27,6 +27,8 @@ These details are owner-reported and are not authenticated by RouterGuard. This 
 
 A blank ACS URL means the reported periodic-inform setting does not, by itself, establish a connection to RouterGuard. A blank Connection Request Username does not prove that device-initiated Inform is unavailable; it concerns ACS-initiated connection requests. Neither observation proves that the ISP permits customer-managed ACS configuration.
 
+**Connection Request is a separate channel:** the current RouterGuard endpoint supports device-initiated HTTPS Inform and read-only polling. It does not currently generate Connection Request username/password values or expose an ACS-to-CPE callback endpoint. Do not copy the RouterGuard ACS username/password into the router's Connection Request fields, and do not invent values. If the router firmware requires those fields to be populated before saving ACS settings, stop and obtain the approved values/configuration from the ISP or router administrator.
+
 If the ACS URL field is locked, or is controlled by the ISP, do not bypass the restriction or overwrite provider provisioning. This CWMP path is unavailable unless the owner/ISP authorizes an alternative. If editable, further checks are still required for HTTPS, authentication, Inform identity, and the supported data model. An editable field alone is not proof of compatibility.
 
 ## Customer flow (only after authorization and exact-device checks)
