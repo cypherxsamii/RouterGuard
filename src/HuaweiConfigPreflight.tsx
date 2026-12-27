@@ -1,0 +1,38 @@
+import {useState} from 'react';
+import {FileSearch,ShieldAlert} from 'lucide-react';
+import {inspectHuaweiConfigFile} from './huaweiConfigDiagnostic.mjs';
+
+type Diagnostic={cwmp:string;periodicInform:string;periodicInformIntervalSeconds:number|null;acsUrlConfigured:boolean;warnings:string[]};
+
+export default function HuaweiConfigPreflight(){
+ const [busy,setBusy]=useState(false);
+ const [result,setResult]=useState<Diagnostic|null>(null);
+ const [error,setError]=useState('');
+ async function inspect(file?:File){
+  if(!file)return;
+  setBusy(true);setResult(null);setError('');
+  try{const report=await inspectHuaweiConfigFile(file);setResult(report);}
+  catch(e){setError(e instanceof Error?e.message:'Could not inspect this configuration file.');}
+  finally{setBusy(false);}
+ }
+ const row={display:'flex',justifyContent:'space-between',gap:12,fontSize:13,padding:'6px 0',borderBottom:'1px solid var(--border,rgba(148,163,184,.2))'};
+ return <section style={{display:'grid',gap:9,padding:12,border:'1px solid var(--border,#64748b)',borderRadius:9}} aria-live="polite">
+  <div style={{display:'flex',alignItems:'center',gap:7}}><FileSearch size={17}/><b>Huawei configuration backup · local inspection</b></div>
+  <p style={{margin:0,fontSize:12}}>Select the saved <code>hw_ctree.xml</code> file. Inspection runs in this browser only; the file and its secrets are not sent to RouterGuard or saved.</p>
+  <label className="outline" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,padding:9,borderRadius:7,cursor:'pointer',width:'fit-content'}}>
+   <FileSearch size={15}/>{busy?'Inspecting locally…':'Choose Huawei XML backup'}
+   <input type="file" accept=".xml,text/xml,application/xml" disabled={busy} hidden onChange={e=>void inspect(e.target.files?.[0])}/>
+  </label>
+  {error&&<p role="alert" style={{margin:0,fontSize:12}}>{error}</p>}
+  {result&&<>
+   <div style={row}><b>CWMP / TR-069</b><strong>{result.cwmp}</strong></div>
+   <div style={row}><b>Periodic Inform</b><strong>{result.periodicInform}</strong></div>
+   <div style={row}><b>Inform interval</b><strong>{result.periodicInformIntervalSeconds===null?'Not detected':result.periodicInformIntervalSeconds.toLocaleString()+' seconds'}</strong></div>
+   <div style={row}><b>ACS URL</b><strong>{result.acsUrlConfigured?'Already configured (value hidden)':'Not configured'}</strong></div>
+   <div style={{display:'grid',gap:5,padding:9,borderRadius:7,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
+    <b style={{fontSize:12}}><ShieldAlert size={14} style={{verticalAlign:'middle'}}/> Connection assessment: {result.connectionReady?'CWMP enabled; ACS endpoint exists':'Not ready for RouterGuard connection'}</b>
+    {result.warnings.map((warning,index)=><small key={index}>{warning}</small>)}
+   </div>
+  </>}
+ </section>;
+}
