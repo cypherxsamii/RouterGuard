@@ -15,7 +15,7 @@ import { assessCwmpEnrollmentEvidence } from "./router-cwmp-evidence.mjs";
 import { normalizeTr181HostInventory } from "./router-cwmp-hosts.mjs";
 import { normalizeTr181TrafficCounters } from "./router-cwmp-traffic.mjs";
 import { calculateTr181TrafficRates } from "./router-cwmp-traffic-rates.mjs";
-import { normalizeTr098WifiInventoryCounts, normalizeTr181WifiInventoryCounts } from "./router-cwmp-wifi.mjs";
+import { buildTr098WifiMetadataParameterPaths, buildTr181WifiMetadataParameterPaths, normalizeTr098WifiInventoryCounts, normalizeTr181WifiInventoryCounts, normalizeWifiMetadata } from "./router-cwmp-wifi.mjs";
 
 interface Env extends GmailEnv {
   DB: D1Database;
@@ -451,9 +451,9 @@ export default {
   return cwmpUnauthorizedResponse();
  };
  const credentials=parseBasicAuthorization(request.headers.get("authorization"));if(!credentials)return await rejectUnauthorized();
- type CwmpEnrollmentRow={id:string;account_id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null;rpc_profile:"igd"|"device2";rpc_kind:"device_info"|"hosts_count"|"hosts"|"traffic"|"wifi";rpc_host_count:number;rpc_host_interface_index:number;rpc_host_interface_queue:string;connected_hosts_json:string|null;traffic_counters_json:string|null;traffic_counters_updated_at:string|null;traffic_counters_status:"not_requested"|"pending"|"available"|"empty"|"unsupported"|"error";wifi_inventory_json:string|null;wifi_inventory_updated_at:string|null;wifi_inventory_status:"not_requested"|"pending"|"available"|"unsupported"|"error"};
+ type CwmpEnrollmentRow={id:string;account_id:string;secret_hash:string;expected_manufacturer:string;expected_product_class:string;expected_serial_number:string|null;observed_serial_number:string|null;status:string;expires_at:string;rpc_state:"idle"|"queued"|"awaiting_response";rpc_id:string|null;rpc_namespace:string|null;rpc_started_at:string|null;rpc_profile:"igd"|"device2";rpc_kind:"device_info"|"hosts_count"|"hosts"|"traffic"|"wifi"|"wifi_metadata";rpc_host_count:number;rpc_host_interface_index:number;rpc_host_interface_queue:string;connected_hosts_json:string|null;traffic_counters_json:string|null;traffic_counters_updated_at:string|null;traffic_counters_status:"not_requested"|"pending"|"available"|"empty"|"unsupported"|"error";wifi_inventory_json:string|null;wifi_inventory_updated_at:string|null;wifi_inventory_status:"not_requested"|"pending"|"available"|"unsupported"|"error";wifi_inventory_json:string|null;wifi_metadata_json:string|null;wifi_metadata_updated_at:string|null;wifi_metadata_status:"not_requested"|"pending"|"available"|"unsupported"|"error"};
  let enrollment:CwmpEnrollmentRow|null=null;
- try{enrollment=await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status,wifi_inventory_json,wifi_inventory_updated_at,wifi_inventory_status FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
+ try{enrollment=await env.DB.prepare("SELECT id,account_id,secret_hash,expected_manufacturer,expected_product_class,expected_serial_number,observed_serial_number,status,expires_at,rpc_state,rpc_id,rpc_namespace,rpc_started_at,rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status,wifi_inventory_json,wifi_inventory_updated_at,wifi_inventory_status,wifi_metadata_json,wifi_metadata_updated_at,wifi_metadata_status FROM router_cwmp_enrollments WHERE username=? AND status IN ('pending','connected') AND expires_at>? LIMIT 1").bind(credentials.username,new Date().toISOString()).first<CwmpEnrollmentRow>();}catch{return new Response("CWMP service migration is not applied.",{status:503,headers:{"cache-control":"no-store"}});}
  if(!enrollment||!(await verifyCwmpSecret(credentials.password,enrollment.secret_hash)))return await rejectUnauthorized();
  const quotaNow = new Date().toISOString();
  if (await retireCwmpEnrollmentsOverEntitlement(env, quotaNow, enrollment.account_id)) {
@@ -521,8 +521,24 @@ export default {
  };
  const finishWifiInventory=async(status:"available"|"unsupported"|"error",wifiJson:string|null=null):Promise<Response>=>{
   const completedAt=new Date().toISOString();
-  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET wifi_inventory_json=?,wifi_inventory_updated_at=?,wifi_inventory_status=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,rpc_host_interface_index=1,rpc_host_interface_queue='[]',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='wifi' AND status IN ('pending','connected') AND expires_at>?").bind(wifiJson,completedAt,status,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
+  let metadataPaths:string[]=[];
+  if(status==="available"&&wifiJson){
+   try{const counts=JSON.parse(wifiJson) as Record<string,unknown>;const raw=enrollment!.rpc_profile==="igd"?buildTr098WifiMetadataParameterPaths(counts as Record<string,string>):buildTr181WifiMetadataParameterPaths(counts as Record<string,string>);metadataPaths=raw.slice(0,160);}catch{metadataPaths=[];}
+  }
+  if(metadataPaths.length){
+   const nextId="rg-"+crypto.randomUUID().replace(/-/g,"");
+   const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET wifi_inventory_json=?,wifi_inventory_updated_at=?,wifi_inventory_status=?,wifi_metadata_status='pending',rpc_state='queued',rpc_id=?,rpc_namespace=COALESCE(rpc_namespace,'urn:dslforum-org:cwmp-1-0'),rpc_started_at=?,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='wifi' AND status IN ('pending','connected') AND expires_at>?").bind(wifiJson,completedAt,status,nextId,completedAt,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
+   if((completed.meta?.changes??0)!==1)return new Response("CWMP Wi-Fi response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
+   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
+  }
+  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET wifi_inventory_json=?,wifi_inventory_updated_at=?,wifi_inventory_status=?,wifi_metadata_json=NULL,wifi_metadata_updated_at=?,wifi_metadata_status='unsupported',rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,rpc_host_interface_index=1,rpc_host_interface_queue='[]',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='wifi' AND status IN ('pending','connected') AND expires_at>?").bind(wifiJson,completedAt,status,completedAt,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
   if((completed.meta?.changes??0)!==1)return new Response("CWMP Wi-Fi response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
+  return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
+ };
+ const finishWifiMetadata=async(status:"available"|"unsupported"|"error",metadataJson:string|null=null):Promise<Response>=>{
+  const completedAt=new Date().toISOString();
+  const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET wifi_metadata_json=?,wifi_metadata_updated_at=?,wifi_metadata_status=?,rpc_state='idle',rpc_id=NULL,rpc_namespace=NULL,rpc_started_at=NULL,rpc_profile='igd',rpc_kind='device_info',rpc_host_count=0,rpc_host_interface_index=1,rpc_host_interface_queue='[]',updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='wifi_metadata' AND status IN ('pending','connected') AND expires_at>?").bind(metadataJson,completedAt,status,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
+  if((completed.meta?.changes??0)!==1)return new Response("CWMP Wi-Fi metadata response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  };
  const maxCwmpBodyBytes=65536;
@@ -567,7 +583,7 @@ export default {
    const pollAt=new Date().toISOString();
    const claim=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='awaiting_response',updated_at=? WHERE id=? AND rpc_state='queued' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?").bind(pollAt,enrollment.id,enrollment.rpc_id,pollAt).run();
    if((claim.meta?.changes??0)!==1)return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
-   return new Response(buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1),{status:200,headers:{"content-type":"text/xml; charset=utf-8","cache-control":"no-store"}});
+   let metadataPaths:string[]=[];if(enrollment.rpc_kind==="wifi_metadata"){try{const counts=JSON.parse(enrollment.wifi_inventory_json||"{}") as Record<string,string>;metadataPaths=enrollment.rpc_profile==="igd"?buildTr098WifiMetadataParameterPaths(counts):buildTr181WifiMetadataParameterPaths(counts);}catch{return new Response("Wi-Fi metadata inventory is unavailable.",{status:409,headers:{"cache-control":"no-store"}});}}return new Response(buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1,metadataPaths),{status:200,headers:{"content-type":"text/xml; charset=utf-8","cache-control":"no-store"}});
   }
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  }
@@ -585,6 +601,7 @@ export default {
   if(enrollment.rpc_state!=="awaiting_response"||!enrollment.rpc_id)return new Response("Unexpected CWMP fault.",{status:409,headers:{"cache-control":"no-store"}});
   try{if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");parseCwmpFaultResponse(xml);}catch{return new Response("Mismatched or invalid CWMP fault response.",{status:400,headers:{"cache-control":"no-store"}});}
   if(enrollment.rpc_kind==="traffic")return await finishTrafficInventory("unsupported");
+  if(enrollment.rpc_kind==="wifi_metadata")return await finishWifiMetadata("unsupported");
   if(enrollment.rpc_kind==="wifi"&&enrollment.rpc_profile==="device2")return await queueWifiIgdFallback();
   if(enrollment.rpc_kind==="wifi")return await finishWifiInventory("unsupported");
   if(enrollment.rpc_kind==="device_info"&&enrollment.rpc_profile==="igd")return await queueDevice2Fallback();
@@ -597,7 +614,7 @@ export default {
   let values:Record<string,string>;
   try{
    if(readCwmpHeaderId(xml)!==enrollment.rpc_id)throw new Error("id mismatch");
-   const mode=enrollment.rpc_kind==="traffic"?"traffic":enrollment.rpc_kind==="wifi"?"wifi":enrollment.rpc_kind==="hosts"?"hosts":enrollment.rpc_kind==="hosts_count"?"hosts_count":"device_info";
+   const mode=enrollment.rpc_kind==="traffic"?"traffic":(enrollment.rpc_kind==="wifi"||enrollment.rpc_kind==="wifi_metadata")?"wifi":enrollment.rpc_kind==="hosts"?"hosts":enrollment.rpc_kind==="hosts_count"?"hosts_count":"device_info";
    values=parseCwmpParameterValuesResponse(xml,mode);
   }catch{return new Response("Invalid or mismatched CWMP RPC response.",{status:400,headers:{"cache-control":"no-store"}});}
   if(enrollment.rpc_kind==="traffic"){
@@ -612,6 +629,10 @@ export default {
     const inventory=enrollment.rpc_profile==="igd"?normalizeTr098WifiInventoryCounts(values):normalizeTr181WifiInventoryCounts(values);
     return await finishWifiInventory("available",JSON.stringify(inventory));
    }catch{return enrollment.rpc_profile==="device2"?await queueWifiIgdFallback():await finishWifiInventory("unsupported");}
+  }
+  if(enrollment.rpc_kind==="wifi_metadata"){
+   try{return await finishWifiMetadata("available",JSON.stringify(normalizeWifiMetadata(values,enrollment.rpc_profile)));}
+   catch{return await finishWifiMetadata("unsupported");}
   }
 
   if(enrollment.rpc_kind==="hosts_count"){
