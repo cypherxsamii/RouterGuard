@@ -26,12 +26,12 @@ export function inspectHuaweiConfigText(input) {
   if (typeof input !== "string" || !input.trim()) throw new Error("The selected file is empty.");
   if (new TextEncoder().encode(input).byteLength > MAX_CONFIG_BYTES) throw new Error("Configuration file exceeds the 5 MB local inspection limit.");
   if (/<!DOCTYPE|<!ENTITY/i.test(input)) throw new Error("DTD/entity declarations are not accepted for local inspection.");
-  const xml = input.replace(/<!--[\\s\\S]*?-->/g, "");
-  if (!/^\\s*<\\?xml[\\s\\S]*?\\?>\\s*<InternetGatewayDevice(?:\\s|>)/i.test(xml) &&
-      !/^\\s*<InternetGatewayDevice(?:\\s|>)/i.test(xml)) {
+  const xml = input.replace(/<!--[\s\S]*?-->/g, "");
+  if (!/^\s*<\?xml[\s\S]*?\?>\s*<InternetGatewayDevice(?:\s|>)/i.test(xml) &&
+      !/^\s*<InternetGatewayDevice(?:\s|>)/i.test(xml)) {
     throw new Error("This does not look like a supported Huawei InternetGatewayDevice configuration-tree export.");
   }
-  const sectionMatch = xml.match(/<ManagementServer\\b([^>]*)\\/?>(?:([\\s\\S]*?)<\\/ManagementServer\\s*>)?/i);
+  const sectionMatch = xml.match(/<ManagementServer\b([^>]*)\/?>(?:([\s\S]*?)<\/ManagementServer\s*>)?/i);
   if (!sectionMatch) throw new Error("The Huawei ManagementServer / TR-069 section was not found in this export.");
   const attrs = sectionMatch[1] || "";
   const body = sectionMatch[2] || "";
@@ -39,7 +39,7 @@ export function inspectHuaweiConfigText(input) {
   const cwmp = normalizeBoolean(read("EnableCWMP"));
   const periodicInform = normalizeBoolean(read("PeriodicInformEnable"));
   const rawInterval = read("PeriodicInformInterval");
-  const interval = rawInterval !== null && /^\\d{1,9}$/.test(rawInterval) ? Number(rawInterval) : null;
+  const interval = rawInterval !== null && /^\d{1,9}$/.test(rawInterval) ? Number(rawInterval) : null;
   const acsUrl = read("URL");
   return {
     format: "huawei-internet-gateway-device",
