@@ -8,6 +8,6 @@ export function buildInformResponse(cwmpId: string, cwmpNamespace: string): stri
 export function cwmpUnauthorizedResponse(): Response;
 
 export function parseCwmpParameterValuesResponse(xml: string, mode?: "device_info" | "hosts" | "hosts_count" | "traffic" | "wifi"): Record<string, string>;
-export function buildGetParameterValuesRequest(cwmpId: string, cwmpNamespace: string, profile?: 'igd' | 'device2', requestType?: 'device_info' | 'hosts_count' | 'hosts' | 'traffic' | 'wifi', hostCount?: number, hostInterfaceIndex?: number): string;
+export function buildGetParameterValuesRequest(cwmpId: string, cwmpNamespace: string, profile?: 'igd' | 'device2', requestType?: 'device_info' | 'hosts_count' | 'hosts' | 'traffic' | 'wifi' | 'wifi_metadata', hostCount?: number, hostInterfaceIndex?: number, wifiMetadataPaths?: string[]): string;
 export function readCwmpHeaderId(xml: string): string;
 export function parseCwmpFaultResponse(xml: string): true;
