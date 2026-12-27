@@ -14,6 +14,17 @@ test("Huawei config inspection extracts safe CWMP fields without exposing the AC
   assert.equal(JSON.stringify(result).includes("private.example"), false);
 });
 
+test("CWMP auxiliary credentials and connection-request fields are exposed only as booleans", () => {
+  const result = inspectHuaweiConfigText(xml('EnableCWMP="0" PeriodicInformEnable="1" PeriodicInformInterval="43200" URL="" Username="acs-user" Password="secret-value" ConnectionRequestURL="" ConnectionRequestUsername="cr-user" ConnectionRequestPassword="cr-secret" STUNEnable="0"'));
+  assert.equal(result.acsUsernameConfigured, true);
+  assert.equal(result.acsPasswordConfigured, true);
+  assert.equal(result.connectionRequestUrlConfigured, false);
+  assert.equal(result.connectionRequestCredentialsConfigured, true);
+  assert.equal(result.stun, "disabled");
+  const serialized = JSON.stringify(result);
+  for (const secret of ["acs-user", "secret-value", "cr-user", "cr-secret"]) assert.equal(serialized.includes(secret), false);
+});
+
 test("disabled CWMP never reports the backup as connection-ready", () => {
   const result = inspectHuaweiConfigText(xml('EnableCWMP="0" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"'));
   assert.equal(result.connectionReady, false);
