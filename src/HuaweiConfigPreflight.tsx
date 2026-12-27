@@ -46,7 +46,9 @@ export default function HuaweiConfigPreflight(){
       ? <><strong>The ACS address is missing from this backup.</strong><span>Do not enter a new ACS address until you have confirmed the field is customer-controlled, the ISP permits the change, and you have a tested backup restore path.</span></>
       : result.periodicInform!=='enabled'
        ? <><strong>Periodic Inform is not enabled in this backup.</strong><span>Confirm with the ISP or authorized administrator whether the router is allowed to initiate scheduled ACS contact before changing this setting.</span></>
-       : <><strong>Backup indicators are present, but live connectivity is unverified.</strong><span>Continue only with an authorized physical test and verify HTTPS, authentication, exact router identity, and a working rollback plan.</span></>}
+       : !result.connectionRequestCredentialsConfigured
+        ? <><strong>Connection Request credentials are not both present in this backup.</strong><span>Some router firmware requires these separate ACS-to-router callback credentials before it will accept the settings. RouterGuard does not currently provide that callback or those credentials. Do not invent values or reuse ACS login credentials. Ask the ISP or router administrator whether these fields are optional on this exact firmware; if they are required, stop and leave the settings unchanged.</span></>
+        : <><strong>Backup indicators are present, but live connectivity is unverified.</strong><span>Continue only with an authorized physical test and verify HTTPS, authentication, exact router identity, and a working rollback plan.</span></>}
     <span>Before any change, preserve the original backup privately and confirm that internet, voice, TV, firmware updates and ISP remote support will not be disrupted. If rollback or service impact is unclear, stop.</span>
    </div>
   </>}
