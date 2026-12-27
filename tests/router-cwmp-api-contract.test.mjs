@@ -218,7 +218,7 @@ test('expired and revoked CWMP enrollments never return cached device informatio
   const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson"));
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt"));
-  const bindSection = getRoute.split(').bind(')[1]?.split(').all()')[0] ?? '';
+  const bindSection = getRoute.slice(getRoute.lastIndexOf(').bind(') + ').bind('.length).split(').all()')[0] ?? '';
   assert.ok(bindSection.includes('snapshotCutoff'));
   assert.ok(bindSection.includes('snapshotNow'));
   assert.ok(bindSection.includes('session.user.id'));
