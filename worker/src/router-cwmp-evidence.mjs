@@ -2,8 +2,6 @@ function normalize(value) {
   return typeof value === "string" ? value.trim().toLowerCase().replace(/[^a-z0-9]/g, "") : "";
 }
 
-// Remove only recognized legal-entity suffixes. Arbitrary vendor prefixes
-// are not accepted as equivalent manufacturer identities.
 function normalizeManufacturer(value) {
   let normalized = normalize(value);
   const legalSuffixes = [
@@ -23,7 +21,7 @@ function normalizeManufacturer(value) {
 
 function parseTimestamp(value) {
   if (typeof value !== "string" ||
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value)) {
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
     return Number.NaN;
   }
   return Date.parse(value);
@@ -62,7 +60,6 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
     reasons.push("Router-reported manufacturer does not match the enrollment.");
   }
   if (!observedProductClass || observedProductClass !== expectedProductClass) reasons.push("Router-reported product class does not match the enrollment.");
-  // Both serials are required; a missing expected serial is never a wildcard.
   if (!observedSerial || !expectedSerial || observedSerial !== expectedSerial) {
     reasons.push("Router serial identity is missing or does not exactly match the enrolled serial.");
   }
