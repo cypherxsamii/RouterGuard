@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { buildTr181WifiMetadataParameterPaths, buildTr098WifiMetadataParameterPaths } from "./router-cwmp-wifi.mjs";
 import { buildGetParameterValuesRequest, buildInformResponse, matchesCwmpIdentity, parseBasicAuthorization, parseCwmpFaultResponse, parseCwmpInform, parseCwmpParameterValuesResponse, readCwmpHeaderId } from "./router-cwmp.mjs";
 
 const inform = (overrides = {}) => {
@@ -753,4 +754,26 @@ test("host-count parser accepts bounded TR-098 LAN interfaces 1 through 4",()=>{
  const xml='<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cwmp="urn:dslforum-org:cwmp-1-0"><soap:Body><cwmp:GetParameterValuesResponse><ParameterList>'+rows+'</ParameterList></cwmp:GetParameterValuesResponse></soap:Body></soap:Envelope>';
  const parsed=parseCwmpParameterValuesResponse(xml,"hosts_count");
  assert.equal(parsed["InternetGatewayDevice.LANDevice.4.Hosts.HostNumberOfEntries"],"3");
+});
+
+
+test("Wi-Fi metadata request paths are bounded and exclude credential material", () => {
+  const tr181 = buildTr181WifiMetadataParameterPaths({
+    "Device.WiFi.RadioNumberOfEntries": "99",
+    "Device.WiFi.SSIDNumberOfEntries": "999",
+    "Device.WiFi.AccessPointNumberOfEntries": "999"
+  });
+  assert.equal(tr181.length, 8 * 4 + 32 * 2 + 32 * 2);
+  assert.ok(tr181.includes("Device.WiFi.Radio.1.Channel"));
+  assert.ok(tr181.includes("Device.WiFi.Radio.8.OperatingFrequencyBand"));
+  assert.ok(tr181.includes("Device.WiFi.SSID.32.Status"));
+  assert.ok(tr181.includes("Device.WiFi.AccessPoint.32.Enable"));
+  assert.ok(tr181.every((path) => !/(?:Password|Passphrase|PreSharedKey|KeyPassphrase|WEPKey|Secret|Credential)/i.test(path)));
+  assert.equal(tr181.some((path) => /\.33\./.test(path)), false);
+  const tr098 = buildTr098WifiMetadataParameterPaths({
+    "InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries": "40"
+  });
+  assert.equal(tr098.length, 32 * 3);
+  assert.ok(tr098.includes("InternetGatewayDevice.LANDevice.1.WLANConfiguration.32.Channel"));
+  assert.equal(tr098.some((path) => /(?:Password|Key|PreShared)/i.test(path)), false);
 });
