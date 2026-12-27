@@ -406,3 +406,14 @@ test('CWMP ACS queues, persists and exposes bounded authenticated TR-181 traffic
   assert.ok(ui.includes('cumulative counters'));
   assert.ok(ui.includes('Display limited to 16'));
 });
+
+test('readiness reports CWMP schema independently and blocks ACS readiness when its migrations are missing', () => {
+  const route = worker.split('if (url.pathname === "/ready" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/acs")')[0] ?? '';
+  assert.ok(route.includes('let cwmpSchemaReady = false'));
+  assert.ok(route.includes('requiredCwmpColumns'));
+  assert.ok(route.includes('router_cwmp_enrollments'));
+  assert.ok(route.includes('router_cwmp_auth_attempts'));
+  assert.ok(route.includes('cwmpSchema: cwmpSchemaReady'));
+  assert.ok(route.includes('databaseReady && cwmpSchemaReady && authReady'));
+  assert.ok(route.includes('cwmpSchemaReady = false'));
+});
