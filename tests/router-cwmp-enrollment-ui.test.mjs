@@ -141,3 +141,12 @@ test('traffic trends break continuity when browser polling leaves a long samplin
  assert.ok(component.includes('previousTimestamp=null;'));
  assert.ok(component.includes('const validTimestamps=timestamps.filter(Number.isFinite);'));
 });
+
+
+test('Huawei onboarding separates private backup recovery from ACS credential setup',()=>{
+ assert.ok(component.includes('Backup and connection are separate.'));
+ assert.ok(component.includes('it is not an ACS credential'));
+ assert.ok(component.includes('RouterGuard will not restore or apply it'));
+ assert.ok(component.includes('use the ACS credentials generated below'));
+ assert.ok(component.includes('The backup itself cannot connect the router.'));
+});
