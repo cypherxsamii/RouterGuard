@@ -23,11 +23,11 @@ test('CWMP Connection Request remains design-only until SSRF and reachability ga
 test('CWMP ACS never fetches a router-supplied Connection Request URL', () => {
   const acsRoute = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
   assert.ok(acsRoute.length > 0, 'the authenticated CWMP ACS route must exist');
-  assert.equal(/\\bfetch\\s*\\(/.test(acsRoute), false, 'ACS must not make outbound network requests');
+  assert.equal(/\bfetch\s*\(/.test(acsRoute), false, 'ACS must not make outbound network requests');
   assert.equal(/ConnectionRequestURL|connectionRequestUrl|connection_request_url/i.test(worker), false,
     'router-supplied callback URLs must not enter the Worker request path');
   assert.equal(worker.includes('/api/router/cwmp/connection-request'), false,
     'no ACS-to-CPE callback endpoint may be exposed before the security design is implemented');
-  assert.equal(/\\bfetch\\s*\\(/.test(cwmp), false,
+  assert.equal(/\bfetch\s*\(/.test(cwmp), false,
     'CWMP parsing and credential helpers must remain free of network access');
 });
