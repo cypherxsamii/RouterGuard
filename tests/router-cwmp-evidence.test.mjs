@@ -76,3 +76,20 @@ test('DeviceInfo manufacturer must agree with the authenticated Inform identity'
   assert.equal(result.channelStatus, 'not_ready');
   assert.ok(result.reasons.some((reason) => reason.includes('manufacturer')));
 });
+
+
+test('invalid calendar and clock timestamps never authenticate CWMP identity evidence', () => {
+  for (const lastInformAt of [
+    '2026-02-31T17:00:00.000Z',
+    '2026-13-01T17:00:00.000Z',
+    '2026-12-27T24:00:00.000Z',
+    '2026-12-27T17:60:00.000Z',
+    '2026-12-27T17:00:60.000Z',
+    '2026-12-27T17:00:00+25:00',
+    '2026-12-27T17:00:00+05:99'
+  ]) {
+    const result = assessCwmpEnrollmentEvidence({ ...valid, lastInformAt }, now);
+    assert.equal(result.channelStatus, 'not_ready', lastInformAt);
+    assert.equal(result.routerControlAuthorized, false);
+  }
+});
