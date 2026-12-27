@@ -18,7 +18,7 @@ export default function HuaweiConfigPreflight(){
  const row={display:'flex',justifyContent:'space-between',gap:12,fontSize:13,padding:'6px 0',borderBottom:'1px solid var(--border,rgba(148,163,184,.2))'};
  return <section style={{display:'grid',gap:9,padding:12,border:'1px solid var(--border,#64748b)',borderRadius:9}} aria-live="polite">
   <div style={{display:'flex',alignItems:'center',gap:7}}><FileSearch size={17}/><b>Huawei configuration backup · local inspection</b></div>
-  <p style={{margin:0,fontSize:12}}>Select the saved <code>hw_ctree.xml</code> file. RouterGuard validates the XML structure and required fields locally in this browser; the file and its secrets are never uploaded or saved.</p>
+  <p style={{margin:0,fontSize:12}}>Select the saved <code>hw_ctree.xml</code> file. This is not a router connection, restore, or firmware update. RouterGuard checks backup fields locally in this browser; the file and its secrets are never uploaded or saved.</p>
   <label className="outline" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,padding:9,borderRadius:7,cursor:'pointer',width:'fit-content'}}>
    <FileSearch size={15}/>{busy?'Inspecting locally…':'Choose Huawei XML backup'}
    <input type="file" accept=".xml,text/xml,application/xml" disabled={busy} hidden onChange={e=>{const file=e.target.files?.[0];e.target.value='';void inspect(file)}}/>
@@ -28,6 +28,7 @@ export default function HuaweiConfigPreflight(){
    <div style={row}><b>CWMP / TR-069</b><strong>{result.cwmp}</strong></div>
    <div style={row}><b>Periodic Inform</b><strong>{result.periodicInform}</strong></div>
    <div style={row}><b>Inform interval</b><strong>{result.periodicInformIntervalSeconds===null?'Not detected':result.periodicInformIntervalSeconds.toLocaleString()+' seconds'}</strong></div>
+   <div style={row}><b>Live ACS connection</b><strong>Not checked by backup inspection</strong></div>
    <div style={row}><b>ACS URL</b><strong>{result.acsUrlConfigured?'Already configured (value hidden)':'Not configured'}</strong></div>
    <div style={row}><b>ACS login fields</b><strong>{result.acsUsernameConfigured&&result.acsPasswordConfigured?'Both present':result.acsUsernameConfigured?'Username only':result.acsPasswordConfigured?'Password only':'Blank'}</strong></div>
    <div style={row}><b>Connection Request URL</b><strong>{result.connectionRequestUrlConfigured?'Configured (value hidden)':'Not configured'}</strong></div>
