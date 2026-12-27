@@ -629,12 +629,19 @@ function isAllowedTr181TrafficParameter(name) {
   return Boolean(match && Number(match[1]) >= 1 && Number(match[1]) <= 16);
 }
 function isAllowedTr181WifiParameter(name) {
-  return name === "Device.WiFi.RadioNumberOfEntries" ||
-    name === "Device.WiFi.SSIDNumberOfEntries" ||
-    name === "Device.WiFi.AccessPointNumberOfEntries";
+  if (name === "Device.WiFi.RadioNumberOfEntries" ||
+      name === "Device.WiFi.SSIDNumberOfEntries" ||
+      name === "Device.WiFi.AccessPointNumberOfEntries") return true;
+  const match = typeof name === "string" && name.match(/^Device\.WiFi\.(Radio\.(\d+)\.(Enable|Status|Channel|OperatingFrequencyBand)|SSID\.(\d+)\.(Enable|Status)|AccessPoint\.(\d+)\.(Enable|Status))$/);
+  if (!match) return false;
+  const index = Number(match[2] || match[4] || match[6]);
+  const maximum = match[2] ? 8 : 32;
+  return Number.isInteger(index) && index >= 1 && index <= maximum;
 }
 function isAllowedTr098WifiParameter(name) {
-  return name === "InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries";
+  if (name === "InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries") return true;
+  const match = typeof name === "string" && name.match(/^InternetGatewayDevice\.LANDevice\.1\.WLANConfiguration\.(\d+)\.(Enable|Status|Channel)$/);
+  return Boolean(match && Number(match[1]) >= 1 && Number(match[1]) <= 32);
 }
 
 export function buildGetParameterValuesRequest(cwmpId, cwmpNamespace, profile = "igd", requestType = "device_info", hostCount = 64, hostInterfaceIndex = 1) {
