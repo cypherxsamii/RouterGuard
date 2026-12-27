@@ -46,7 +46,7 @@ test("HS8145C5 may offer only a guarded device-initiated CWMP setup candidate", 
 
 
 test("HS8145C5 callback requirement is enforced by the Worker before credential creation", () => {
-  const exact = registry.match(/unverifiedReportedModelIntegration\("huawei-hs8145c5"[\\s\\S]*?\\n  },/);
+  const exact = registry.match(/unverifiedReportedModelIntegration\("huawei-hs8145c5"[\s\S]*?\n  },/);
   assert.ok(exact, "exact HS8145C5 integration must exist");
   assert.ok(registry.includes("requiresConnectionRequestCallback?: boolean;"));
   assert.ok(exact[0].includes("requiresConnectionRequestCallback: true"));
