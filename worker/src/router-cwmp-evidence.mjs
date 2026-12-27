@@ -2,6 +2,23 @@ function normalize(value) {
   return typeof value === "string" ? value.trim().toLowerCase().replace(/[^a-z0-9]/g, "") : "";
 }
 
+function normalizeManufacturer(value) {
+  let normalized = normalize(value);
+  const legalSuffixes = [
+    "technologiescompanylimited", "technologiescoltd", "technologiescorporation",
+    "technologycoltd", "companylimited", "corporation", "incorporated",
+    "colimited", "coltd", "limited", "technologies", "technology",
+    "company", "corp", "inc", "ltd"
+  ];
+  for (const suffix of legalSuffixes) {
+    if (normalized.endsWith(suffix) && normalized.length > suffix.length) {
+      normalized = normalized.slice(0, -suffix.length);
+      break;
+    }
+  }
+  return normalized;
+}
+
 function parseTimestamp(value) {
   if (typeof value !== "string" ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) {
@@ -15,8 +32,8 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
   const status = enrollment?.status;
   const lastInformAt = parseTimestamp(enrollment?.lastInformAt);
   const expiresAt = parseTimestamp(enrollment?.expiresAt);
-  const observedManufacturer = normalize(enrollment?.observedManufacturer);
-  const expectedManufacturer = normalize(enrollment?.manufacturer);
+  const observedManufacturer = normalizeManufacturer(enrollment?.observedManufacturer);
+  const expectedManufacturer = normalizeManufacturer(enrollment?.manufacturer);
   const observedProductClass = normalize(enrollment?.observedProductClass);
   const expectedProductClass = normalize(enrollment?.productClass);
   const observedSerial = normalize(enrollment?.serialNumber);
@@ -39,15 +56,10 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
   } else if (Number.isFinite(lastInformAt) && expiresAt <= lastInformAt) {
     reasons.push("The CWMP enrollment expiry must be later than its authenticated Inform observation.");
   }
-  const manufacturerMatches = observedManufacturer && expectedManufacturer &&
-    (observedManufacturer === expectedManufacturer ||
-      (expectedManufacturer.length >= 5 && observedManufacturer.startsWith(expectedManufacturer)) ||
-      (observedManufacturer.length >= 5 && expectedManufacturer.startsWith(observedManufacturer)));
-  if (!manufacturerMatches) reasons.push("Router-reported manufacturer does not match the enrollment.");
+  if (!observedManufacturer || !expectedManufacturer || observedManufacturer !== expectedManufacturer) {
+    reasons.push("Router-reported manufacturer does not match the enrollment.");
+  }
   if (!observedProductClass || observedProductClass !== expectedProductClass) reasons.push("Router-reported product class does not match the enrollment.");
-  // A live CWMP channel is not bound to one enrolled physical router unless
-  // both the router-reported serial and the enrollment's expected serial exist
-  // and match. Missing enrollment serials must fail closed, not act as wildcards.
   if (!observedSerial || !expectedSerial || observedSerial !== expectedSerial) {
     reasons.push("Router serial identity is missing or does not exactly match the enrolled serial.");
   }
@@ -64,7 +76,7 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
   if (!Number.isFinite(deviceInfoUpdatedAt) || deviceInfoUpdatedAt > now || now - deviceInfoUpdatedAt > 5 * 60 * 1000) {
     reasons.push("Read-only DeviceInfo is missing, future-dated, or older than five minutes.");
   }
-  if (deviceInfoComplete && normalize(deviceInfo.manufacturer) !== observedManufacturer) {
+  if (deviceInfoComplete && normalizeManufacturer(deviceInfo.manufacturer) !== observedManufacturer) {
     reasons.push("Read-only DeviceInfo manufacturer does not match the authenticated Inform identity.");
   }
 
