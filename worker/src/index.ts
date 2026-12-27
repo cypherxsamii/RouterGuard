@@ -360,6 +360,7 @@ export default {
 
     if (url.pathname === "/ready" && request.method === "GET") {
       let databaseReady = false;
+      let cwmpSchemaReady = false;
       try {
         const requiredColumns: Record<string, string[]> = {
           user: ["id", "name", "email", "emailVerified", "role", "twoFactorEnabled"],
@@ -372,6 +373,17 @@ export default {
           activation_keys: ["id", "key_hash", "max_activations", "max_routers", "activation_count"],
           support_requests: ["id", "account_id", "kind", "created_at"],
           account_security_events: ["id", "account_id", "event_type", "severity", "title", "detail", "created_at"],
+        };
+        databaseReady = true;
+        for (const [table, required] of Object.entries(requiredColumns)) {
+          const columns = await env.DB.prepare(`PRAGMA table_info("${table}")`).all<{name:string}>();
+          const available = new Set((columns.results ?? []).map((column) => column.name));
+          if (!required.every((column) => available.has(column))) {
+            databaseReady = false;
+            break;
+          }
+        }
+        const requiredCwmpColumns: Record<string, string[]> = {
           router_cwmp_enrollments: [
             "id", "account_id", "router_profile_id", "username", "secret_hash",
             "expected_manufacturer", "expected_product_class", "expected_serial_number",
@@ -386,17 +398,18 @@ export default {
           ],
           router_cwmp_auth_attempts: ["ip_hash", "window_bucket", "attempts", "created_at"]
         };
-        databaseReady = true;
-        for (const [table, required] of Object.entries(requiredColumns)) {
+        cwmpSchemaReady = true;
+        for (const [table, required] of Object.entries(requiredCwmpColumns)) {
           const columns = await env.DB.prepare(`PRAGMA table_info("${table}")`).all<{name:string}>();
           const available = new Set((columns.results ?? []).map((column) => column.name));
           if (!required.every((column) => available.has(column))) {
-            databaseReady = false;
+            cwmpSchemaReady = false;
             break;
           }
         }
       } catch {
         databaseReady = false;
+        cwmpSchemaReady = false;
       }
       const authReady = Boolean(env.BETTER_AUTH_SECRET && env.BETTER_AUTH_SECRET.length >= 32 && env.BETTER_AUTH_URL && allowedOrigins(env).length > 0);
       const emailReady = Boolean(
@@ -405,12 +418,13 @@ export default {
         env.ROUTERGUARD_LOGO_URL?.trim()
       );
       const signupEnabled = env.ALLOW_PUBLIC_SIGNUP === "true";
-      const ready = databaseReady && authReady && (!signupEnabled || emailReady);
+      const ready = databaseReady && cwmpSchemaReady && authReady && (!signupEnabled || emailReady);
       return json({
         service: "routerguard",
         status: ready ? "ready" : "not-ready",
         checks: {
           databaseSchema: databaseReady,
+          cwmpSchema: cwmpSchemaReady,
           authenticationConfig: authReady,
           emailDeliveryConfigured: emailReady,
           publicSignupEnabled: signupEnabled
