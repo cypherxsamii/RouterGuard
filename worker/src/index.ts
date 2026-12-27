@@ -438,6 +438,7 @@ export default {
  if(url.protocol!=="https:")return new Response("HTTPS required",{status:400,headers:{"cache-control":"no-store"}});
  const rejectUnauthorized=async():Promise<Response>=>{
   const clientIp=request.headers.get("CF-Connecting-IP");
+  if(!clientIp)return new Response("CWMP source identity unavailable.",{status:503,headers:{"cache-control":"no-store"}});
   if(clientIp){
    try{
     const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(clientIp));
