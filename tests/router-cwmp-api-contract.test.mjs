@@ -216,14 +216,18 @@ test('revoking a CWMP enrollment cancels pending RPC work and clears cached rout
 
 test('expired and revoked CWMP enrollments never return cached device information', () => {
   const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
-  assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson"));
-  assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt"));
+  assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? AND device_info_updated_at>=? AND device_info_updated_at<=? THEN device_info_json ELSE NULL END AS deviceInfoJson"));
+  assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? AND device_info_updated_at>=? AND device_info_updated_at<=? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt"));
+  assert.ok(getRoute.includes('deviceInfoCutoff'));
+  assert.ok(getRoute.includes('5 * 60 * 1000'));
   const bindSection = getRoute.slice(getRoute.lastIndexOf(').bind(') + ').bind('.length).split(').all()')[0] ?? '';
   assert.ok(bindSection.includes('snapshotCutoff'));
+  assert.ok(bindSection.includes('deviceInfoCutoff'));
   assert.ok(bindSection.includes('snapshotNow'));
   assert.ok(bindSection.includes('session.user.id'));
   assert.equal((bindSection.match(/snapshotCutoff/g) ?? []).length, 6);
-  assert.equal((bindSection.match(/snapshotNow/g) ?? []).length, 6);
+  assert.equal((bindSection.match(/deviceInfoCutoff/g) ?? []).length, 2);
+  assert.equal((bindSection.match(/snapshotNow/g) ?? []).length, 11);
 });
 
 test('both scheduled and on-demand expiry cleanup erase cached router information and RPC state', () => {
