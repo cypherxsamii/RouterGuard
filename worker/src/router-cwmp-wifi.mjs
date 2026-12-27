@@ -48,23 +48,6 @@ export function buildTr098WifiMetadataParameterPaths(values) {
   }
   return paths;
 }
-const MAX_RADIOS = 8;
-const MAX_SSIDS = 32;
-const MAX_ACCESS_POINTS = 32;
-const COUNT_PATHS = {
-  radios: "Device.WiFi.RadioNumberOfEntries",
-  ssids: "Device.WiFi.SSIDNumberOfEntries",
-  accessPoints: "Device.WiFi.AccessPointNumberOfEntries"
-};
-
-function readCount(value, maximum) {
-  if (typeof value !== "string" || !/^\d{1,5}$/.test(value)) return null;
-  const count = Number(value);
-  return Number.isSafeInteger(count) && count >= 0 && count <= 65535
-    ? { reportedCount: count, boundedCount: Math.min(count, maximum), truncated: count > maximum }
-    : null;
-}
-
 /** Normalize only standard TR-181 Wi-Fi object counts; never request credentials or keys. */
 /** Normalize the standard TR-098 WLANConfiguration table count for legacy IGD devices. */
 export function normalizeTr098WifiInventoryCounts(values) {
