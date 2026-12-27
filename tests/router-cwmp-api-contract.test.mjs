@@ -24,6 +24,19 @@ test('CWMP enrollment requires verified account session, MFA and explicit owner 
   assert.ok(route.includes('serialNumber.length < 1'));
   assert.ok(route.includes('exact router serial number are required'));
 });
+test('CWMP enrollment enforces ACS editability confirmation on the server before creating credentials', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments/revoke"')[0] ?? '';
+  const ownerGate = route.indexOf('body.ownerConfirmed !== true');
+  const acsGate = route.indexOf('body.acsEditableConfirmed !== true');
+  const credentialGeneration = route.indexOf('generateCwmpSecret()');
+  const insert = route.indexOf('INSERT INTO router_cwmp_enrollments');
+  assert.ok(ownerGate >= 0 && acsGate > ownerGate);
+  assert.ok(credentialGeneration > acsGate && insert > acsGate);
+  assert.ok(route.includes('Confirm that the ACS URL field is editable and owner-controlled'));
+  assert.ok(ui.includes('acsEditableConfirmed:true'));
+  assert.ok(ui.includes('!acsEditableConfirmed'));
+});
+
 test('scheduled maintenance retires expired CWMP credentials without deleting enrollment evidence', () => {
   const scheduled = worker.split('async scheduled(')[1]?.split('async fetch(')[0] ?? '';
   const cleanupAt = scheduled.indexOf("UPDATE router_cwmp_enrollments SET status='revoked'");
