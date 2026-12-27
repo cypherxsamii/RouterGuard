@@ -57,3 +57,31 @@ test("unknown booleans and invalid intervals remain unknown", () => {
   assert.equal(result.periodicInformIntervalSeconds, null);
   assert.equal(result.connectionReady, false);
 });
+
+test("malformed and truncated XML exports fail closed", () => {
+  assert.throws(() => inspectHuaweiConfigText("<InternetGatewayDevice><ManagementServer EnableCWMP=\"1\"/>"), /incomplete|mismatched|malformed/i);
+  assert.throws(() => inspectHuaweiConfigText("<InternetGatewayDevice><ManagementServer></InternetGatewayDevice>"), /mismatched/i);
+  assert.throws(() => inspectHuaweiConfigText("<InternetGatewayDevice/><InternetGatewayDevice/>"), /multiple root/i);
+});
+
+test("duplicate ManagementServer sections are rejected as ambiguous", () => {
+  const source = "<InternetGatewayDevice><ManagementServer EnableCWMP=\"1\"/><ManagementServer EnableCWMP=\"0\"/></InternetGatewayDevice>";
+  assert.throws(() => inspectHuaweiConfigText(source), /Multiple ManagementServer/);
+});
+
+test("local file inspection accepts a valid file without uploading it", async () => {
+  const source = xml('EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"');
+  const result = await (await import("../src/huaweiConfigDiagnostic.mjs")).inspectHuaweiConfigFile({
+    size: new TextEncoder().encode(source).byteLength,
+    text: async () => source
+  });
+  assert.equal(result.connectionReady, true);
+  assert.equal(result.acsUrlConfigured, true);
+  assert.equal(JSON.stringify(result).includes("private.example"), false);
+});
+
+test("local file inspection rejects oversized and invalid file objects", async () => {
+  const {inspectHuaweiConfigFile} = await import("../src/huaweiConfigDiagnostic.mjs");
+  await assert.rejects(() => inspectHuaweiConfigFile({size: 5 * 1024 * 1024 + 1, text: async () => ""}), /5 MB/);
+  await assert.rejects(() => inspectHuaweiConfigFile({size: 1}), /Select a configuration XML file/);
+});
