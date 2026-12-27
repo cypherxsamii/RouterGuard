@@ -115,6 +115,7 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  const [message,setMessage]=useState('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');
  const [statusError,setStatusError]=useState('');
  const [issued,setIssued]=useState<IssuedConnection|null>(null);
+ const huaweiConnectionRequestRequired=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase().includes('hs8145c5');
  const [enrollments,setEnrollments]=useState<Enrollment[]>([]);
  const [trafficHistoryCount,setTrafficHistoryCount]=useState(0);
  const [trafficHistorySamples,setTrafficHistorySamples]=useState<TrafficHistorySample[]>([]);
@@ -312,7 +313,8 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
    <label style={{display:'grid',gap:4,fontSize:12}}>Router serial number (required for exact device binding)<input required maxLength={160} value={serialNumber} onChange={event=>setSerialNumber(event.target.value.slice(0,160))} autoComplete="off" placeholder="Enter the serial shown on the router label or admin portal" style={{padding:9,borderRadius:7,border:'1px solid var(--border,#64748b)',background:'transparent',color:'inherit'}}/></label>
    <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12}}><input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>I administer this router and am authorized to configure its TR-069 / ACS connection.</label>
    <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12}}><input type="checkbox" checked={acsEditableConfirmed} onChange={event=>setAcsEditableConfirmed(event.target.checked)}/>I checked the router page: the ACS URL field is editable and this section is under my control. I will not overwrite provider-managed settings.</label>
-   <button type="button" className="outline" onClick={()=>void createEnrollment()} disabled={busy||!confirmed||!acsEditableConfirmed||!serialNumber.trim()}>{busy?'Working…':'Generate RouterGuard ACS credentials'}</button>
+   {huaweiConnectionRequestRequired&&<div role="alert" className="safe" style={{margin:0,fontSize:12}}>This HS8145C5 TR-069 page marks both Connection Request fields as required. RouterGuard does not yet provide the ACS-to-router callback or those credentials, so enrollment is paused for this model rather than issuing credentials that cannot safely be entered. Do not Apply partial settings or reuse the ACS credentials in these fields. Continue only after RouterGuard supports the callback or the ISP confirms those fields can be left empty for your firmware.</div>}
+   <button type="button" className="outline" onClick={()=>void createEnrollment()} disabled={busy||!confirmed||!acsEditableConfirmed||!serialNumber.trim()||huaweiConnectionRequestRequired}>{busy?'Working…':'Generate RouterGuard ACS credentials'}</button>
   </div>}
   {mfaEnabled&&issued&&issued.routerProfileId===profileId&&<div style={{display:'grid',gap:8,padding:10,border:'1px solid var(--border,#64748b)',borderRadius:8}}>
    <b>Unique RouterGuard credentials — copy now</b>
