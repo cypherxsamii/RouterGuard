@@ -29,6 +29,8 @@ A blank ACS URL means the reported periodic-inform setting does not, by itself, 
 
 **Connection Request is a separate channel:** the current RouterGuard endpoint supports device-initiated HTTPS Inform and read-only polling. It does not currently generate Connection Request username/password values or expose an ACS-to-CPE callback endpoint. Do not copy the RouterGuard ACS username/password into the router's Connection Request fields, and do not invent values. If the router firmware requires those fields to be populated before saving ACS settings, stop and obtain the approved values/configuration from the ISP or router administrator.
 
+**Observed HS8145C5 form behavior:** the owner-provided TR-069 screenshot marks both Connection Request username and password as required. Because RouterGuard does not yet implement the ACS-to-CPE callback, the enrollment UI now pauses credential issuance for the HS8145C5 candidate. This guard is based on the observed form, not a universal claim about every HS8145C5 firmware revision. Re-enable enrollment only after callback support is implemented and tested, or after the ISP confirms those fields are optional on the exact firmware.
+
 If the ACS URL field is locked, or is controlled by the ISP, do not bypass the restriction or overwrite provider provisioning. This CWMP path is unavailable unless the owner/ISP authorizes an alternative. If editable, further checks are still required for HTTPS, authentication, Inform identity, and the supported data model. An editable field alone is not proof of compatibility.
 
 ## Customer flow (only after authorization and exact-device checks)
