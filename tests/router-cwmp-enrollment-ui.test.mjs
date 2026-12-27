@@ -150,3 +150,11 @@ test('Huawei onboarding separates private backup recovery from ACS credential se
  assert.ok(component.includes('use the ACS credentials generated below'));
  assert.ok(component.includes('The backup itself cannot connect the router.'));
 });
+
+
+test('CWMP enrollment distinguishes ACS credentials from unsupported Connection Request credentials',()=>{
+ assert.ok(component.includes('Connection Request fields are different.'));
+ assert.ok(component.includes('does not generate Connection Request username/password'));
+ assert.ok(component.includes('Do not copy the ACS credentials into those fields or invent values.'));
+ assert.ok(component.includes('If this router requires Connection Request values before Apply, stop'));
+});
