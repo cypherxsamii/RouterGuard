@@ -30,7 +30,7 @@ export default function HuaweiConfigPreflight(){
    <div style={row}><b>Inform interval</b><strong>{result.periodicInformIntervalSeconds===null?'Not detected':result.periodicInformIntervalSeconds.toLocaleString()+' seconds'}</strong></div>
    <div style={row}><b>ACS URL</b><strong>{result.acsUrlConfigured?'Already configured (value hidden)':'Not configured'}</strong></div>
    <div style={{display:'grid',gap:5,padding:9,borderRadius:7,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
-    <b style={{fontSize:12}}><ShieldAlert size={14} style={{verticalAlign:'middle'}}/> Connection assessment: {result.connectionReady?'CWMP enabled; ACS endpoint exists':'Not ready for RouterGuard connection'}</b>
+    <b style={{fontSize:12}}><ShieldAlert size={14} style={{verticalAlign:'middle'}}/> Backup preflight: {result.connectionReady?'Required CWMP fields detected; live connection not verified':'Required CWMP fields missing or unverified'}</b>
     {result.warnings.map((warning,index)=><small key={index}>{warning}</small>)}
    </div>
   </>}
