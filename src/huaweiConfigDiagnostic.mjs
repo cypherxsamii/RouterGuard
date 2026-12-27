@@ -11,8 +11,54 @@ function readAttribute(tag, name) {
 }
 
 function readElement(xml, name) {
-  const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + name + "\\s*>", "i"));
-  return match ? match[1].replace(/<[^>]*>/g, "").trim() : null;
+  const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([^<>]*)<\\/" + name + "\\s*>", "i"));
+  return match ? match[1].trim() : null;
+}
+
+function validateXmlDocument(xml) {
+  const declaration = xml.match(/^\\s*(<\\?xml\\s+[^?]*\\?>)/i);
+  const withoutDeclaration = declaration
+    ? xml.replace(declaration[0], (match) => " ".repeat(match.length))
+    : xml;
+  if (/<\\?/.test(withoutDeclaration)) throw new Error("Unsupported processing instruction in configuration XML.");
+  const tokens = /<!--[\\s\\S]*?-->|<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s[^<>]*?)?\\/?>|[^<]+|</g;
+  const stack = [];
+  let rootName = null;
+  let offset = 0;
+  for (const match of withoutDeclaration.matchAll(tokens)) {
+    if (match.index !== offset) throw new Error("The configuration XML is malformed.");
+    const token = match[0];
+    offset += token.length;
+    if (token.startsWith("<!--")) {
+      if (token.includes("--", 4) || !token.endsWith("-->")) throw new Error("The configuration XML is malformed.");
+      continue;
+    }
+    if (token.startsWith("<![CDATA[")) {
+      if (stack.length === 0 || !token.endsWith("]]>")) throw new Error("The configuration XML is malformed.");
+      continue;
+    }
+    if (!token.startsWith("<")) {
+      if (stack.length === 0 && token.trim()) throw new Error("The configuration XML is malformed.");
+      continue;
+    }
+    if (token === "<") throw new Error("The configuration XML is malformed.");
+    const closing = token.startsWith("</");
+    const selfClosing = token.endsWith("/>");
+    const name = token.match(/^<\\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
+    if (!name) throw new Error("The configuration XML is malformed.");
+    if (closing) {
+      if (selfClosing || stack.pop() !== name) throw new Error("The configuration XML has mismatched tags.");
+      continue;
+    }
+    if (stack.length === 0) {
+      if (rootName !== null) throw new Error("The configuration XML contains multiple root elements.");
+      rootName = name;
+    }
+    if (!selfClosing) stack.push(name);
+  }
+  if (offset !== withoutDeclaration.length || stack.length !== 0 || rootName !== "InternetGatewayDevice") {
+    throw new Error("The configuration XML is incomplete or does not have an InternetGatewayDevice root.");
+  }
 }
 
 function normalizeBoolean(value) {
@@ -26,12 +72,11 @@ export function inspectHuaweiConfigText(input) {
   if (typeof input !== "string" || !input.trim()) throw new Error("The selected file is empty.");
   if (new TextEncoder().encode(input).byteLength > MAX_CONFIG_BYTES) throw new Error("Configuration file exceeds the 5 MB local inspection limit.");
   if (/<!DOCTYPE|<!ENTITY/i.test(input)) throw new Error("DTD/entity declarations are not accepted for local inspection.");
-  const xml = input.replace(/<!--[\s\S]*?-->/g, "");
-  if (!/^\s*<\?xml[\s\S]*?\?>\s*<InternetGatewayDevice(?:\s|>)/i.test(xml) &&
-      !/^\s*<InternetGatewayDevice(?:\s|>)/i.test(xml)) {
-    throw new Error("This does not look like a supported Huawei InternetGatewayDevice configuration-tree export.");
-  }
-  const sectionMatch = xml.match(/<ManagementServer\b([^>]*)\/?>(?:([\s\S]*?)<\/ManagementServer\s*>)?/i);
+  const xml = input.replace(/<!--[\\s\\S]*?-->/g, "");
+  validateXmlDocument(xml);
+  const sections = [...xml.matchAll(/<ManagementServer\\b[^>]*\\/?\\s*>/gi)];
+  if (sections.length !== 1) throw new Error(sections.length ? "Multiple ManagementServer sections are ambiguous and are not accepted." : "The Huawei ManagementServer / TR-069 section was not found in this export.");
+  const sectionMatch = xml.match(/<ManagementServer\\b([^>]*)\\/?>(?:([\\s\\S]*?)<\\/ManagementServer\\s*>)?/i);
   if (!sectionMatch) throw new Error("The Huawei ManagementServer / TR-069 section was not found in this export.");
   const attrs = sectionMatch[1] || "";
   const body = sectionMatch[2] || "";
@@ -39,7 +84,7 @@ export function inspectHuaweiConfigText(input) {
   const cwmp = normalizeBoolean(read("EnableCWMP"));
   const periodicInform = normalizeBoolean(read("PeriodicInformEnable"));
   const rawInterval = read("PeriodicInformInterval");
-  const interval = rawInterval !== null && /^\d{1,9}$/.test(rawInterval) ? Number(rawInterval) : null;
+  const interval = rawInterval !== null && /^\\d{1,9}$/.test(rawInterval) ? Number(rawInterval) : null;
   const validInterval = Number.isSafeInteger(interval) && interval > 0 ? interval : null;
   const acsUrlConfigured = Boolean(read("URL"));
   const connectionReady = cwmp === "enabled" && periodicInform === "enabled" && validInterval !== null && acsUrlConfigured;
@@ -65,6 +110,6 @@ export function inspectHuaweiConfigText(input) {
 
 export function inspectHuaweiConfigFile(file) {
   if (!file || typeof file.text !== "function") return Promise.reject(new Error("Select a configuration XML file."));
-  if (file.size > MAX_CONFIG_BYTES) return Promise.reject(new Error("Configuration file exceeds the 5 MB local inspection limit."));
+  if (!Number.isFinite(file.size) || file.size > MAX_CONFIG_BYTES) return Promise.reject(new Error("Configuration file exceeds the 5 MB local inspection limit."));
   return file.text().then(inspectHuaweiConfigText);
 }
