@@ -211,7 +211,10 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
  return <section style={{display:'grid',gap:10,padding:14,border:'1px solid var(--border,#334155)',borderRadius:12,marginBottom:14}}>
   <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}><ShieldCheck size={17}/><b>Customer-side secure router connection (TR-069)</b><span style={{fontSize:12,opacity:.75}}>No PC agent / no extra gateway</span></div>
   <p style={{margin:0,fontSize:13}}>The router’s own CWMP client initiates outbound HTTPS to RouterGuard. This is a management connection, not an inline traffic gateway. Exact model/firmware support and editable ACS settings are not yet verified.</p>
-  {manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase().includes('hs8145c5')&&<HuaweiConfigPreflight/>}
+  {manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase().includes('hs8145c5')&&<>
+   <HuaweiConfigPreflight/>
+   <div role="note" style={{padding:10,borderRadius:8,border:'1px solid var(--border,#64748b)',fontSize:12}}><b>Backup and connection are separate.</b> Keep your saved XML backup privately as a recovery copy; it is not an ACS credential and RouterGuard will not restore or apply it. To attempt a connection, use the ACS credentials generated below and enter them in the router’s TR-069 / CWMP / ACS page only if that page is editable and under your control. The backup itself cannot connect the router.</div>
+  </>}
   {!mfaEnabled&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>Enable authenticator-based two-factor authentication in Settings before creating or viewing CWMP enrollment credentials.</div>}
   {mfaEnabled&&active&&<div role="status" style={{padding:10,borderRadius:8,background:'var(--surface-2,rgba(148,163,184,.10))'}}>
    <b>ACS status: {active.status==='connected'?'CWMP credential authenticated; identity evidence assessed separately':'Waiting for the router to contact RouterGuard'}</b>
