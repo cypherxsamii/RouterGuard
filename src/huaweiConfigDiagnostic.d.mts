@@ -4,6 +4,11 @@ export type HuaweiConfigDiagnostic = {
   periodicInform: "enabled" | "disabled" | "unknown";
   periodicInformIntervalSeconds: number | null;
   acsUrlConfigured: boolean;
+  acsUsernameConfigured: boolean;
+  acsPasswordConfigured: boolean;
+  connectionRequestUrlConfigured: boolean;
+  connectionRequestCredentialsConfigured: boolean;
+  stun: "enabled" | "disabled" | "unknown";
   managementServerFound: true;
   safeToRestore: false;
   connectionReady: boolean;
