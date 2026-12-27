@@ -138,14 +138,14 @@ test('CWMP Inform cannot connect or queue work after enrollment expiry races wit
   assert.ok(informUpdate.includes("AND expires_at>?"));
   assert.ok(informUpdate.includes('.bind(pollCooldownCutoff,enrollment.id,identity.manufacturer'));
   assert.ok(informUpdate.includes('enrollment.id,now,identity.serialNumber'));
-  assert.ok(route.includes("MAX(COALESCE(device_info_updated_at,''),COALESCE(connected_hosts_updated_at,''),COALESCE(traffic_counters_updated_at,''))<=?"));
+  assert.ok(route.includes("MAX(COALESCE(device_info_updated_at,''),COALESCE(connected_hosts_updated_at,''),COALESCE(traffic_counters_updated_at,''),COALESCE(wifi_metadata_updated_at,''))<=?"));
   assert.ok(route.indexOf('if((result.meta?.changes??0)!==1)') > informEnd);
 });
 
 test('CWMP polling is throttled to one completed collection cycle per minute without suppressing Inform acknowledgements', () => {
   const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
   assert.ok(route.includes('const pollCooldownCutoff=new Date(Date.parse(now)-60_000).toISOString()'));
-  assert.ok(route.includes("rpc_state='idle' AND MAX(COALESCE(device_info_updated_at,''),COALESCE(connected_hosts_updated_at,''),COALESCE(traffic_counters_updated_at,''))<=?"));
+  assert.ok(route.includes("rpc_state='idle' AND MAX(COALESCE(device_info_updated_at,''),COALESCE(connected_hosts_updated_at,''),COALESCE(traffic_counters_updated_at,''),COALESCE(wifi_metadata_updated_at,''))<=?"));
   assert.ok(route.includes("CASE WHEN (SELECT due FROM poll_due)=1 THEN 'queued' ELSE rpc_state END"));
   assert.ok(route.includes("last_inform_at=?,updated_at=?,inform_count=inform_count+1"));
   assert.ok(route.includes("rpc_host_interface_queue=CASE WHEN (SELECT due FROM poll_due)=1 THEN '[]' ELSE rpc_host_interface_queue END"));
@@ -225,9 +225,9 @@ test('expired and revoked CWMP enrollments never return cached device informatio
   assert.ok(bindSection.includes('deviceInfoCutoff'));
   assert.ok(bindSection.includes('snapshotNow'));
   assert.ok(bindSection.includes('session.user.id'));
-  assert.equal((bindSection.match(/snapshotCutoff/g) ?? []).length, 6);
+  assert.equal((bindSection.match(/snapshotCutoff/g) ?? []).length, 8);
   assert.equal((bindSection.match(/deviceInfoCutoff/g) ?? []).length, 2);
-  assert.equal((bindSection.match(/snapshotNow/g) ?? []).length, 11);
+  assert.equal((bindSection.match(/snapshotNow/g) ?? []).length, 14);
 });
 
 test('both scheduled and on-demand expiry cleanup erase cached router information and RPC state', () => {
@@ -272,7 +272,7 @@ test('CWMP read-only identity polling falls back from legacy IGD to TR-181 Devic
   assert.ok(route.includes('rpc_profile:"igd"|"device2"'));
   assert.ok(route.includes('rpc_kind:"device_info"|"hosts_count"|"hosts"'));
   assert.ok(route.includes('rpc_profile,rpc_kind,rpc_host_count,rpc_host_interface_index,rpc_host_interface_queue,connected_hosts_json,traffic_counters_json,traffic_counters_updated_at,traffic_counters_status,wifi_inventory_json,wifi_inventory_updated_at,wifi_inventory_status FROM router_cwmp_enrollments'));
-  assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1)'));
+  assert.ok(route.includes('buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1,metadataPaths)'));
   assert.ok(route.includes('const queueDevice2Fallback=async()'));
   assert.ok(route.includes("rpc_profile='device2'"));
   assert.ok(route.includes("AND rpc_profile='igd'"));
@@ -286,7 +286,7 @@ test('CWMP RPC timeout, credential expiry and revocation reset the data-model re
   const scheduled = worker.split('async scheduled(')[1]?.split('async fetch(')[0] ?? '';
   const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
   assert.ok(scheduled.includes("rpc_profile='igd'"));
-  assert.ok(route.includes("rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,traffic_counters_status=CASE WHEN rpc_kind='traffic' THEN 'error' ELSE traffic_counters_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=?"));
+  assert.ok(route.includes("rpc_profile='igd',connected_hosts_status=CASE WHEN rpc_kind IN ('hosts_count','hosts') THEN 'error' ELSE connected_hosts_status END,traffic_counters_status=CASE WHEN rpc_kind='traffic' THEN 'error' ELSE traffic_counters_status END,wifi_metadata_status=CASE WHEN rpc_kind='wifi_metadata' THEN 'error' ELSE wifi_metadata_status END,rpc_kind='device_info',rpc_host_count=0,updated_at=? WHERE id=? AND rpc_state=?"));
   assert.ok(route.includes("rpc_profile=CASE WHEN (SELECT due FROM poll_due)=1 THEN 'igd' ELSE rpc_profile END"));
   assert.ok(route.includes("rpc_started_at=CASE WHEN (SELECT due FROM poll_due)=1 THEN ? ELSE rpc_started_at END"));
 });
