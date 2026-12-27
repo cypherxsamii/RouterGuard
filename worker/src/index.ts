@@ -523,7 +523,7 @@ export default {
   const completedAt=new Date().toISOString();
   let metadataPaths:string[]=[];
   if(status==="available"&&wifiJson){
-   try{const counts=JSON.parse(wifiJson) as Record<string,unknown>;const raw=enrollment!.rpc_profile==="igd"?buildTr098WifiMetadataParameterPaths(counts as Record<string,string>):buildTr181WifiMetadataParameterPaths(counts as Record<string,string>);metadataPaths=raw.slice(0,160);}catch{metadataPaths=[];}
+   try{const counts=JSON.parse(wifiJson) as any;const raw=enrollment!.rpc_profile==="igd"?buildTr098WifiMetadataParameterPaths({"InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries":String(counts.wlanConfigurations?.reportedCount??"")}):buildTr181WifiMetadataParameterPaths({"Device.WiFi.RadioNumberOfEntries":String(counts.radios?.reportedCount??""),"Device.WiFi.SSIDNumberOfEntries":String(counts.ssids?.reportedCount??""),"Device.WiFi.AccessPointNumberOfEntries":String(counts.accessPoints?.reportedCount??"")});metadataPaths=raw.slice(0,160);}catch{metadataPaths=[];}
   }
   if(metadataPaths.length){
    const nextId="rg-"+crypto.randomUUID().replace(/-/g,"");
@@ -583,7 +583,7 @@ export default {
    const pollAt=new Date().toISOString();
    const claim=await env.DB.prepare("UPDATE router_cwmp_enrollments SET rpc_state='awaiting_response',updated_at=? WHERE id=? AND rpc_state='queued' AND rpc_id=? AND status IN ('pending','connected') AND expires_at>?").bind(pollAt,enrollment.id,enrollment.rpc_id,pollAt).run();
    if((claim.meta?.changes??0)!==1)return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
-   let metadataPaths:string[]=[];if(enrollment.rpc_kind==="wifi_metadata"){try{const counts=JSON.parse(enrollment.wifi_inventory_json||"{}") as Record<string,string>;metadataPaths=enrollment.rpc_profile==="igd"?buildTr098WifiMetadataParameterPaths(counts):buildTr181WifiMetadataParameterPaths(counts);}catch{return new Response("Wi-Fi metadata inventory is unavailable.",{status:409,headers:{"cache-control":"no-store"}});}}return new Response(buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1,metadataPaths),{status:200,headers:{"content-type":"text/xml; charset=utf-8","cache-control":"no-store"}});
+   let metadataPaths:string[]=[];if(enrollment.rpc_kind==="wifi_metadata"){try{const counts=JSON.parse(enrollment.wifi_inventory_json||"{}") as any;metadataPaths=enrollment.rpc_profile==="igd"?buildTr098WifiMetadataParameterPaths({"InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries":String(counts.wlanConfigurations?.reportedCount??"")}):buildTr181WifiMetadataParameterPaths({"Device.WiFi.RadioNumberOfEntries":String(counts.radios?.reportedCount??""),"Device.WiFi.SSIDNumberOfEntries":String(counts.ssids?.reportedCount??""),"Device.WiFi.AccessPointNumberOfEntries":String(counts.accessPoints?.reportedCount??"")});}catch{return new Response("Wi-Fi metadata inventory is unavailable.",{status:409,headers:{"cache-control":"no-store"}});}}return new Response(buildGetParameterValuesRequest(enrollment.rpc_id,enrollment.rpc_namespace || "urn:dslforum-org:cwmp-1-0",enrollment.rpc_profile,enrollment.rpc_kind,enrollment.rpc_host_count||64,enrollment.rpc_host_interface_index||1,metadataPaths),{status:200,headers:{"content-type":"text/xml; charset=utf-8","cache-control":"no-store"}});
   }
   return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
  }
