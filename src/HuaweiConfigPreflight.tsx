@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {FileSearch,ShieldAlert} from 'lucide-react';
 import {inspectHuaweiConfigFile} from './huaweiConfigDiagnostic.mjs';
 
-type Diagnostic={cwmp:string;periodicInform:string;periodicInformIntervalSeconds:number|null;acsUrlConfigured:boolean;warnings:string[]};
+type Diagnostic={cwmp:string;periodicInform:string;periodicInformIntervalSeconds:number|null;acsUrlConfigured:boolean;connectionReady:boolean;warnings:string[]};
 
 export default function HuaweiConfigPreflight(){
  const [busy,setBusy]=useState(false);
