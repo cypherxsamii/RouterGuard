@@ -227,7 +227,7 @@ test('expired and revoked CWMP enrollments never return cached device informatio
   assert.ok(bindSection.includes('session.user.id'));
   assert.equal((bindSection.match(/snapshotCutoff/g) ?? []).length, 6);
   assert.equal((bindSection.match(/deviceInfoCutoff/g) ?? []).length, 2);
-  assert.equal((bindSection.match(/snapshotNow/g) ?? []).length, 10);
+  assert.equal((bindSection.match(/snapshotNow/g) ?? []).length, 11);
 });
 
 test('both scheduled and on-demand expiry cleanup erase cached router information and RPC state', () => {
