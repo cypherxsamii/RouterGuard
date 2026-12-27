@@ -53,10 +53,12 @@ export default function RouterCwmpTelemetry({profileId,mfaEnabled,view}:{profile
  const snapshotNow=Date.now();
  const hostsFresh=isFreshSnapshot(enrollment?.connectedHostsUpdatedAt??null,snapshotNow);
  const trafficFresh=isFreshSnapshot(enrollment?.trafficCountersUpdatedAt??null,snapshotNow);
- const wifiFresh=isFreshSnapshot(enrollment?.wifiInventoryUpdatedAt??null,snapshotNow);\n const wifiMetadataFresh=isFreshSnapshot(enrollment?.wifiMetadataUpdatedAt??null,snapshotNow);
+ const wifiFresh=isFreshSnapshot(enrollment?.wifiInventoryUpdatedAt??null,snapshotNow);
+ const wifiMetadataFresh=isFreshSnapshot(enrollment?.wifiMetadataUpdatedAt??null,snapshotNow);
  const hosts=hostsFresh?parse<{reportedCount:number;returnedCount:number;truncated:boolean;hosts:Host[]}>(enrollment?.connectedHostsJson??null):null;
  const traffic=trafficFresh?parse<{reportedCount:number;returnedCount:number;truncated:boolean;interfaces:TrafficInterface[]}>(enrollment?.trafficCountersJson??null):null;
- const wifi=wifiFresh?parse<Wifi>(enrollment?.wifiInventoryJson??null):null;\n const wifiMetadata=wifiMetadataFresh?parse<WifiMetadata>(enrollment?.wifiMetadataJson??null):null;
+ const wifi=wifiFresh?parse<Wifi>(enrollment?.wifiInventoryJson??null):null;
+ const wifiMetadata=wifiMetadataFresh?parse<WifiMetadata>(enrollment?.wifiMetadataJson??null):null;
  const evidenceReasons=enrollment?.evidence?.reasons??[];
  const panelStyle={border:'1px solid var(--border,#334155)',borderRadius:9,padding:12,marginTop:12};
  const itemStyle={padding:9,borderRadius:7,background:'var(--surface-2,rgba(148,163,184,.08))',marginTop:7};
