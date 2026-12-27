@@ -104,13 +104,14 @@ export const ROUTER_INTEGRATIONS: RouterIntegrationDefinition[] = [
         protocol: "cwmp_tr069",
         state: "candidate",
         mode: "device_initiated",
-        notes: "Owner-reported router menu shows an empty ACS URL, Periodic Inform enabled, and no Connection Request username. This is preliminary setup evidence only: ACS field editability, ISP authorization, HTTPS authentication behavior, and the exact CWMP data model remain unverified. Device-initiated Inform does not require a Connection Request username. Do not change ISP-managed provisioning or enter RouterGuard ACS settings unless the owner is authorized to manage this section."
+        notes: "Owner-provided live TR-069 screenshot shows ACS Management and Periodic Inform enabled, interval 43200 seconds, a blank ACS URL and username, and both Connection Request username/password fields marked required. A separate saved XML backup had CWMP disabled; the live UI is the newer observation, but neither proves a successful ACS Inform. RouterGuard currently supports device-initiated HTTPS Inform and read-only polling only; ACS-to-router Connection Request callback is not implemented. Do not apply partial settings, reuse ACS credentials in Connection Request fields, or change ISP-managed provisioning without authorization."
       }
     ],
     limitations: [
       "Model, hardware revision and firmware are owner-reported and have not been independently authenticated.",
       "The owner reports Periodic Inform enabled but the ACS URL field blank; this does not establish a live ACS connection or prove that the field is editable.",
       "A device-initiated CWMP enrollment is only a candidate setup path. ISP authorization, safe ACS configuration, authenticated Inform, exact DeviceInfo and supported data-model objects must be verified before any monitoring feature is enabled.",
+      "The owner-provided live HS8145C5 TR-069 form marks both Connection Request fields as required. RouterGuard does not yet implement ACS-to-CPE callback delivery, so credential issuance is paused for this observed model/firmware candidate until callback support is implemented and tested or the ISP confirms those fields are optional.",
       "No local management protocol, API, router control operation, device inventory or traffic collection is verified.",
       "Do not overwrite provider-managed ACS settings or alter WAN/remote-management provisioning."
     ]
