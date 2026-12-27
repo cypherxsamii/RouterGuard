@@ -6,7 +6,7 @@ function decodeXmlAttribute(value) {
 }
 
 function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(['\\\"])(.*?)\\1", "i"));
+  const match = tag.match(new RegExp("(?:^|\s)" + name + "\s*=\s*(['\\"])(.*?)\1", "i"));
   return match ? decodeXmlAttribute(match[2]).trim() : null;
 }
 
@@ -16,12 +16,12 @@ function readElement(xml, name) {
 }
 
 function validateXmlDocument(xml) {
-  const declaration = xml.match(/^\\s*(<\\?xml\\s+[^?]*\\?>)/i);
+  const declaration = xml.match(/^\s*(<\?xml\s+[^?]*\?>)/i);
   const withoutDeclaration = declaration
     ? xml.replace(declaration[0], (match) => " ".repeat(match.length))
     : xml;
-  if (/<\\?/.test(withoutDeclaration)) throw new Error("Unsupported processing instruction in configuration XML.");
-  const tokens = /<!--[\\s\\S]*?-->|<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|<\\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\\s[^<>]*?)?\\/?>|[^<]+|</g;
+  if (/<\?/.test(withoutDeclaration)) throw new Error("Unsupported processing instruction in configuration XML.");
+  const tokens = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s[^<>]*?)?\/?>|[^<]+|</g;
   const stack = [];
   let rootName = null;
   let offset = 0;
@@ -44,7 +44,7 @@ function validateXmlDocument(xml) {
     if (token === "<") throw new Error("The configuration XML is malformed.");
     const closing = token.startsWith("</");
     const selfClosing = token.endsWith("/>");
-    const name = token.match(/^<\\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
+    const name = token.match(/^<\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) throw new Error("The configuration XML is malformed.");
     if (closing) {
       if (selfClosing || stack.pop() !== name) throw new Error("The configuration XML has mismatched tags.");
@@ -72,11 +72,11 @@ export function inspectHuaweiConfigText(input) {
   if (typeof input !== "string" || !input.trim()) throw new Error("The selected file is empty.");
   if (new TextEncoder().encode(input).byteLength > MAX_CONFIG_BYTES) throw new Error("Configuration file exceeds the 5 MB local inspection limit.");
   if (/<!DOCTYPE|<!ENTITY/i.test(input)) throw new Error("DTD/entity declarations are not accepted for local inspection.");
-  const xml = input.replace(/<!--[\\s\\S]*?-->/g, "");
+  const xml = input.replace(/<!--[\s\S]*?-->/g, "");
   validateXmlDocument(xml);
-  const sections = [...xml.matchAll(/<ManagementServer\\b[^>]*\\/?\\s*>/gi)];
+  const sections = [...xml.matchAll(/<ManagementServer\b[^>]*\/?\s*>/gi)];
   if (sections.length !== 1) throw new Error(sections.length ? "Multiple ManagementServer sections are ambiguous and are not accepted." : "The Huawei ManagementServer / TR-069 section was not found in this export.");
-  const sectionMatch = xml.match(/<ManagementServer\\b([^>]*)\\/?>(?:([\\s\\S]*?)<\\/ManagementServer\\s*>)?/i);
+  const sectionMatch = xml.match(/<ManagementServer\b([^>]*)\/?>(?:([\s\S]*?)<\/ManagementServer\s*>)?/i);
   if (!sectionMatch) throw new Error("The Huawei ManagementServer / TR-069 section was not found in this export.");
   const attrs = sectionMatch[1] || "";
   const body = sectionMatch[2] || "";
@@ -84,7 +84,7 @@ export function inspectHuaweiConfigText(input) {
   const cwmp = normalizeBoolean(read("EnableCWMP"));
   const periodicInform = normalizeBoolean(read("PeriodicInformEnable"));
   const rawInterval = read("PeriodicInformInterval");
-  const interval = rawInterval !== null && /^\\d{1,9}$/.test(rawInterval) ? Number(rawInterval) : null;
+  const interval = rawInterval !== null && /^\d{1,9}$/.test(rawInterval) ? Number(rawInterval) : null;
   const validInterval = Number.isSafeInteger(interval) && interval > 0 ? interval : null;
   const acsUrlConfigured = Boolean(read("URL"));
   const connectionReady = cwmp === "enabled" && periodicInform === "enabled" && validInterval !== null && acsUrlConfigured;
