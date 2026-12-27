@@ -417,3 +417,10 @@ test('readiness reports CWMP schema independently and blocks ACS readiness when 
   assert.ok(route.includes('databaseReady && cwmpSchemaReady && authReady'));
   assert.ok(route.includes('cwmpSchemaReady = false'));
 });
+
+test('CWMP ACS fails closed when Cloudflare source identity is unavailable for auth throttling', () => {
+  const route = worker.split('if (url.pathname === "/api/router/cwmp/acs")')[1]?.split('const auth = createAuth')[0] ?? '';
+  assert.ok(route.includes('if(!clientIp)return new Response("CWMP source identity unavailable.",{status:503'));
+  assert.ok(route.includes('router_cwmp_auth_attempts'));
+  assert.ok(route.includes('Too many CWMP authentication failures.'));
+});
