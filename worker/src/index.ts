@@ -527,7 +527,7 @@ export default {
   }
   if(metadataPaths.length){
    const nextId="rg-"+crypto.randomUUID().replace(/-/g,"");
-   const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET wifi_inventory_json=?,wifi_inventory_updated_at=?,wifi_inventory_status=?,wifi_metadata_status='pending',rpc_state='queued',rpc_id=?,rpc_namespace=COALESCE(rpc_namespace,'urn:dslforum-org:cwmp-1-0'),rpc_started_at=?,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='wifi' AND status IN ('pending','connected') AND expires_at>?").bind(wifiJson,completedAt,status,nextId,completedAt,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
+   const completed=await env.DB.prepare("UPDATE router_cwmp_enrollments SET wifi_inventory_json=?,wifi_inventory_updated_at=?,wifi_inventory_status=?,wifi_metadata_status='pending',rpc_state='queued',rpc_id=?,rpc_kind='wifi_metadata',rpc_namespace=COALESCE(rpc_namespace,'urn:dslforum-org:cwmp-1-0'),rpc_started_at=?,updated_at=? WHERE id=? AND rpc_state='awaiting_response' AND rpc_id=? AND rpc_kind='wifi' AND status IN ('pending','connected') AND expires_at>?").bind(wifiJson,completedAt,status,nextId,completedAt,completedAt,enrollment!.id,enrollment!.rpc_id,completedAt).run();
    if((completed.meta?.changes??0)!==1)return new Response("CWMP Wi-Fi response is no longer active.",{status:409,headers:{"cache-control":"no-store"}});
    return new Response(null,{status:204,headers:{"cache-control":"no-store"}});
   }
