@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {FileSearch,ShieldAlert} from 'lucide-react';
 import {inspectHuaweiConfigFile} from './huaweiConfigDiagnostic.mjs';
 
-type Diagnostic={cwmp:string;periodicInform:string;periodicInformIntervalSeconds:number|null;acsUrlConfigured:boolean;connectionReady:boolean;warnings:string[]};
+type Diagnostic={cwmp:string;periodicInform:string;periodicInformIntervalSeconds:number|null;acsUrlConfigured:boolean;acsUsernameConfigured:boolean;acsPasswordConfigured:boolean;connectionRequestUrlConfigured:boolean;connectionRequestCredentialsConfigured:boolean;stun:string;connectionReady:boolean;warnings:string[]};
 
 export default function HuaweiConfigPreflight(){
  const [busy,setBusy]=useState(false);
@@ -28,7 +28,7 @@ export default function HuaweiConfigPreflight(){
    <div style={row}><b>CWMP / TR-069</b><strong>{result.cwmp}</strong></div>
    <div style={row}><b>Periodic Inform</b><strong>{result.periodicInform}</strong></div>
    <div style={row}><b>Inform interval</b><strong>{result.periodicInformIntervalSeconds===null?'Not detected':result.periodicInformIntervalSeconds.toLocaleString()+' seconds'}</strong></div>
-   <div style={row}><b>ACS URL</b><strong>{result.acsUrlConfigured?'Already configured (value hidden)':'Not configured'}</strong></div>
+   <div style={row}><b>ACS URL</b><strong>{result.acsUrlConfigured?'Already configured (value hidden)':'Not configured'}</strong></div>\n   <div style={row}><b>ACS login fields</b><strong>{result.acsUsernameConfigured&&result.acsPasswordConfigured?'Both present':result.acsUsernameConfigured?'Username only':result.acsPasswordConfigured?'Password only':'Blank'}</strong></div>\n   <div style={row}><b>Connection Request URL</b><strong>{result.connectionRequestUrlConfigured?'Configured (value hidden)':'Not configured'}</strong></div>\n   <div style={row}><b>Connection Request credentials</b><strong>{result.connectionRequestCredentialsConfigured?'Both present':'Not both present'}</strong></div>\n   <div style={row}><b>STUN</b><strong>{result.stun}</strong></div>
    <div style={{display:'grid',gap:5,padding:9,borderRadius:7,background:'var(--surface-2,rgba(148,163,184,.08))'}}>
     <b style={{fontSize:12}}><ShieldAlert size={14} style={{verticalAlign:'middle'}}/> Backup preflight: {result.connectionReady?'Required CWMP fields detected; live connection not verified':'Required CWMP fields missing or unverified'}</b>
     {result.warnings.map((warning,index)=><small key={index}>{warning}</small>)}
