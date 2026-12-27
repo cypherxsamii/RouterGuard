@@ -56,6 +56,9 @@ function validateXmlDocument(xml) {
     }
     if (!selfClosing) stack.push(name);
   }
+  if (rootName !== null && rootName !== "InternetGatewayDevice") {
+    throw new Error("The selected file does not look like a Huawei InternetGatewayDevice XML export.");
+  }
   if (offset !== withoutDeclaration.length || stack.length !== 0 || rootName !== "InternetGatewayDevice") {
     throw new Error("The configuration XML is incomplete or does not have an InternetGatewayDevice root.");
   }
