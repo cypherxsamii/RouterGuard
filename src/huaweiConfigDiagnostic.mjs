@@ -90,6 +90,11 @@ export function inspectHuaweiConfigText(input) {
   const interval = rawInterval !== null && /^\d{1,9}$/.test(rawInterval) ? Number(rawInterval) : null;
   const validInterval = Number.isSafeInteger(interval) && interval > 0 ? interval : null;
   const acsUrlConfigured = Boolean(read("URL"));
+  const acsUsernameConfigured = Boolean(read("Username"));
+  const acsPasswordConfigured = Boolean(read("Password"));
+  const connectionRequestUrlConfigured = Boolean(read("ConnectionRequestURL"));
+  const connectionRequestCredentialsConfigured = Boolean(read("ConnectionRequestUsername")) && Boolean(read("ConnectionRequestPassword"));
+  const stun = normalizeBoolean(read("STUNEnable"));
   const connectionReady = cwmp === "enabled" && periodicInform === "enabled" && validInterval !== null && acsUrlConfigured;
   return {
     format: "huawei-internet-gateway-device",
@@ -97,6 +102,11 @@ export function inspectHuaweiConfigText(input) {
     periodicInform,
     periodicInformIntervalSeconds: validInterval,
     acsUrlConfigured,
+    acsUsernameConfigured,
+    acsPasswordConfigured,
+    connectionRequestUrlConfigured,
+    connectionRequestCredentialsConfigured,
+    stun,
     managementServerFound: true,
     safeToRestore: false,
     connectionReady,
@@ -106,6 +116,7 @@ export function inspectHuaweiConfigText(input) {
       periodicInform !== "enabled" ? "Periodic Inform is not confirmed enabled; the router may not initiate its scheduled ACS contact." : "",
       validInterval === null ? "A valid positive Periodic Inform interval was not detected." : "",
       acsUrlConfigured ? "An ACS URL is already configured. Do not replace it unless you have confirmed it is customer-controlled and authorized." : "No ACS URL is configured in the detected ManagementServer section.",
+      "ACS username/password values are reported only as configured or blank; their contents are never returned.",
       "All required backup indicators being present still does not prove authenticated live ACS connectivity or restore compatibility."
     ].filter(Boolean)
   };
