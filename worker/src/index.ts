@@ -722,6 +722,9 @@ export default {
           !integration.models.some((value) => value === "*" || value.toLowerCase() === model.toLowerCase())) {
         return json({ error: "This exact router model does not have a registered TR-069 onboarding candidate. No credentials were created." }, 409, origin ?? undefined);
       }
+      if (integration.requiresConnectionRequestCallback === true) {
+        return json({ error: "This router's observed firmware requires ACS-to-CPE Connection Request credentials, which RouterGuard does not support yet. Enrollment is paused; no credentials were created." }, 409, origin ?? undefined);
+      }
       let maxRouters = 1;
       const entitlement = await env.DB.prepare(
         "SELECT k.max_routers AS maxRouters FROM activation_key_activations a JOIN activation_keys k ON k.id=a.key_id WHERE a.account_id=? AND a.deactivated_at IS NULL AND k.status='active' AND k.expires_at>? ORDER BY CASE k.plan WHEN 'pro' THEN 2 WHEN 'advanced' THEN 1 ELSE 0 END DESC, k.expires_at DESC LIMIT 1"
