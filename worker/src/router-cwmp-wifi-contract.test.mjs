@@ -20,7 +20,8 @@ test("authenticated traffic completion queues a bounded read-only Wi-Fi count re
 
 test("Wi-Fi inventory is persisted only as minimal object counts and reset on expiry or revocation", () => {
   for(const field of ["wifi_inventory_json","wifi_inventory_updated_at","wifi_inventory_status"])assert.ok(migration.includes(field));
-  assert.ok(worker.includes("wifi_inventory_status=CASE WHEN rpc_kind='wifi' THEN 'error' ELSE wifi_inventory_status END"));\n  assert.ok(worker.includes("wifi_metadata_status=CASE WHEN rpc_kind='wifi_metadata' THEN 'error' ELSE wifi_metadata_status END"));
+  assert.ok(worker.includes("wifi_inventory_status=CASE WHEN rpc_kind='wifi' THEN 'error' ELSE wifi_inventory_status END"));
+  assert.ok(worker.includes("wifi_metadata_status=CASE WHEN rpc_kind='wifi_metadata' THEN 'error' ELSE wifi_metadata_status END"));
   assert.ok(worker.includes("wifi_inventory_json=NULL,wifi_inventory_updated_at=NULL,wifi_inventory_status='not_requested'"));
   assert.ok(verifier.includes('"wifi_inventory_json", "wifi_inventory_updated_at", "wifi_inventory_status", "wifi_metadata_json", "wifi_metadata_updated_at", "wifi_metadata_status"'));
   assert.ok(worker.includes("wifiInventoryJson"));
