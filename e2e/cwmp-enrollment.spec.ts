@@ -81,8 +81,13 @@ test('Huawei HG8546M CWMP enrollment is available from the router overview and r
   await expect(page.getByText('Customer-side secure router connection (TR-069)')).toBeVisible();
 
   await page.getByLabel('Router serial number (required for exact device binding)').fill('HWTC12345678');
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' }).click();
+  const generateCredentials = page.getByRole('button', { name: 'Generate RouterGuard ACS credentials' });
+  await expect(generateCredentials).toBeDisabled();
+  await page.getByRole('checkbox', { name: /I administer this router and am authorized/ }).check();
+  await expect(generateCredentials).toBeDisabled();
+  await page.getByRole('checkbox', { name: /the ACS URL field is editable and this section is under my control/ }).check();
+  await expect(generateCredentials).toBeEnabled();
+  await generateCredentials.click();
   await expect(page.getByText('Unique RouterGuard credentials — copy now')).toBeVisible();
   await expect(page.locator('input[readonly][value="one-time-secret-test-value"]')).toBeVisible();
   expect(enrollmentBody).toMatchObject({

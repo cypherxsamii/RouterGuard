@@ -109,6 +109,7 @@ function persistLocalTrafficHistory(enrollments:Enrollment[]){
 export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEnabled}:{profileId:string;manufacturer:string;model:string;mfaEnabled:boolean}){
  const [serialNumber,setSerialNumber]=useState('');
  const [confirmed,setConfirmed]=useState(false);
+ const [acsEditableConfirmed,setAcsEditableConfirmed]=useState(false);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');
  const [statusError,setStatusError]=useState('');
@@ -174,16 +175,16 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
   }catch{setTrafficHistoryCount(0);setTrafficHistorySamples([]);}
  },[enrollments,profileId]);
  useEffect(()=>{
-  if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');return;}
+  if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setAcsEditableConfirmed(false);setStatusError('');return;}
   void loadStatus();
   const refreshWhenVisible=()=>{if(document.visibilityState==='visible')void loadStatus();};
   const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void loadStatus();},30000);
   document.addEventListener('visibilitychange',refreshWhenVisible);
   return()=>{window.clearInterval(timer);document.removeEventListener('visibilitychange',refreshWhenVisible);};
  },[loadStatus,mfaEnabled]);
- useEffect(()=>{setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');setMessage('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');},[profileId,manufacturer,model]);
+ useEffect(()=>{setIssued(null);setSerialNumber('');setConfirmed(false);setAcsEditableConfirmed(false);setStatusError('');setMessage('TR-069 may connect this router to RouterGuard without a PC agent or extra gateway, if editable ACS settings are available.');},[profileId,manufacturer,model]);
  async function createEnrollment(){
-  if(!API_BASE||!profileId||!supported||!confirmed||!mfaEnabled)return;
+  if(!API_BASE||!profileId||!supported||!confirmed||!acsEditableConfirmed||!mfaEnabled)return;
   setBusy(true);setMessage('Creating a unique one-time router credential. This action does not change router settings.');
   try{
    const response=await fetch(API_BASE+'/api/router/cwmp/enrollments',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({routerProfileId:profileId,integrationId:cwmpIntegrationId,manufacturer,model,serialNumber:serialNumber.trim(),ownerConfirmed:true})});
@@ -305,7 +306,8 @@ export default function RouterCwmpEnrollment({profileId,manufacturer,model,mfaEn
   {mfaEnabled&&!active&&<div style={{display:'grid',gap:8}}>
    <label style={{display:'grid',gap:4,fontSize:12}}>Router serial number (required for exact device binding)<input required maxLength={160} value={serialNumber} onChange={event=>setSerialNumber(event.target.value.slice(0,160))} autoComplete="off" placeholder="Enter the serial shown on the router label or admin portal" style={{padding:9,borderRadius:7,border:'1px solid var(--border,#64748b)',background:'transparent',color:'inherit'}}/></label>
    <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12}}><input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>I administer this router and am authorized to configure its TR-069 / ACS connection.</label>
-   <button type="button" className="outline" onClick={()=>void createEnrollment()} disabled={busy||!confirmed||!serialNumber.trim()}>{busy?'Working…':'Generate RouterGuard ACS credentials'}</button>
+   <label style={{display:'flex',gap:8,alignItems:'flex-start',fontSize:12}}><input type="checkbox" checked={acsEditableConfirmed} onChange={event=>setAcsEditableConfirmed(event.target.checked)}/>I checked the router page: the ACS URL field is editable and this section is under my control. I will not overwrite provider-managed settings.</label>
+   <button type="button" className="outline" onClick={()=>void createEnrollment()} disabled={busy||!confirmed||!acsEditableConfirmed||!serialNumber.trim()}>{busy?'Working…':'Generate RouterGuard ACS credentials'}</button>
   </div>}
   {mfaEnabled&&issued&&issued.routerProfileId===profileId&&<div style={{display:'grid',gap:8,padding:10,border:'1px solid var(--border,#64748b)',borderRadius:8}}>
    <b>Unique RouterGuard credentials — copy now</b>
