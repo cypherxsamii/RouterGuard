@@ -23,6 +23,14 @@ test('Huawei backup preflight explains disabled Periodic Inform and the authoriz
  assert.ok(component.includes('whether the router is allowed to initiate scheduled ACS contact'));
 });
 
+test('Huawei backup preflight blocks unsafe assumptions when Connection Request credentials are absent',()=>{
+ assert.ok(component.includes('!result.connectionRequestCredentialsConfigured'));
+ assert.ok(component.includes('Connection Request credentials are not both present in this backup.'));
+ assert.ok(component.includes('Some router firmware requires these separate ACS-to-router callback credentials'));
+ assert.ok(component.includes('Do not invent values or reuse ACS login credentials.'));
+ assert.ok(component.includes('if they are required, stop and leave the settings unchanged.'));
+});
+
 test('Huawei backup preflight requires private backup retention and service rollback review',()=>{
  assert.ok(component.includes('preserve the original backup privately'));
  assert.ok(component.includes('internet, voice, TV, firmware updates and ISP remote support'));
