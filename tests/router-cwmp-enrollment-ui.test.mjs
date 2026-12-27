@@ -24,6 +24,14 @@ test('CWMP enrollment requires exact router serial before issuing credentials', 
   assert.ok(component.includes('!serialNumber.trim()'));
 });
 
+test('CWMP credentials require explicit confirmation that ACS settings are editable and customer-controlled', () => {
+  assert.ok(component.includes('const [acsEditableConfirmed,setAcsEditableConfirmed]=useState(false)'));
+  assert.ok(component.includes('the ACS URL field is editable and this section is under my control'));
+  assert.ok(component.includes('!acsEditableConfirmed'));
+  assert.ok(component.includes('disabled={busy||!confirmed||!acsEditableConfirmed||!serialNumber.trim()}'));
+  assert.ok(component.includes('setAcsEditableConfirmed(false)'));
+});
+
 test('CWMP UI never presents router control as authorized', () => {
   assert.ok(component.includes('Router control: Not authorized'));
   assert.ok(component.includes('Read-only DeviceInfo complete'));
@@ -47,7 +55,7 @@ test('one-time CWMP credentials are cleared and hidden when MFA or the selected 
   assert.ok(component.includes('routerProfileId:string'));
   assert.ok(component.includes('setIssued({id:data.enrollment.id,routerProfileId:profileId'));
   assert.ok(component.includes('issued.routerProfileId===profileId'));
-  assert.ok(component.includes("if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setStatusError('');return;}"));
+  assert.ok(component.includes("if(!mfaEnabled){setEnrollments([]);setIssued(null);setSerialNumber('');setConfirmed(false);setAcsEditableConfirmed(false);setStatusError('');return;}"));
   assert.ok(component.includes('[profileId,manufacturer,model]'));
 });
 
