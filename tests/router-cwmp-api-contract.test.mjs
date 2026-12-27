@@ -218,7 +218,12 @@ test('expired and revoked CWMP enrollments never return cached device informatio
   const getRoute = worker.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "GET")')[1]?.split('if (url.pathname === "/api/router/cwmp/enrollments" && request.method === "POST")')[0] ?? '';
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_json ELSE NULL END AS deviceInfoJson"));
   assert.ok(getRoute.includes("CASE WHEN status IN ('pending','connected') AND expires_at>? THEN device_info_updated_at ELSE NULL END AS deviceInfoUpdatedAt"));
-  assert.ok(getRoute.includes('.bind(new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), new Date().toISOString(), session.user.id).all()'));
+  const bindSection = getRoute.slice(getRoute.lastIndexOf(').bind(') + ').bind('.length).split(').all()')[0] ?? '';
+  assert.ok(bindSection.includes('snapshotCutoff'));
+  assert.ok(bindSection.includes('snapshotNow'));
+  assert.ok(bindSection.includes('session.user.id'));
+  assert.equal((bindSection.match(/snapshotCutoff/g) ?? []).length, 6);
+  assert.equal((bindSection.match(/snapshotNow/g) ?? []).length, 6);
 });
 
 test('both scheduled and on-demand expiry cleanup erase cached router information and RPC state', () => {
@@ -357,6 +362,14 @@ test('CWMP ACS completes bounded connected-host inventory for both TR-098 IGD an
   for (const field of ['END AS connectedHostsJson','END AS connectedHostsUpdatedAt','connected_hosts_status AS connectedHostsStatus']) {
     assert.ok(status.includes(field));
   }
+  assert.ok(status.includes('connected_hosts_updated_at>=?'));
+  assert.ok(status.includes('traffic_counters_updated_at>=?'));
+  assert.ok(status.includes('wifi_inventory_updated_at>=?'));
+  assert.ok(status.includes('connected_hosts_updated_at<=?'));
+  assert.ok(status.includes('traffic_counters_updated_at<=?'));
+  assert.ok(status.includes('wifi_inventory_updated_at<=?'));
+  assert.ok(status.includes('snapshotCutoff'));
+  assert.ok(status.includes('10 * 60 * 1000'));
   assert.equal(status.includes('secret_hash'), false);
 });
 
