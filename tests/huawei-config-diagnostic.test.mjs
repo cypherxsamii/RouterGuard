@@ -30,7 +30,7 @@ test("unsupported XML and entity declarations fail closed", () => {
 });
 
 test("missing ManagementServer is not treated as ready", () => {
-  assert.throws(() => inspectHuaweiConfigText("<InternetGatewayDevice/>"), /ManagementServer/);
+  assert.throws(() => inspectHuaweiConfigText("<InternetGatewayDevice></InternetGatewayDevice>"), /ManagementServer/);
 });
 
 test("unknown booleans and invalid intervals remain unknown", () => {
