@@ -6,7 +6,7 @@ function decodeXmlAttribute(value) {
 }
 
 function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\s)" + name + "\s*=\s*(['\\"])(.*?)\1", "i"));
+  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(['\\\"])(.*?)\\1", "i"));
   return match ? decodeXmlAttribute(match[2]).trim() : null;
 }
 
