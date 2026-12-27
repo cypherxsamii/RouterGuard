@@ -11,6 +11,8 @@ export interface Tr181WifiInventoryCounts {
   wlanConfigurations?: Tr181WifiCount | null;
   partial: boolean;
 }
+export function buildTr181WifiMetadataParameterPaths(values: Record<string, string>): string[];
+export function buildTr098WifiMetadataParameterPaths(values: Record<string, string>): string[];
 export function normalizeTr181WifiInventoryCounts(values: Record<string, string>): Tr181WifiInventoryCounts;
 
 export function normalizeTr098WifiInventoryCounts(values: Record<string, string>): Tr181WifiInventoryCounts;
