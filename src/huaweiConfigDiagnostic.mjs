@@ -40,21 +40,25 @@ export function inspectHuaweiConfigText(input) {
   const periodicInform = normalizeBoolean(read("PeriodicInformEnable"));
   const rawInterval = read("PeriodicInformInterval");
   const interval = rawInterval !== null && /^\d{1,9}$/.test(rawInterval) ? Number(rawInterval) : null;
-  const acsUrl = read("URL");
+  const validInterval = Number.isSafeInteger(interval) && interval > 0 ? interval : null;
+  const acsUrlConfigured = Boolean(read("URL"));
+  const connectionReady = cwmp === "enabled" && periodicInform === "enabled" && validInterval !== null && acsUrlConfigured;
   return {
     format: "huawei-internet-gateway-device",
     cwmp,
     periodicInform,
-    periodicInformIntervalSeconds: Number.isSafeInteger(interval) && interval > 0 ? interval : null,
-    acsUrlConfigured: Boolean(acsUrl),
+    periodicInformIntervalSeconds: validInterval,
+    acsUrlConfigured,
     managementServerFound: true,
     safeToRestore: false,
-    connectionReady: cwmp === "enabled" && Boolean(acsUrl),
+    connectionReady,
     warnings: [
       "This is a local diagnostic only; RouterGuard does not upload, store, decrypt or apply the configuration file.",
-      cwmp === "disabled" ? "CWMP is disabled in this backup. Restoring it as-is will not connect the router to RouterGuard." : "",
-      acsUrl ? "An ACS URL is already configured. Do not replace it unless you have confirmed it is customer-controlled and authorized." : "No ACS URL is configured in the detected ManagementServer section.",
-      "The backup's restore compatibility and ISP service impact are not verified by this inspection."
+      cwmp !== "enabled" ? "CWMP is not confirmed enabled in this backup; a live RouterGuard connection is not established." : "",
+      periodicInform !== "enabled" ? "Periodic Inform is not confirmed enabled; the router may not initiate its scheduled ACS contact." : "",
+      validInterval === null ? "A valid positive Periodic Inform interval was not detected." : "",
+      acsUrlConfigured ? "An ACS URL is already configured. Do not replace it unless you have confirmed it is customer-controlled and authorized." : "No ACS URL is configured in the detected ManagementServer section.",
+      "All required backup indicators being present still does not prove authenticated live ACS connectivity or restore compatibility."
     ].filter(Boolean)
   };
 }
