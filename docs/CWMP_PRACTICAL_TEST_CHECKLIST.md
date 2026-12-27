@@ -12,6 +12,12 @@ This checklist validates the existing **read-only** CWMP path. It does not enabl
 - Save/select the browser-local router profile that represents this exact router. Do not use a profile name or manually entered model as proof of identity.
 - Record the router's exact manufacturer, product class/model, serial, hardware revision and software/firmware version privately. Never put serials, passwords, cookies, Authorization headers or config backups in GitHub issues or test logs.
 
+## HS8145C5 live TR-069 screenshot evidence (2026-12-27)
+
+The owner-provided live router page showed ACS Management enabled, Periodic Inform enabled, a 43200-second interval, blank ACS URL/username fields, and both Connection Request username/password fields marked required. The previously inspected saved XML backup reported CWMP disabled; these are different snapshots, so the live page is the newer indication but neither snapshot proves a successful authenticated Inform.
+
+RouterGuard currently supports device-initiated HTTPS Inform and read-only polling. It does not yet implement an ACS-to-CPE Connection Request callback. Therefore the HS8145C5 candidate's credential issuance remains paused while the observed form requires callback credentials. Do not copy ACS credentials into Connection Request fields, invent credentials, or Apply partial settings. Continue only after callback support is implemented and tested or the ISP confirms those fields are optional on the exact firmware. Do not change ISP-managed settings without authorization.
+
 ## Stage A — enrollment and identity
 
 1. Open Network overview → Router discovery and follow the ACS enrollment details shown by RouterGuard.
