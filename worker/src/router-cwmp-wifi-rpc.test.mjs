@@ -16,7 +16,7 @@ test("builds a bounded read-only TR-181 Wi-Fi count request", () => {
   assert.ok(!legacy.includes("Device.WiFi"));
 });
 
-test("parses only allowlisted TR-181 Wi-Fi object counts", () => {
+test("parses allowlisted TR-181 Wi-Fi counts and safe metadata while excluding key material", () => {
   const xml=response(
     entry("Device.WiFi.RadioNumberOfEntries","2")+
     entry("Device.WiFi.SSIDNumberOfEntries","4")+
@@ -28,7 +28,9 @@ test("parses only allowlisted TR-181 Wi-Fi object counts", () => {
     "Device.WiFi.SSIDNumberOfEntries":"4",
     "Device.WiFi.AccessPointNumberOfEntries":"4"
   });
-  assert.deepEqual(parseCwmpParameterValuesResponse(response(entry("Device.WiFi.Radio.1.Channel","6")),"wifi"),{});
+  assert.deepEqual(parseCwmpParameterValuesResponse(response(entry("Device.WiFi.Radio.1.Channel","6")),"wifi"),{"Device.WiFi.Radio.1.Channel":"6"});
+  assert.deepEqual(parseCwmpParameterValuesResponse(response(entry("Device.WiFi.SSID.1.Enable","true")+entry("Device.WiFi.AccessPoint.1.Status","Up")+entry("Device.WiFi.AccessPoint.1.Security.KeyPassphrase","secret")),"wifi"),{"Device.WiFi.SSID.1.Enable":"true","Device.WiFi.AccessPoint.1.Status":"Up"});
+  assert.deepEqual(parseCwmpParameterValuesResponse(response(entry("Device.WiFi.Radio.9.Channel","44")+entry("Device.WiFi.SSID.33.Status","Up")),"wifi"),{});
   assert.deepEqual(parseCwmpParameterValuesResponse(response(entry("InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries","8")),"wifi"),{
     "InternetGatewayDevice.LANDevice.1.WLANConfigurationNumberOfEntries":"8"
   });
