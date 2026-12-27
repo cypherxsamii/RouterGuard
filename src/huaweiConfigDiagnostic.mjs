@@ -6,12 +6,12 @@ function decodeXmlAttribute(value) {
 }
 
 function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\\\\s)" + name + "\\\\s*=\\\\s*(['\\\\\\\"])(.*?)\\\\1", "i"));
+  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(['\\\"])(.*?)\\1", "i"));
   return match ? decodeXmlAttribute(match[2]).trim() : null;
 }
 
 function readElement(xml, name) {
-  const match = xml.match(new RegExp("<" + name + "(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)<\\\\/" + name + "\\\\s*>", "i"));
+  const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + name + "\\s*>", "i"));
   return match ? match[1].replace(/<[^>]*>/g, "").trim() : null;
 }
 
@@ -26,12 +26,12 @@ export function inspectHuaweiConfigText(input) {
   if (typeof input !== "string" || !input.trim()) throw new Error("The selected file is empty.");
   if (new TextEncoder().encode(input).byteLength > MAX_CONFIG_BYTES) throw new Error("Configuration file exceeds the 5 MB local inspection limit.");
   if (/<!DOCTYPE|<!ENTITY/i.test(input)) throw new Error("DTD/entity declarations are not accepted for local inspection.");
-  const xml = input.replace(/<!--[\\s\\S]*?-->/g, "");
-  if (!/^\\s*<\\?xml[\\s\\S]*?\\?>\\s*<InternetGatewayDevice(?:\\s|>)/i.test(xml) &&
-      !/^\\s*<InternetGatewayDevice(?:\\s|>)/i.test(xml)) {
+  const xml = input.replace(/<!--[\s\S]*?-->/g, "");
+  if (!/^\s*<\?xml[\s\S]*?\?>\s*<InternetGatewayDevice(?:\s|>)/i.test(xml) &&
+      !/^\s*<InternetGatewayDevice(?:\s|>)/i.test(xml)) {
     throw new Error("This does not look like a supported Huawei InternetGatewayDevice configuration-tree export.");
   }
-  const sectionMatch = xml.match(/<ManagementServer\\b([^>]*)\\/?>(?:([\\s\\S]*?)<\\/ManagementServer\\s*>)?/i);
+  const sectionMatch = xml.match(/<ManagementServer\b([^>]*)\/?>(?:([\s\S]*?)<\/ManagementServer\s*>)?/i);
   if (!sectionMatch) throw new Error("The Huawei ManagementServer / TR-069 section was not found in this export.");
   const attrs = sectionMatch[1] || "";
   const body = sectionMatch[2] || "";
@@ -39,7 +39,7 @@ export function inspectHuaweiConfigText(input) {
   const cwmp = normalizeBoolean(read("EnableCWMP"));
   const periodicInform = normalizeBoolean(read("PeriodicInformEnable"));
   const rawInterval = read("PeriodicInformInterval");
-  const interval = rawInterval !== null && /^\\d{1,9}$/.test(rawInterval) ? Number(rawInterval) : null;
+  const interval = rawInterval !== null && /^\d{1,9}$/.test(rawInterval) ? Number(rawInterval) : null;
   const validInterval = Number.isSafeInteger(interval) && interval > 0 ? interval : null;
   const acsUrlConfigured = Boolean(read("URL"));
   const connectionReady = cwmp === "enabled" && periodicInform === "enabled" && validInterval !== null && acsUrlConfigured;
