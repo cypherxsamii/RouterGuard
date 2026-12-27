@@ -38,6 +38,17 @@ export default function HuaweiConfigPreflight(){
     <b style={{fontSize:12}}><ShieldAlert size={14} style={{verticalAlign:'middle'}}/> Backup preflight: {result.connectionReady?'Required CWMP fields detected; live connection not verified':'Required CWMP fields missing or unverified'}</b>
     {result.warnings.map((warning,index)=><small key={index}>{warning}</small>)}
    </div>
+   <div role="note" style={{display:'grid',gap:5,padding:10,border:'1px solid var(--border,#64748b)',borderRadius:8,fontSize:12}}>
+    <b>Recommended next step</b>
+    {result.cwmp!=='enabled'
+     ? <><strong>Stop before changing router settings.</strong><span>This backup does not confirm CWMP is enabled. Ask the ISP or router administrator whether customer-managed TR-069 is permitted. Do not enable CWMP or replace a provider-managed ACS address without explicit authorization.</span></>
+     : !result.acsUrlConfigured
+      ? <><strong>The ACS address is missing from this backup.</strong><span>Do not enter a new ACS address until you have confirmed the field is customer-controlled, the ISP permits the change, and you have a tested backup restore path.</span></>
+      : result.periodicInform!=='enabled'
+       ? <><strong>Periodic Inform is not enabled in this backup.</strong><span>Confirm with the ISP or authorized administrator whether the router is allowed to initiate scheduled ACS contact before changing this setting.</span></>
+       : <><strong>Backup indicators are present, but live connectivity is unverified.</strong><span>Continue only with an authorized physical test and verify HTTPS, authentication, exact router identity, and a working rollback plan.</span></>}
+    <span>Before any change, preserve the original backup privately and confirm that internet, voice, TV, firmware updates and ISP remote support will not be disrupted. If rollback or service impact is unclear, stop.</span>
+   </div>
   </>}
  </section>;
 }
