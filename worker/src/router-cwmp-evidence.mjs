@@ -2,28 +2,15 @@ function normalize(value) {
   return typeof value === "string" ? value.trim().toLowerCase().replace(/[^a-z0-9]/g, "") : "";
 }
 
-// CWMP vendors may append a recognized legal-entity suffix to the same
-// manufacturer name. Strip only explicit suffixes; never treat arbitrary
-// prefixes as equivalent manufacturer identities.
+// Remove only recognized legal-entity suffixes. Arbitrary vendor prefixes
+// are not accepted as equivalent manufacturer identities.
 function normalizeManufacturer(value) {
   let normalized = normalize(value);
   const legalSuffixes = [
-    "technologiescompanylimited",
-    "technologiescoltd",
-    "technologiescorporation",
-    "technologycoltd",
-    "companylimited",
-    "corporation",
-    "incorporated",
-    "colimited",
-    "coltd",
-    "limited",
-    "technologies",
-    "technology",
-    "company",
-    "corp",
-    "inc",
-    "ltd"
+    "technologiescompanylimited", "technologiescoltd", "technologiescorporation",
+    "technologycoltd", "companylimited", "corporation", "incorporated",
+    "colimited", "coltd", "limited", "technologies", "technology",
+    "company", "corp", "inc", "ltd"
   ];
   for (const suffix of legalSuffixes) {
     if (normalized.endsWith(suffix) && normalized.length > suffix.length) {
@@ -75,9 +62,7 @@ export function assessCwmpEnrollmentEvidence(enrollment, now = Date.now()) {
     reasons.push("Router-reported manufacturer does not match the enrollment.");
   }
   if (!observedProductClass || observedProductClass !== expectedProductClass) reasons.push("Router-reported product class does not match the enrollment.");
-  // A live CWMP channel is not bound to one enrolled physical router unless
-  // both the router-reported serial and the enrollment's expected serial exist
-  // and match. Missing enrollment serials must fail closed, not act as wildcards.
+  // Both serials are required; a missing expected serial is never a wildcard.
   if (!observedSerial || !expectedSerial || observedSerial !== expectedSerial) {
     reasons.push("Router serial identity is missing or does not exactly match the enrolled serial.");
   }
