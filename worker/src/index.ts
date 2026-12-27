@@ -703,7 +703,7 @@ export default {
       if (session.user.twoFactorEnabled !== true) return json({ error: "Enable authenticator-based two-factor authentication before creating a remote router-management credential." }, 403, origin ?? undefined);
       const access = await env.DB.prepare("SELECT status FROM account_access_controls WHERE account_id=? LIMIT 1").bind(session.user.id).first<{ status: string }>();
       if (access?.status === "disabled") return json({ error: "This account is currently disabled." }, 403, origin ?? undefined);
-      let body: { routerProfileId?: unknown; integrationId?: unknown; manufacturer?: unknown; model?: unknown; serialNumber?: unknown; ownerConfirmed?: unknown };
+      let body: { routerProfileId?: unknown; integrationId?: unknown; manufacturer?: unknown; model?: unknown; serialNumber?: unknown; ownerConfirmed?: unknown; acsEditableConfirmed?: unknown };
       try { body = await request.json() as typeof body; } catch { return json({ error: "Invalid JSON body." }, 400, origin ?? undefined); }
       if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "A JSON object is required." }, 400, origin ?? undefined);
       const routerProfileId = typeof body.routerProfileId === "string" ? body.routerProfileId : "";
@@ -712,6 +712,7 @@ export default {
       const model = typeof body.model === "string" ? body.model.trim() : "";
       const serialNumber = typeof body.serialNumber === "string" ? body.serialNumber.trim() : "";
       if (body.ownerConfirmed !== true) return json({ error: "Explicit router-administrator authorization is required." }, 403, origin ?? undefined);
+      if (body.acsEditableConfirmed !== true) return json({ error: "Confirm that the ACS URL field is editable and owner-controlled before creating credentials." }, 403, origin ?? undefined);
       if (!/^[a-zA-Z0-9_-]{8,100}$/.test(routerProfileId) || manufacturer.length < 2 || manufacturer.length > 120 || model.length < 2 || model.length > 120 || serialNumber.length < 1 || serialNumber.length > 160) {
         return json({ error: "Valid router profile, manufacturer, model and exact router serial number are required." }, 400, origin ?? undefined);
       }
