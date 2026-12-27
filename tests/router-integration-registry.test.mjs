@@ -129,3 +129,11 @@ test('Huawei EchoLife HS8145C5 owner-reported hardware and firmware are register
   assert.ok(adapter.includes("hasBrand(r.model,'HS8145C5')"));
   assert.ok(adapter.includes('V5R019C20S142'));
 });
+
+
+test('HS8145C5 registry reflects the newer live TR-069 screenshot and unsupported reverse callback boundary',()=>{
+  assert.ok(registry.includes('both Connection Request username/password fields marked required'));
+  assert.ok(registry.includes('ACS-to-router Connection Request callback is not implemented'));
+  assert.ok(registry.includes('credential issuance is paused for this observed model/firmware candidate'));
+  assert.ok(registry.includes('A separate saved XML backup had CWMP disabled'));
+});
