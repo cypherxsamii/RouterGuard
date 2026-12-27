@@ -158,3 +158,12 @@ test('CWMP enrollment distinguishes ACS credentials from unsupported Connection 
  assert.ok(component.includes('Do not copy the ACS credentials into those fields or invent values.'));
  assert.ok(component.includes('If this router requires Connection Request values before Apply, stop'));
 });
+
+
+test('HS8145C5 enrollment pauses when its observed router form requires unsupported Connection Request credentials',()=>{
+ assert.ok(component.includes("const huaweiConnectionRequestRequired=manufacturer.trim().toLowerCase()==='huawei'&&model.trim().toLowerCase().includes('hs8145c5')"));
+ assert.ok(component.includes('This HS8145C5 TR-069 page marks both Connection Request fields as required.'));
+ assert.ok(component.includes('enrollment is paused for this model'));
+ assert.ok(component.includes('!huaweiConnectionRequestRequired'));
+ assert.ok(component.includes('Do not Apply partial settings or reuse the ACS credentials'));
+});
