@@ -34,7 +34,7 @@ If the ACS URL field is locked, or is controlled by the ISP, do not bypass the r
 3. The owner confirms that the ACS settings are editable and under their authority, and explicitly authorizes use of a customer-managed ACS.
 4. The owner configures the RouterGuard ACS URL and credentials in the router's own admin interface only after reviewing the service impact and preserving any required ISP configuration.
 5. The router's own CWMP client initiates an HTTPS Inform request to RouterGuard.
-6. RouterGuard authenticates the per-device credential and requires the reported manufacturer, product class and serial to match the exact enrollment values. The expected serial is mandatory; missing or mismatched serial identity is rejected.
+6. RouterGuard authenticates the per-device credential and requires the reported manufacturer, product class and serial to match the exact enrollment values. A serial number is mandatory; missing or mismatched serial identity is rejected.
 7. After a valid Inform, the ACS acknowledges it and queues a bounded read-only `GetParameterValues` request for manufacturer, model, hardware version, software version and uptime using the legacy TR-098 `InternetGatewayDevice.DeviceInfo` paths.
 8. If the CPE faults or the required identity fields are incomplete, the ACS retries once with the equivalent TR-181 `Device.DeviceInfo` paths and a fresh RPC ID. The five-minute response timeout, enrollment expiry and revocation checks remain enforced.
 9. Authenticated-evidence status remains unavailable until DeviceInfo is complete, fresh and consistent with the authenticated Inform identity. A successful Inform alone is insufficient.
