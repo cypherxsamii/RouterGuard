@@ -165,3 +165,24 @@ test("UTF-8 BOM at the start of a Huawei XML export is accepted", () => {
   assert.equal(JSON.stringify(result).includes("private.example"), false);
 });
 
+
+test("malformed and unsupported XML declarations are rejected", () => {
+  for (const declaration of [
+    '<?xml version="1.1"?>',
+    '<?xml garbage?>',
+    '<?xml version="1.0" encoding="ISO-8859-1"?>',
+    '<?xml version="1.0" standalone="maybe"?>'
+  ]) {
+    assert.throws(
+      () => inspectHuaweiConfigText(declaration + '<InternetGatewayDevice><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>'),
+      /malformed or unsupported XML declaration/i
+    );
+  }
+});
+
+test("supported UTF-8 XML declarations remain accepted", () => {
+  const source = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><InternetGatewayDevice><ManagementServer EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"/></InternetGatewayDevice>';
+  const result = inspectHuaweiConfigText(source);
+  assert.equal(result.connectionReady, true);
+  assert.equal(JSON.stringify(result).includes("private.example"), false);
+});
