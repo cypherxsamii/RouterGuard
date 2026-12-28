@@ -150,3 +150,9 @@ test("literal XML-forbidden control characters are rejected in comments and CDAT
   assert.throws(() => inspectHuaweiConfigText(comment), /invalid XML character/i);
   assert.throws(() => inspectHuaweiConfigText(cdata), /invalid XML character/i);
 });
+
+test("CDATA terminator is rejected in ordinary XML character data", () => {
+  const source = "<InternetGatewayDevice><ManagementServer EnableCWMP=\"1\"/>text]]>outside</InternetGatewayDevice>";
+  assert.throws(() => inspectHuaweiConfigText(source), /malformed/i);
+});
+
