@@ -253,3 +253,11 @@ test("XML closing tags do not allow whitespace after the element name", () => {
   const valid = inspectHuaweiConfigText("<InternetGatewayDevice><ManagementServer EnableCWMP=\"1\"/></InternetGatewayDevice>");
   assert.equal(valid.cwmp, "enabled");
 });
+
+
+test("XML comments cannot end with a hyphen before the closing delimiter", () => {
+  const invalid = "<InternetGatewayDevice><!-- trailing hyphen ---><ManagementServer EnableCWMP=\"1\"/></InternetGatewayDevice>";
+  assert.throws(() => inspectHuaweiConfigText(invalid), /malformed/i);
+  const valid = "<InternetGatewayDevice><!-- valid comment --><ManagementServer EnableCWMP=\"1\"/></InternetGatewayDevice>";
+  assert.equal(inspectHuaweiConfigText(valid).cwmp, "enabled");
+});
