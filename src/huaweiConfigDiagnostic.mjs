@@ -6,12 +6,12 @@ function decodeXmlAttribute(value) {
 }
 
 function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(['\\\"])(.*?)\\1", "i"));
+  const match = tag.match(new RegExp("(?:^|\s)" + name + "\s*=\s*(['\\\"])(.*?)\\1", "i"));
   return match ? decodeXmlAttribute(match[2]).trim() : null;
 }
 
 function readElement(xml, name) {
-  const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([^<>]*)<\\/" + name + "\\s*>", "i"));
+  const match = xml.match(new RegExp("<" + name + "(?:\s[^>]*)?>([^<>]*)<\\/" + name + "\s*>", "i"));
   return match ? match[1].trim() : null;
 }
 
@@ -26,10 +26,10 @@ function validateTagSyntax(token, name, closing, selfClosing) {
   let attributes = token.slice(start, token.length - (selfClosing ? 2 : 1));
   const seen = new Set();
   while (attributes.length) {
-    const whitespace = attributes.match(/^\\s+/);
+    const whitespace = attributes.match(/^\s+/);
     if (whitespace) attributes = attributes.slice(whitespace[0].length);
     if (!attributes) break;
-    const attribute = attributes.match(/^([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*(["'])(.*?)\\2/s);
+    const attribute = attributes.match(/^([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/s);
     if (!attribute) throw new Error("The configuration XML contains a malformed or unquoted attribute.");
     if (seen.has(attribute[1])) throw new Error("The configuration XML contains a duplicate attribute.");
     if (/&(?!#(?:[0-9]+|x[0-9a-f]+);|amp;|lt;|gt;|quot;|apos;)/i.test(attribute[3])) {
@@ -157,7 +157,3 @@ export function inspectHuaweiConfigFile(file) {
   if (!Number.isFinite(file.size) || file.size > MAX_CONFIG_BYTES) return Promise.reject(new Error("Configuration file exceeds the 5 MB local inspection limit."));
   return file.text().then(inspectHuaweiConfigText);
 }
-    if (!token.endsWith(">") || token.slice(2, -1).trim() !== name) {
-      throw new Error("The configuration XML contains an invalid closing tag.");
-    }
-    return;
