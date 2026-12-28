@@ -141,3 +141,12 @@ test("malformed XML comments are rejected instead of silently stripped", () => {
   const source = '<InternetGatewayDevice><!-- malformed -- comment --><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>';
   assert.throws(() => inspectHuaweiConfigText(source), /malformed/i);
 });
+
+
+test("literal XML-forbidden control characters are rejected in comments and CDATA", () => {
+  const controlCharacter = String.fromCharCode(1);
+  const comment = '<InternetGatewayDevice><!-- diagnostic ' + controlCharacter + ' text --><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>';
+  const cdata = '<InternetGatewayDevice><![CDATA[diagnostic ' + controlCharacter + ' text]]><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>';
+  assert.throws(() => inspectHuaweiConfigText(comment), /invalid XML character/i);
+  assert.throws(() => inspectHuaweiConfigText(cdata), /invalid XML character/i);
+});
