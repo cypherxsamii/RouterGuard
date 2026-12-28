@@ -10,7 +10,7 @@ function trimXmlWhitespace(value) {
 }
 
 function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\\\"\\'])(.*?)\\1"));
+  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\\\"\\\'])([\\s\\S]*?)\\1"));
   return match ? trimXmlWhitespace(decodeXmlAttribute(match[2])) : null;
 }
 
