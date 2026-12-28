@@ -6,12 +6,12 @@ function decodeXmlAttribute(value) {
 }
 
 function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\s)" + name + "\s*=\s*(['\\"])(.*?)\1", "i"));
+  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(['\\\"])(.*?)\\1", "i"));
   return match ? decodeXmlAttribute(match[2]).trim() : null;
 }
 
 function readElement(xml, name) {
-  const match = xml.match(new RegExp("<" + name + "(?:\s[^>]*)?>([^<>]*)<\/" + name + "\s*>", "i"));
+  const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([^<>]*)<\\/" + name + "\\s*>", "i"));
   return match ? match[1].trim() : null;
 }
 
@@ -158,3 +158,7 @@ export function inspectHuaweiConfigFile(file) {
   if (!Number.isFinite(file.size) || file.size > MAX_CONFIG_BYTES) return Promise.reject(new Error("Configuration file exceeds the 5 MB local inspection limit."));
   return file.text().then(inspectHuaweiConfigText);
 }
+    if (!token.endsWith(">") || token.slice(2, -1).trim() !== name) {
+      throw new Error("The configuration XML contains an invalid closing tag.");
+    }
+    return;
