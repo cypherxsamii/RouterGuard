@@ -261,3 +261,16 @@ test("XML comments cannot end with a hyphen before the closing delimiter", () =>
   const valid = "<InternetGatewayDevice><!-- valid comment --><ManagementServer EnableCWMP=\"1\"/></InternetGatewayDevice>";
   assert.equal(inspectHuaweiConfigText(valid).cwmp, "enabled");
 });
+
+
+test("XML attribute syntax accepts only XML whitespace characters", () => {
+  for (const whitespace of ["\v", "\f", "\u00a0"]) {
+    const invalidSeparator = '<InternetGatewayDevice><ManagementServer EnableCWMP="1"' + whitespace + 'PeriodicInformEnable="1"/></InternetGatewayDevice>';
+    assert.throws(() => inspectHuaweiConfigText(invalidSeparator), /malformed or unquoted attribute|invalid XML character/i);
+    const invalidAroundEquals = '<InternetGatewayDevice><ManagementServer EnableCWMP' + whitespace + '="1"/></InternetGatewayDevice>';
+    assert.throws(() => inspectHuaweiConfigText(invalidAroundEquals), /malformed or unquoted attribute|invalid XML character/i);
+  }
+  const valid = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1"\tPeriodicInformEnable\n=\r"1"/></InternetGatewayDevice>');
+  assert.equal(valid.cwmp, "enabled");
+  assert.equal(valid.periodicInform, "enabled");
+});
