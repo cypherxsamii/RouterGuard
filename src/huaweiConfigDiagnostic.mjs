@@ -133,6 +133,8 @@ function normalizeBoolean(value) {
 export function inspectHuaweiConfigText(input) {
   if (typeof input !== "string" || !input.trim()) throw new Error("The selected file is empty.");
   if (new TextEncoder().encode(input).byteLength > MAX_CONFIG_BYTES) throw new Error("Configuration file exceeds the 5 MB local inspection limit.");
+  // UTF-8 XML exports may begin with a BOM; accept it only at the document start.
+  if (input.charCodeAt(0) === 0xfeff) input = input.slice(1);
   validateXmlDocument(input);
   const xml = input.replace(/<!--[\s\S]*?-->/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
   const sections = [...xml.matchAll(/<ManagementServer\b[^>]*\/?\s*>/gi)];
