@@ -92,6 +92,8 @@ function validateXmlDocument(xml) {
     }
     if (!token.startsWith("<")) {
       if (stack.length === 0 && token.trim()) throw new Error("The configuration XML is malformed.");
+      // The CDATA terminator is reserved and cannot appear in ordinary character data.
+      if (token.includes("]]>")) throw new Error("The configuration XML is malformed.");
       if (hasInvalidXmlCharacters(token) || hasInvalidXmlEntityReference(token)) {
         throw new Error("The configuration XML contains an invalid entity reference.");
       }
