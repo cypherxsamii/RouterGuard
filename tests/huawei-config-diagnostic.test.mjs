@@ -228,3 +228,14 @@ test("UTF-8 encoding name is accepted case-insensitively", () => {
   assert.equal(result.connectionReady, true);
   assert.equal(JSON.stringify(result).includes("private.example"), false);
 });
+
+
+test("XML attributes must be separated by whitespace", () => {
+  assert.throws(
+    () => inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1"PeriodicInformEnable="1"/></InternetGatewayDevice>'),
+    /malformed or unquoted attribute/i
+  );
+  const valid = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"/></InternetGatewayDevice>');
+  assert.equal(valid.cwmp, "enabled");
+  assert.equal(valid.periodicInform, "enabled");
+});
