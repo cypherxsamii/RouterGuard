@@ -96,3 +96,17 @@ test("local file inspection rejects oversized and invalid file objects", async (
   await assert.rejects(() => inspectHuaweiConfigFile({size: 5 * 1024 * 1024 + 1, text: async () => ""}), /5 MB/);
   await assert.rejects(() => inspectHuaweiConfigFile({size: 1}), /Select a configuration XML file/);
 });
+
+
+test("malformed, duplicate, unquoted and invalid-entity attributes fail closed", () => {
+  assert.throws(() => inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP=1/></InternetGatewayDevice>'), /malformed or unquoted attribute/i);
+  assert.throws(() => inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1" EnableCWMP="0"/></InternetGatewayDevice>'), /duplicate attribute/i);
+  assert.throws(() => inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1 &bogus;"/></InternetGatewayDevice>'), /invalid entity reference/i);
+  assert.throws(() => inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1"></ManagementServer bad></InternetGatewayDevice>'), /invalid closing tag/i);
+});
+
+test("well-formed namespaced attributes and standard XML entities remain accepted", () => {
+  const result = inspectHuaweiConfigText('<InternetGatewayDevice xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><ManagementServer EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://acs.example/a&amp;b"/></InternetGatewayDevice>');
+  assert.equal(result.connectionReady, true);
+  assert.equal(JSON.stringify(result).includes("acs.example"), false);
+});
