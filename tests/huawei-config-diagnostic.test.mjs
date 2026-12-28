@@ -294,3 +294,15 @@ test("nested ManagementServer sections are rejected instead of being treated as 
   const direct = '<InternetGatewayDevice><ManagementServer EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://real.example/acs"/></InternetGatewayDevice>';
   assert.equal(inspectHuaweiConfigText(direct).connectionReady, true);
 });
+
+test("XML field normalization trims only XML whitespace and rejects NBSP outside the document element", () => {
+  const padded = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="\t1\r" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"/></InternetGatewayDevice>');
+  assert.equal(padded.cwmp, "enabled");
+  const nonBreakingSpaceValue = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="\u00a01\u00a0" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"/></InternetGatewayDevice>');
+  assert.equal(nonBreakingSpaceValue.cwmp, "unknown");
+  assert.equal(nonBreakingSpaceValue.connectionReady, false);
+  assert.throws(
+    () => inspectHuaweiConfigText('\u00a0<InternetGatewayDevice><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>'),
+    /malformed/i
+  );
+});
