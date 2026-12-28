@@ -68,9 +68,15 @@ function validateTagSyntax(token, name, closing, selfClosing) {
 function validateXmlDocument(xml) {
   // XML 1.0 forbids these literal code points in every markup context, including comments and CDATA.
   if (hasInvalidXmlCharacters(xml)) throw new Error("The configuration XML contains an invalid XML character or invalid entity reference.");
-  const declaration = xml.match(/^\s*(<\?xml\s+[^?]*\?>)/i);
+  const hasXmlDeclaration = /^<\?xml(?:\s|\?)/i.test(xml);
+  const declaration = xml.match(/^(<\?xml\s+([^?]*)\?>)/i);
+  if (hasXmlDeclaration) {
+    const validDeclaration = declaration
+      && /^version\s*=\s*(["'])1\.0\1(?:\s+encoding\s*=\s*(["'])UTF-8\2)?(?:\s+standalone\s*=\s*(["'])(?:yes|no)\3)?\s*$/i.test(declaration[2]);
+    if (!validDeclaration) throw new Error("The configuration XML has a malformed or unsupported XML declaration.");
+  }
   const withoutDeclaration = declaration
-    ? xml.replace(declaration[0], (match) => " ".repeat(match.length))
+    ? xml.replace(declaration[1], (match) => " ".repeat(match.length))
     : xml;
   if (/<!DOCTYPE|<!ENTITY/i.test(withoutDeclaration)) throw new Error("DTD/entity declarations are not accepted for local inspection.");
   if (/<\?/.test(withoutDeclaration)) throw new Error("Unsupported processing instruction in configuration XML.");
