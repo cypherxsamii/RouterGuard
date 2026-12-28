@@ -323,3 +323,18 @@ test("numeric XML character references are decoded in Huawei attribute and eleme
   assert.equal(elements.acsUrlConfigured, true);
   assert.equal(JSON.stringify(elements).includes("private.example"), false);
 });
+
+
+test("XML entity decoding is single-pass and never reinterprets escaped numeric references", () => {
+  const attribute = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="&amp;#49;" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"/></InternetGatewayDevice>');
+  assert.equal(attribute.cwmp, "unknown");
+  assert.equal(attribute.connectionReady, false);
+
+  const hexadecimal = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="&amp;#x31;" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"/></InternetGatewayDevice>');
+  assert.equal(hexadecimal.cwmp, "unknown");
+  assert.equal(hexadecimal.connectionReady, false);
+
+  const element = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer><EnableCWMP>&amp;#49;</EnableCWMP><PeriodicInformEnable>1</PeriodicInformEnable><PeriodicInformInterval>600</PeriodicInformInterval><URL>https://private.example/acs</URL></ManagementServer></InternetGatewayDevice>');
+  assert.equal(element.cwmp, "unknown");
+  assert.equal(element.connectionReady, false);
+});
