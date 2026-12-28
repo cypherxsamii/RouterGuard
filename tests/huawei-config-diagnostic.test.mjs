@@ -359,3 +359,23 @@ test("Huawei ManagementServer fields are read only from direct text-only child e
   assert.equal(nestedValueResult.cwmp, "unknown");
   assert.equal(nestedValueResult.connectionReady, false);
 });
+
+
+test("Huawei ManagementServer attribute lookup ignores field-like text inside another quoted attribute", () => {
+  const misleading = '<InternetGatewayDevice><ManagementServer Note=" EnableCWMP=''1'' PeriodicInformEnable=''1'' PeriodicInformInterval=''600'' URL=''https://fake.example/acs''"/></InternetGatewayDevice>';
+  const result = inspectHuaweiConfigText(misleading);
+  assert.equal(result.cwmp, "unknown");
+  assert.equal(result.periodicInform, "unknown");
+  assert.equal(result.periodicInformIntervalSeconds, null);
+  assert.equal(result.acsUrlConfigured, false);
+  assert.equal(result.connectionReady, false);
+});
+
+test("real Huawei ManagementServer attributes are parsed after unrelated quoted attribute content", () => {
+  const source = '<InternetGatewayDevice><ManagementServer Note="EnableCWMP=''0''" EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://real.example/acs"/></InternetGatewayDevice>';
+  const result = inspectHuaweiConfigText(source);
+  assert.equal(result.cwmp, "enabled");
+  assert.equal(result.periodicInform, "enabled");
+  assert.equal(result.periodicInformIntervalSeconds, 600);
+  assert.equal(result.connectionReady, true);
+});
