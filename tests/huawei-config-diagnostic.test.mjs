@@ -156,3 +156,12 @@ test("CDATA terminator is rejected in ordinary XML character data", () => {
   assert.throws(() => inspectHuaweiConfigText(source), /malformed/i);
 });
 
+
+test("UTF-8 BOM at the start of a Huawei XML export is accepted", () => {
+  const source = "\uFEFF" + xml('EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"');
+  const result = inspectHuaweiConfigText(source);
+  assert.equal(result.connectionReady, true);
+  assert.equal(result.acsUrlConfigured, true);
+  assert.equal(JSON.stringify(result).includes("private.example"), false);
+});
+
