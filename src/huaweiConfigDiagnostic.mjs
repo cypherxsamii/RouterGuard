@@ -68,7 +68,7 @@ function validateTagSyntax(token, name, closing, selfClosing) {
 function validateXmlDocument(xml) {
   // XML 1.0 forbids these literal code points in every markup context, including comments and CDATA.
   if (hasInvalidXmlCharacters(xml)) throw new Error("The configuration XML contains an invalid XML character or invalid entity reference.");
-  const hasXmlDeclaration = /^<\?xml(?:\s|\?)/.test(xml);
+  const hasXmlDeclaration = /^<\?xml(?:\s|\?)/i.test(xml);
   const declaration = xml.match(/^(<\?xml\s+([^?]*)\?>)/);
   if (hasXmlDeclaration) {
     const validDeclaration = declaration
