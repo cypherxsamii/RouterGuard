@@ -17,7 +17,7 @@ function readElement(xml, name) {
 
 function validateTagSyntax(token, name, closing, selfClosing) {
   if (closing) {
-    if (!new RegExp("^<\/" + name.replace(/[.*+?^${}()|[\]\\]/g, "\$&") + "\s*>$").test(token)) {
+    if (!token.endsWith(">") || token.slice(2, -1).trim() !== name) {
       throw new Error("The configuration XML contains an invalid closing tag.");
     }
     return;
@@ -26,17 +26,16 @@ function validateTagSyntax(token, name, closing, selfClosing) {
   let attributes = token.slice(start, token.length - (selfClosing ? 2 : 1));
   const seen = new Set();
   while (attributes.length) {
-    const whitespace = attributes.match(/^\s+/);
+    const whitespace = attributes.match(/^\\s+/);
     if (whitespace) attributes = attributes.slice(whitespace[0].length);
     if (!attributes) break;
-    const attribute = attributes.match(/^([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/s);
+    const attribute = attributes.match(/^([A-Za-z_][A-Za-z0-9_.:-]*)\\s*=\\s*(["'])(.*?)\\2/s);
     if (!attribute) throw new Error("The configuration XML contains a malformed or unquoted attribute.");
-    const attributeName = attribute[1];
-    if (seen.has(attributeName)) throw new Error("The configuration XML contains a duplicate attribute.");
+    if (seen.has(attribute[1])) throw new Error("The configuration XML contains a duplicate attribute.");
     if (/&(?!#(?:[0-9]+|x[0-9a-f]+);|amp;|lt;|gt;|quot;|apos;)/i.test(attribute[3])) {
       throw new Error("The configuration XML contains an invalid entity reference.");
     }
-    seen.add(attributeName);
+    seen.add(attribute[1]);
     attributes = attributes.slice(attribute[0].length);
   }
 }
