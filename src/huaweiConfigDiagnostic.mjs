@@ -6,12 +6,12 @@ function decodeXmlAttribute(value) {
 }
 
 function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\s)" + name + "\s*=\s*(['\\\"])(.*?)\\1", "i"));
+  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(['\\"])(.*?)\\1", "i"));
   return match ? decodeXmlAttribute(match[2]).trim() : null;
 }
 
 function readElement(xml, name) {
-  const match = xml.match(new RegExp("<" + name + "(?:\s[^>]*)?>([^<>]*)<\\/" + name + "\s*>", "i"));
+  const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([^<>]*)<\\/" + name + "\\s*>", "i"));
   return match ? match[1].trim() : null;
 }
 
