@@ -6,12 +6,12 @@ function decodeXmlAttribute(value) {
 }
 
 function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\\\"\\\'])(.*?)\\1", "));
+  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\\\"\\'])(.*?)\\1"));
   return match ? decodeXmlAttribute(match[2]).trim() : null;
 }
 
 function readElement(xml, name) {
-  const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([^<>]*)<\\/" + name + "\\s*>", "i"));
+  const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([^<>]*)<\\/" + name + "\\s*>"));
   return match ? match[1].trim() : null;
 }
 
@@ -145,7 +145,7 @@ export function inspectHuaweiConfigText(input) {
   const xml = input.replace(/<!--[\s\S]*?-->/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
   const sections = [...xml.matchAll(/<ManagementServer\b[^>]*\/?\s*>/g)];
   if (sections.length !== 1) throw new Error(sections.length ? "Multiple ManagementServer sections are ambiguous and are not accepted." : "The Huawei ManagementServer / TR-069 section was not found in this export.");
-  const sectionMatch = xml.match(/<ManagementServer\b([^>]*)\/?>(?:([\s\S]*?)<\/ManagementServer\s*>)?/i);
+  const sectionMatch = xml.match(/<ManagementServer\b([^>]*)\/?>(?:([\s\S]*?)<\/ManagementServer\s*>)?/);
   if (!sectionMatch) throw new Error("The Huawei ManagementServer / TR-069 section was not found in this export.");
   const attrs = sectionMatch[1] || "";
   const body = sectionMatch[2] || "";
