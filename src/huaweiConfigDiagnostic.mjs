@@ -15,6 +15,31 @@ function readElement(xml, name) {
   return match ? match[1].trim() : null;
 }
 
+function isValidXmlCodePoint(codePoint) {
+  return codePoint === 0x9 || codePoint === 0xa || codePoint === 0xd
+    || (codePoint >= 0x20 && codePoint <= 0xd7ff)
+    || (codePoint >= 0xe000 && codePoint <= 0xfffd)
+    || (codePoint >= 0x10000 && codePoint <= 0x10ffff);
+}
+
+function hasInvalidXmlCharacters(value) {
+  for (const character of value) {
+    if (!isValidXmlCodePoint(character.codePointAt(0))) return true;
+  }
+  return false;
+}
+
+function hasInvalidXmlEntityReference(value) {
+  if (/&(?!#(?:[0-9]+|x[0-9a-f]+);|amp;|lt;|gt;|quot;|apos;)/i.test(value)) return true;
+  for (const match of value.matchAll(/&#(x[0-9a-f]+|[0-9]+);/gi)) {
+    const codePoint = match[1][0].toLowerCase() === "x"
+      ? Number.parseInt(match[1].slice(1), 16)
+      : Number.parseInt(match[1], 10);
+    if (!Number.isSafeInteger(codePoint) || !isValidXmlCodePoint(codePoint)) return true;
+  }
+  return false;
+}
+
 function validateTagSyntax(token, name, closing, selfClosing) {
   if (closing) {
     if (!token.endsWith(">") || token.slice(2, -1).trim() !== name) {
@@ -32,7 +57,7 @@ function validateTagSyntax(token, name, closing, selfClosing) {
     const attribute = attributes.match(/^([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/s);
     if (!attribute) throw new Error("The configuration XML contains a malformed or unquoted attribute.");
     if (seen.has(attribute[1])) throw new Error("The configuration XML contains a duplicate attribute.");
-    if (/&(?!#(?:[0-9]+|x[0-9a-f]+);|amp;|lt;|gt;|quot;|apos;)/i.test(attribute[3])) {
+    if (hasInvalidXmlCharacters(attribute[3]) || hasInvalidXmlEntityReference(attribute[3])) {
       throw new Error("The configuration XML contains an invalid entity reference.");
     }
     seen.add(attribute[1]);
@@ -65,7 +90,7 @@ function validateXmlDocument(xml) {
     }
     if (!token.startsWith("<")) {
       if (stack.length === 0 && token.trim()) throw new Error("The configuration XML is malformed.");
-      if (/&(?!#(?:[0-9]+|x[0-9a-f]+);|amp;|lt;|gt;|quot;|apos;)/i.test(token)) {
+      if (hasInvalidXmlCharacters(token) || hasInvalidXmlEntityReference(token)) {
         throw new Error("The configuration XML contains an invalid entity reference.");
       }
       continue;
