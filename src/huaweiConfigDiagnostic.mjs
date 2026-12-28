@@ -6,7 +6,7 @@ function decodeXmlAttribute(value) {
 }
 
 function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\\\"\\\'])(.*?)\\1", "i"));
+  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\\\"\\\'])(.*?)\\1", "));
   return match ? decodeXmlAttribute(match[2]).trim() : null;
 }
 
@@ -30,9 +30,9 @@ function hasInvalidXmlCharacters(value) {
 }
 
 function hasInvalidXmlEntityReference(value) {
-  if (/&(?!#(?:[0-9]+|x[0-9a-f]+);|amp;|lt;|gt;|quot;|apos;)/i.test(value)) return true;
-  for (const match of value.matchAll(/&#(x[0-9a-f]+|[0-9]+);/gi)) {
-    const codePoint = match[1][0].toLowerCase() === "x"
+  if (/&(?!#(?:[0-9]+|x[0-9a-fA-F]+);|amp;|lt;|gt;|quot;|apos;)/.test(value)) return true;
+  for (const match of value.matchAll(/&#(x[0-9a-fA-F]+|[0-9]+);/g)) {
+    const codePoint = match[1][0] === "x"
       ? Number.parseInt(match[1].slice(1), 16)
       : Number.parseInt(match[1], 10);
     if (!Number.isSafeInteger(codePoint) || !isValidXmlCodePoint(codePoint)) return true;
@@ -143,7 +143,7 @@ export function inspectHuaweiConfigText(input) {
   if (input.charCodeAt(0) === 0xfeff) input = input.slice(1);
   validateXmlDocument(input);
   const xml = input.replace(/<!--[\s\S]*?-->/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
-  const sections = [...xml.matchAll(/<ManagementServer\b[^>]*\/?\s*>/gi)];
+  const sections = [...xml.matchAll(/<ManagementServer\b[^>]*\/?\s*>/g)];
   if (sections.length !== 1) throw new Error(sections.length ? "Multiple ManagementServer sections are ambiguous and are not accepted." : "The Huawei ManagementServer / TR-069 section was not found in this export.");
   const sectionMatch = xml.match(/<ManagementServer\b([^>]*)\/?>(?:([\s\S]*?)<\/ManagementServer\s*>)?/i);
   if (!sectionMatch) throw new Error("The Huawei ManagementServer / TR-069 section was not found in this export.");
