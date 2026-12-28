@@ -239,3 +239,17 @@ test("XML attributes must be separated by whitespace", () => {
   assert.equal(valid.cwmp, "enabled");
   assert.equal(valid.periodicInform, "enabled");
 });
+
+
+test("XML closing tags do not allow whitespace after the element name", () => {
+  assert.throws(
+    () => inspectHuaweiConfigText("<InternetGatewayDevice><ManagementServer EnableCWMP=\"1\"/></InternetGatewayDevice >"),
+    /invalid closing tag/i
+  );
+  assert.throws(
+    () => inspectHuaweiConfigText("<InternetGatewayDevice><ManagementServer EnableCWMP=\"1\"/></InternetGatewayDevice   >"),
+    /invalid closing tag/i
+  );
+  const valid = inspectHuaweiConfigText("<InternetGatewayDevice><ManagementServer EnableCWMP=\"1\"/></InternetGatewayDevice>");
+  assert.equal(valid.cwmp, "enabled");
+});
