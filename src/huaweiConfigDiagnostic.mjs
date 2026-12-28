@@ -5,14 +5,18 @@ function decodeXmlAttribute(value) {
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
+function trimXmlWhitespace(value) {
+  return value.replace(/^[ \\t\\r\\n]+|[ \\t\\r\\n]+$/g, "");
+}
+
 function readAttribute(tag, name) {
   const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\\\"\\'])(.*?)\\1"));
-  return match ? decodeXmlAttribute(match[2]).trim() : null;
+  return match ? trimXmlWhitespace(decodeXmlAttribute(match[2])) : null;
 }
 
 function readElement(xml, name) {
   const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([^<>]*)<\\/" + name + "\\s*>"));
-  return match ? match[1].trim() : null;
+  return match ? trimXmlWhitespace(match[1]) : null;
 }
 
 function isValidXmlCodePoint(codePoint) {
@@ -101,7 +105,7 @@ function validateXmlDocument(xml) {
       continue;
     }
     if (!token.startsWith("<")) {
-      if (stack.length === 0 && token.trim()) throw new Error("The configuration XML is malformed.");
+      if (stack.length === 0 && /[^ \\t\\r\\n]/.test(token)) throw new Error("The configuration XML is malformed.");
       // The CDATA terminator is reserved and cannot appear in ordinary character data.
       if (token.includes("]]>")) throw new Error("The configuration XML is malformed.");
       if (hasInvalidXmlCharacters(token) || hasInvalidXmlEntityReference(token)) {
