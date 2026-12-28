@@ -287,3 +287,10 @@ test("XML declarations accept only the four XML whitespace characters", () => {
   const valid = inspectHuaweiConfigText('<?xml\tversion\n=\r"1.0"\tencoding = "UTF-8"?><InternetGatewayDevice><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>');
   assert.equal(valid.cwmp, "enabled");
 });
+
+test("nested ManagementServer sections are rejected instead of being treated as the router management object", () => {
+  const nested = '<InternetGatewayDevice><DeviceInfo><ManagementServer EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://fake.example/acs"/></DeviceInfo></InternetGatewayDevice>';
+  assert.throws(() => inspectHuaweiConfigText(nested), /ManagementServer section must be a direct child/i);
+  const direct = '<InternetGatewayDevice><ManagementServer EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://real.example/acs"/></InternetGatewayDevice>';
+  assert.equal(inspectHuaweiConfigText(direct).connectionReady, true);
+});

@@ -115,6 +115,9 @@ function validateXmlDocument(xml) {
     const name = token.match(/^<\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) throw new Error("The configuration XML is malformed.");
     validateTagSyntax(token, name, closing, selfClosing);
+    if (!closing && name === "ManagementServer" && stack.length !== 1) {
+      throw new Error("The Huawei ManagementServer section must be a direct child of InternetGatewayDevice.");
+    }
     if (closing) {
       if (selfClosing || stack.pop() !== name) throw new Error("The configuration XML has mismatched tags.");
       continue;
