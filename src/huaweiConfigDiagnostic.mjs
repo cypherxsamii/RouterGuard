@@ -2,7 +2,13 @@ const MAX_CONFIG_BYTES = 5 * 1024 * 1024;
 
 function decodeXmlAttribute(value) {
   return value.replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+    .replace(/&#(x[0-9a-fA-F]+|[0-9]+);/g, (_, reference) => {
+      const codePoint = reference[0] === "x"
+        ? Number.parseInt(reference.slice(1), 16)
+        : Number.parseInt(reference, 10);
+      return String.fromCodePoint(codePoint);
+    });
 }
 
 function trimXmlWhitespace(value) {
@@ -16,7 +22,7 @@ function readAttribute(tag, name) {
 
 function readElement(xml, name) {
   const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([^<>]*)<\\/" + name + "\\s*>"));
-  return match ? trimXmlWhitespace(match[1]) : null;
+  return match ? trimXmlWhitespace(decodeXmlAttribute(match[1])) : null;
 }
 
 function isValidXmlCodePoint(codePoint) {
