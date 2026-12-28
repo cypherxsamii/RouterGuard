@@ -51,10 +51,10 @@ function validateTagSyntax(token, name, closing, selfClosing) {
   let attributes = token.slice(start, token.length - (selfClosing ? 2 : 1));
   const seen = new Set();
   while (attributes.length) {
-    const whitespace = attributes.match(/^\s+/);
+    const whitespace = attributes.match(/^[ \t\r\n]+/);
     if (whitespace) attributes = attributes.slice(whitespace[0].length);
     if (!attributes) break;
-    const attribute = attributes.match(/^([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/s);
+    const attribute = attributes.match(/^([A-Za-z_][A-Za-z0-9_.:-]*)[ \t\r\n]*=[ \t\r\n]*(["'])(.*?)\2/s);
     if (!attribute) throw new Error("The configuration XML contains a malformed or unquoted attribute.");
     if (seen.has(attribute[1])) throw new Error("The configuration XML contains a duplicate attribute.");
     if (hasInvalidXmlCharacters(attribute[3]) || hasInvalidXmlEntityReference(attribute[3])) {
