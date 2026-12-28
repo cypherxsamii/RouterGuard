@@ -56,7 +56,7 @@ function validateXmlDocument(xml) {
     const token = match[0];
     offset += token.length;
     if (token.startsWith("<!--")) {
-      if (token.includes("--", 4) || !token.endsWith("-->")) throw new Error("The configuration XML is malformed.");
+      if (!token.endsWith("-->") || token.slice(4, -3).includes("--")) throw new Error("The configuration XML is malformed.");
       continue;
     }
     if (token.startsWith("<![CDATA[")) {
@@ -104,9 +104,8 @@ function normalizeBoolean(value) {
 export function inspectHuaweiConfigText(input) {
   if (typeof input !== "string" || !input.trim()) throw new Error("The selected file is empty.");
   if (new TextEncoder().encode(input).byteLength > MAX_CONFIG_BYTES) throw new Error("Configuration file exceeds the 5 MB local inspection limit.");
-  if (/<!DOCTYPE|<!ENTITY/i.test(input)) throw new Error("DTD/entity declarations are not accepted for local inspection.");
-  const xml = input.replace(/<!--[\s\S]*?-->/g, "");
-  validateXmlDocument(xml);
+  validateXmlDocument(input);
+  const xml = input.replace(/<!--[\s\S]*?-->/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
   const sections = [...xml.matchAll(/<ManagementServer\b[^>]*\/?\s*>/gi)];
   if (sections.length !== 1) throw new Error(sections.length ? "Multiple ManagementServer sections are ambiguous and are not accepted." : "The Huawei ManagementServer / TR-069 section was not found in this export.");
   const sectionMatch = xml.match(/<ManagementServer\b([^>]*)\/?>(?:([\s\S]*?)<\/ManagementServer\s*>)?/i);

@@ -110,3 +110,20 @@ test("well-formed namespaced attributes and standard XML entities remain accepte
   assert.equal(result.connectionReady, true);
   assert.equal(JSON.stringify(result).includes("acs.example"), false);
 });
+
+
+test("commented-out and CDATA ManagementServer markup is never treated as live configuration", () => {
+  const source = '<InternetGatewayDevice><!-- <ManagementServer EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://fake.example/"/> --><ManagementServer EnableCWMP="0" PeriodicInformEnable="0" PeriodicInformInterval="600" URL=""/></InternetGatewayDevice>';
+  const result = inspectHuaweiConfigText(source);
+  assert.equal(result.cwmp, "disabled");
+  assert.equal(result.connectionReady, false);
+  const cdata = '<InternetGatewayDevice><![CDATA[<ManagementServer EnableCWMP="1"/>]]><ManagementServer EnableCWMP="0" PeriodicInformEnable="0" PeriodicInformInterval="600" URL=""/></InternetGatewayDevice>';
+  const cdataResult = inspectHuaweiConfigText(cdata);
+  assert.equal(cdataResult.cwmp, "disabled");
+  assert.equal(cdataResult.connectionReady, false);
+});
+
+test("malformed XML comments are rejected instead of silently stripped", () => {
+  const source = '<InternetGatewayDevice><!-- malformed -- comment --><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>';
+  assert.throws(() => inspectHuaweiConfigText(source), /malformed/i);
+});
