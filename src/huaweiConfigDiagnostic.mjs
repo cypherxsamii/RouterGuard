@@ -1,14 +1,15 @@
 const MAX_CONFIG_BYTES = 5 * 1024 * 1024;
 
 function decodeXmlAttribute(value) {
-  return value.replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
-    .replace(/&#(x[0-9a-fA-F]+|[0-9]+);/g, (_, reference) => {
-      const codePoint = reference[0] === "x"
-        ? Number.parseInt(reference.slice(1), 16)
-        : Number.parseInt(reference, 10);
+  return value.replace(/&(quot|apos|lt|gt|amp|#x[0-9a-fA-F]+|#[0-9]+);/g, (entity, reference) => {
+    if (reference[0] === "#") {
+      const codePoint = reference[1] === "x"
+        ? Number.parseInt(reference.slice(2), 16)
+        : Number.parseInt(reference.slice(1), 10);
       return String.fromCodePoint(codePoint);
-    });
+    }
+    return {quot: '"', apos: "'", lt: "<", gt: ">", amp: "&"}[reference];
+  });
 }
 
 function trimXmlWhitespace(value) {
