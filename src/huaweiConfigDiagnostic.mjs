@@ -72,10 +72,10 @@ function validateXmlDocument(xml) {
   // XML 1.0 forbids these literal code points in every markup context, including comments and CDATA.
   if (hasInvalidXmlCharacters(xml)) throw new Error("The configuration XML contains an invalid XML character or invalid entity reference.");
   const hasXmlDeclaration = /^<\?xml(?:\s|\?)/i.test(xml);
-  const declaration = xml.match(/^(<\?xml\s+([^?]*)\?>)/);
+  const declaration = xml.match(/^(<\?xml[ \t\r\n]+([^?]*)\?>)/);
   if (hasXmlDeclaration) {
     const validDeclaration = declaration
-      && /^version\s*=\s*(["'])1\.0\1(?:\s+encoding\s*=\s*(["'])[Uu][Tt][Ff]-8\2)?(?:\s+standalone\s*=\s*(["'])(?:yes|no)\3)?\s*$/.test(declaration[2]);
+      && /^version[ \t\r\n]*=[ \t\r\n]*(["'])1\.0\1(?:[ \t\r\n]+encoding[ \t\r\n]*=[ \t\r\n]*(["'])[Uu][Tt][Ff]-8\2)?(?:[ \t\r\n]+standalone[ \t\r\n]*=[ \t\r\n]*(["'])(?:yes|no)\3)?[ \t\r\n]*$/.test(declaration[2]);
     if (!validDeclaration) throw new Error("The configuration XML has a malformed or unsupported XML declaration.");
   }
   const withoutDeclaration = declaration
