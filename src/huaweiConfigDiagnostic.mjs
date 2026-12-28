@@ -16,11 +16,19 @@ function trimXmlWhitespace(value) {
   return value.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
 }
 
-function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\\\"\\\'])([\\s\\S]*?)\\1"));
-  return match ? trimXmlWhitespace(decodeXmlAttribute(match[2])) : null;
+function readAttribute(attributes, name) {
+  let remaining = attributes;
+  while (remaining.length) {
+    const whitespace = remaining.match(/^[ \t\r\n]+/);
+    if (whitespace) remaining = remaining.slice(whitespace[0].length);
+    if (!remaining) break;
+    const match = remaining.match(/^([A-Za-z_][A-Za-z0-9_.:-]*)[ \t\r\n]*=[ \t\r\n]*(["'])([\s\S]*?)\2/);
+    if (!match) return null;
+    if (match[1] === name) return trimXmlWhitespace(decodeXmlAttribute(match[3]));
+    remaining = remaining.slice(match[0].length);
+  }
+  return null;
 }
-
 function readElement(xml, name) {
   const tokens = xml.match(/<[^>]+>|[^<]+/g) || [];
   let depth = 0;
