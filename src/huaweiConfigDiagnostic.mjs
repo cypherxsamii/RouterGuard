@@ -42,7 +42,7 @@ function hasInvalidXmlEntityReference(value) {
 
 function validateTagSyntax(token, name, closing, selfClosing) {
   if (closing) {
-    if (!token.endsWith(">") || token.slice(2, -1).trim() !== name) {
+    if (!token.endsWith(">") || token.slice(2, -1) !== name) {
       throw new Error("The configuration XML contains an invalid closing tag.");
     }
     return;
