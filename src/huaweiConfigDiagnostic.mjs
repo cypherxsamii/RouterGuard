@@ -92,7 +92,8 @@ function validateXmlDocument(xml) {
     const token = match[0];
     offset += token.length;
     if (token.startsWith("<!--")) {
-      const comment = token.slice(4, -3);\n      if (!token.endsWith("-->") || comment.includes("--") || comment.endsWith("-")) throw new Error("The configuration XML is malformed.");
+      const comment = token.slice(4, -3);
+      if (!token.endsWith("-->") || comment.includes("--") || comment.endsWith("-")) throw new Error("The configuration XML is malformed.");
       continue;
     }
     if (token.startsWith("<![CDATA[")) {
