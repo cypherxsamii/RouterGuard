@@ -6,7 +6,7 @@ function decodeXmlAttribute(value) {
 }
 
 function trimXmlWhitespace(value) {
-  return value.replace(/^[ \\t\\r\\n]+|[ \\t\\r\\n]+$/g, "");
+  return value.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
 }
 
 function readAttribute(tag, name) {
@@ -105,7 +105,7 @@ function validateXmlDocument(xml) {
       continue;
     }
     if (!token.startsWith("<")) {
-      if (stack.length === 0 && /[^ \\t\\r\\n]/.test(token)) throw new Error("The configuration XML is malformed.");
+      if (stack.length === 0 && /[^ \t\r\n]/.test(token)) throw new Error("The configuration XML is malformed.");
       // The CDATA terminator is reserved and cannot appear in ordinary character data.
       if (token.includes("]]>")) throw new Error("The configuration XML is malformed.");
       if (hasInvalidXmlCharacters(token) || hasInvalidXmlEntityReference(token)) {
