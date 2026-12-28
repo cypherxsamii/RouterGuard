@@ -186,3 +186,25 @@ test("supported UTF-8 XML declarations remain accepted", () => {
   assert.equal(result.connectionReady, true);
   assert.equal(JSON.stringify(result).includes("private.example"), false);
 });
+
+test("XML names and predefined entity references remain case-sensitive", () => {
+  assert.throws(
+    () => inspectHuaweiConfigText('<InternetGatewayDevice><managementserver EnableCWMP="1"/></InternetGatewayDevice>'),
+    /ManagementServer/
+  );
+  const wrongCaseField = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer enablecwmp="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"/></InternetGatewayDevice>');
+  assert.equal(wrongCaseField.cwmp, "unknown");
+  assert.equal(wrongCaseField.connectionReady, false);
+  for (const entity of ["&AMP;", "&Lt;", "&#X41;"]) {
+    assert.throws(
+      () => inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1" URL="' + entity + '"/></InternetGatewayDevice>'),
+      /invalid entity reference/i
+    );
+  }
+});
+
+test("uppercase hexadecimal digits remain valid in XML numeric references", () => {
+  const result = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1" URL="https://private.example/&#x3F;"/></InternetGatewayDevice>');
+  assert.equal(result.acsUrlConfigured, true);
+  assert.equal(JSON.stringify(result).includes("private.example"), false);
+});
