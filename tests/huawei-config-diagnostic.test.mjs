@@ -208,3 +208,23 @@ test("uppercase hexadecimal digits remain valid in XML numeric references", () =
   assert.equal(result.acsUrlConfigured, true);
   assert.equal(JSON.stringify(result).includes("private.example"), false);
 });
+
+test("XML declaration keywords and standalone values use required lowercase spelling", () => {
+  for (const declaration of [
+    '<?XML version="1.0"?>',
+    '<?xml VERSION="1.0"?>',
+    '<?xml version="1.0" standalone="YES"?>'
+  ]) {
+    assert.throws(
+      () => inspectHuaweiConfigText(declaration + '<InternetGatewayDevice><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>'),
+      /malformed or unsupported XML declaration/i
+    );
+  }
+});
+
+test("UTF-8 encoding name is accepted case-insensitively", () => {
+  const source = '<?xml version="1.0" encoding="utf-8"?><InternetGatewayDevice><ManagementServer EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"/></InternetGatewayDevice>';
+  const result = inspectHuaweiConfigText(source);
+  assert.equal(result.connectionReady, true);
+  assert.equal(JSON.stringify(result).includes("private.example"), false);
+});
