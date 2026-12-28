@@ -30,6 +30,9 @@ jobs:
       - name: Install Worker dependencies
         run: npm install
 
+      - name: Run Worker regression tests
+        run: npm test
+
       - name: Verify Worker TypeScript
         run: npm run check
 

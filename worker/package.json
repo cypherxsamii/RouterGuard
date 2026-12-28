@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit",
+    "test": "node --test src/*.test.mjs src/email/*.test.mjs",
     "test:migrations": "node scripts/verify-migrations.mjs",
     "test:email": "node --test src/email/*.test.mjs"
   },
