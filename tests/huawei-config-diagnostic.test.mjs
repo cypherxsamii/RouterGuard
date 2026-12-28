@@ -306,3 +306,20 @@ test("XML field normalization trims only XML whitespace and rejects NBSP outside
     /malformed/i
   );
 });
+
+
+test("numeric XML character references are decoded in Huawei attribute and element values", () => {
+  const attribute = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="&#49;" PeriodicInformEnable="&#x31;" PeriodicInformInterval="&#54;&#48;&#48;" URL="https://private.example/&#x61;cs"/></InternetGatewayDevice>');
+  assert.equal(attribute.cwmp, "enabled");
+  assert.equal(attribute.periodicInform, "enabled");
+  assert.equal(attribute.periodicInformIntervalSeconds, 600);
+  assert.equal(attribute.acsUrlConfigured, true);
+  assert.equal(JSON.stringify(attribute).includes("private.example"), false);
+
+  const elements = inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer><EnableCWMP>&#49;</EnableCWMP><PeriodicInformEnable>&#x31;</PeriodicInformEnable><PeriodicInformInterval>&#54;&#48;&#48;</PeriodicInformInterval><URL>https://private.example/&#x61;cs</URL></ManagementServer></InternetGatewayDevice>');
+  assert.equal(elements.cwmp, "enabled");
+  assert.equal(elements.periodicInform, "enabled");
+  assert.equal(elements.periodicInformIntervalSeconds, 600);
+  assert.equal(elements.acsUrlConfigured, true);
+  assert.equal(JSON.stringify(elements).includes("private.example"), false);
+});
