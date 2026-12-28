@@ -276,7 +276,7 @@ test("XML attribute syntax accepts only XML whitespace characters", () => {
 });
 
 test("XML declarations accept only the four XML whitespace characters", () => {
-  for (const whitespace of ["\v", "\\f", "\\u00a0"]) {
+  for (const whitespace of ["\v", "\\f", "\u00a0"]) {
     const afterTarget = '<?xml' + whitespace + 'version="1.0"?><InternetGatewayDevice><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>';
     const aroundEquals = '<?xml version' + whitespace + '="1.0"?><InternetGatewayDevice><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>';
     const betweenFields = '<?xml version="1.0"' + whitespace + 'encoding="UTF-8"?><InternetGatewayDevice><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>';
