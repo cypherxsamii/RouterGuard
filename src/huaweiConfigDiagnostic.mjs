@@ -38,7 +38,7 @@ function readElement(xml, name) {
       if (candidate && !candidate.hasNestedElements) candidate.value += token;
       continue;
     }
-    const tag = token.match(/^<(\/)?([A-Za-z_][A-Za-z0-9_.:-]*)(?:\s[^<>]*?)?(\/?)>$/);
+    const tag = token.match(/^<(\/)?([A-Za-z_][A-Za-z0-9_.:-]*)(?:\s(?:"[^"]*"|'[^']*'|[^"'<>])*)?(\/?)>$/);
     if (!tag) continue;
     const closing = Boolean(tag[1]);
     const tagName = tag[2];
