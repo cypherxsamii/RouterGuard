@@ -338,3 +338,24 @@ test("XML entity decoding is single-pass and never reinterprets escaped numeric 
   assert.equal(element.cwmp, "unknown");
   assert.equal(element.connectionReady, false);
 });
+
+
+test("Huawei ManagementServer fields are read only from direct text-only child elements", () => {
+  const nestedOnly = '<InternetGatewayDevice><ManagementServer><DeviceInfo><EnableCWMP>1</EnableCWMP><PeriodicInformEnable>1</PeriodicInformEnable><PeriodicInformInterval>600</PeriodicInformInterval><URL>https://fake.example/acs</URL></DeviceInfo></ManagementServer></InternetGatewayDevice>';
+  const nestedResult = inspectHuaweiConfigText(nestedOnly);
+  assert.equal(nestedResult.cwmp, "unknown");
+  assert.equal(nestedResult.periodicInform, "unknown");
+  assert.equal(nestedResult.periodicInformIntervalSeconds, null);
+  assert.equal(nestedResult.acsUrlConfigured, false);
+  assert.equal(nestedResult.connectionReady, false);
+
+  const directWins = '<InternetGatewayDevice><ManagementServer><DeviceInfo><EnableCWMP>1</EnableCWMP></DeviceInfo><EnableCWMP>0</EnableCWMP><PeriodicInformEnable>1</PeriodicInformEnable><PeriodicInformInterval>600</PeriodicInformInterval><URL>https://real.example/acs</URL></ManagementServer></InternetGatewayDevice>';
+  const directResult = inspectHuaweiConfigText(directWins);
+  assert.equal(directResult.cwmp, "disabled");
+  assert.equal(directResult.connectionReady, false);
+
+  const nestedValue = '<InternetGatewayDevice><ManagementServer><EnableCWMP><Value>1</Value></EnableCWMP><PeriodicInformEnable>1</PeriodicInformEnable><PeriodicInformInterval>600</PeriodicInformInterval><URL>https://fake.example/acs</URL></ManagementServer></InternetGatewayDevice>';
+  const nestedValueResult = inspectHuaweiConfigText(nestedValue);
+  assert.equal(nestedValueResult.cwmp, "unknown");
+  assert.equal(nestedValueResult.connectionReady, false);
+});
