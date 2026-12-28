@@ -30,7 +30,7 @@ function readAttribute(attributes, name) {
   return null;
 }
 function readElement(xml, name) {
-  const tokens = xml.match(/<[^>]+>|[^<]+/g) || [];
+  const tokens = xml.match(/<(?:[^"'<>]|"[^"]*"|'[^']*')+>|[^<]+/g) || [];
   let depth = 0;
   let candidate = null;
   for (const token of tokens) {
@@ -38,7 +38,7 @@ function readElement(xml, name) {
       if (candidate && !candidate.hasNestedElements) candidate.value += token;
       continue;
     }
-    const tag = token.match(/^<(\/)?([A-Za-z_][A-Za-z0-9_.:-]*)(?:\s[^<>]*?)?(\/?)>$/);
+    const tag = token.match(/^<(\/)?([A-Za-z_][A-Za-z0-9_.:-]*)(?:\s(?:"[^"]*"|'[^']*'|[^"'<>])*)?(\/?)>$/);
     if (!tag) continue;
     const closing = Boolean(tag[1]);
     const tagName = tag[2];
@@ -129,7 +129,7 @@ function validateXmlDocument(xml) {
     : xml;
   if (/<!DOCTYPE|<!ENTITY/i.test(withoutDeclaration)) throw new Error("DTD/entity declarations are not accepted for local inspection.");
   if (/<\?/.test(withoutDeclaration)) throw new Error("Unsupported processing instruction in configuration XML.");
-  const tokens = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s[^<>]*?)?\/?>|[^<]+|</g;
+  const tokens = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:(?:"[^"]*"|'[^']*'|[^"'<>])*)\/?>|[^<]+|</g;
   const stack = [];
   let rootName = null;
   let offset = 0;
@@ -196,11 +196,11 @@ export function inspectHuaweiConfigText(input) {
   if (input.charCodeAt(0) === 0xfeff) input = input.slice(1);
   validateXmlDocument(input);
   const xml = input.replace(/<!--[\s\S]*?-->/g, "").replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, "");
-  const sections = [...xml.matchAll(/<ManagementServer\b[^>]*\/?\s*>/g)];
+  const sections = [...xml.matchAll(/<ManagementServer\b(?:(?:"[^"]*"|'[^']*'|[^"'<>])*)\/?[ \t\r\n]*>/g)];
   if (sections.length !== 1) throw new Error(sections.length ? "Multiple ManagementServer sections are ambiguous and are not accepted." : "The Huawei ManagementServer / TR-069 section was not found in this export.");
-  const sectionMatch = xml.match(/<ManagementServer\b([^>]*)\/?>(?:([\s\S]*?)<\/ManagementServer\s*>)?/);
+  const sectionMatch = xml.match(/<ManagementServer\b((?:"[^"]*"|'[^']*'|[^"'<>])*)>(?:([\s\S]*?)<\/ManagementServer[ \t\r\n]*>)?/);
   if (!sectionMatch) throw new Error("The Huawei ManagementServer / TR-069 section was not found in this export.");
-  const attrs = sectionMatch[1] || "";
+  const attrs = (sectionMatch[1] || "").replace(/\/[ \t\r\n]*$/, "");
   const body = sectionMatch[2] || "";
   const read = (name) => readAttribute(attrs, name) ?? readElement(body, name);
   const cwmp = normalizeBoolean(read("EnableCWMP"));

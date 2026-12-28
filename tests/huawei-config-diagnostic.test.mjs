@@ -379,3 +379,19 @@ test("real Huawei ManagementServer attributes are parsed after unrelated quoted 
   assert.equal(result.periodicInformIntervalSeconds, 600);
   assert.equal(result.connectionReady, true);
 });
+
+
+test("XML greater-than characters inside quoted attributes do not terminate markup", () => {
+  const source = '<InternetGatewayDevice Note="a > b"><ManagementServer Note="threshold > limit" EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://private.example/acs"/></InternetGatewayDevice>';
+  const result = inspectHuaweiConfigText(source);
+  assert.equal(result.cwmp, "enabled");
+  assert.equal(result.periodicInform, "enabled");
+  assert.equal(result.periodicInformIntervalSeconds, 600);
+  assert.equal(result.connectionReady, true);
+  assert.equal(JSON.stringify(result).includes("private.example"), false);
+
+  const elements = '<InternetGatewayDevice><ManagementServer><Other Note="a > b">ignored</Other><EnableCWMP>1</EnableCWMP><PeriodicInformEnable>1</PeriodicInformEnable><PeriodicInformInterval>600</PeriodicInformInterval><URL>https://private.example/acs</URL></ManagementServer></InternetGatewayDevice>';
+  const elementResult = inspectHuaweiConfigText(elements);
+  assert.equal(elementResult.cwmp, "enabled");
+  assert.equal(elementResult.connectionReady, true);
+});
