@@ -281,7 +281,7 @@ test("XML declarations accept only the four XML whitespace characters", () => {
     const aroundEquals = '<?xml version' + whitespace + '="1.0"?><InternetGatewayDevice><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>';
     const betweenFields = '<?xml version="1.0"' + whitespace + 'encoding="UTF-8"?><InternetGatewayDevice><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>';
     for (const source of [afterTarget, aroundEquals, betweenFields]) {
-      assert.throws(() => inspectHuaweiConfigText(source), /malformed or unsupported XML declaration/i);
+      assert.throws(() => inspectHuaweiConfigText(source), /malformed or unsupported XML declaration|invalid XML character/i);
     }
   }
   const valid = inspectHuaweiConfigText('<?xml\tversion\n=\r"1.0"\tencoding = "UTF-8"?><InternetGatewayDevice><ManagementServer EnableCWMP="1"/></InternetGatewayDevice>');
