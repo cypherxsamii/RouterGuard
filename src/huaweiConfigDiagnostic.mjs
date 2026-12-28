@@ -22,8 +22,35 @@ function readAttribute(tag, name) {
 }
 
 function readElement(xml, name) {
-  const match = xml.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([^<>]*)<\\/" + name + "\\s*>"));
-  return match ? trimXmlWhitespace(decodeXmlAttribute(match[1])) : null;
+  const tokens = xml.match(/<[^>]+>|[^<]+/g) || [];
+  let depth = 0;
+  let candidate = null;
+  for (const token of tokens) {
+    if (!token.startsWith("<")) {
+      if (candidate && !candidate.hasNestedElements) candidate.value += token;
+      continue;
+    }
+    const tag = token.match(/^<(\\/)?([A-Za-z_][A-Za-z0-9_.:-]*)(?:\\s[^<>]*?)?(\\/?)>$/);
+    if (!tag) continue;
+    const closing = Boolean(tag[1]);
+    const tagName = tag[2];
+    const selfClosing = Boolean(tag[3]);
+    if (closing) {
+      if (candidate && depth === 1 && tagName === name) {
+        const value = candidate.hasNestedElements ? null : candidate.value;
+        return value === null ? null : trimXmlWhitespace(decodeXmlAttribute(value));
+      }
+      depth -= 1;
+      continue;
+    }
+    if (depth === 0 && tagName === name && !selfClosing) {
+      candidate = {value: "", hasNestedElements: false};
+    } else if (candidate) {
+      candidate.hasNestedElements = true;
+    }
+    if (!selfClosing) depth += 1;
+  }
+  return null;
 }
 
 function isValidXmlCodePoint(codePoint) {
