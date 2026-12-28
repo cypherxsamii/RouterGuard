@@ -6,7 +6,7 @@ function decodeXmlAttribute(value) {
 }
 
 function readAttribute(tag, name) {
-  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(['\\\"])(.*?)\\1", "i"));
+  const match = tag.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\\\"\\\'])(.*?)\\1", "i"));
   return match ? decodeXmlAttribute(match[2]).trim() : null;
 }
 
@@ -15,11 +15,37 @@ function readElement(xml, name) {
   return match ? match[1].trim() : null;
 }
 
+function validateTagSyntax(token, name, closing, selfClosing) {
+  if (closing) {
+    if (!token.endsWith(">") || token.slice(2, -1).trim() !== name) {
+      throw new Error("The configuration XML contains an invalid closing tag.");
+    }
+    return;
+  }
+  const start = token.indexOf(name) + name.length;
+  let attributes = token.slice(start, token.length - (selfClosing ? 2 : 1));
+  const seen = new Set();
+  while (attributes.length) {
+    const whitespace = attributes.match(/^\s+/);
+    if (whitespace) attributes = attributes.slice(whitespace[0].length);
+    if (!attributes) break;
+    const attribute = attributes.match(/^([A-Za-z_][A-Za-z0-9_.:-]*)\s*=\s*(["'])(.*?)\2/s);
+    if (!attribute) throw new Error("The configuration XML contains a malformed or unquoted attribute.");
+    if (seen.has(attribute[1])) throw new Error("The configuration XML contains a duplicate attribute.");
+    if (/&(?!#(?:[0-9]+|x[0-9a-f]+);|amp;|lt;|gt;|quot;|apos;)/i.test(attribute[3])) {
+      throw new Error("The configuration XML contains an invalid entity reference.");
+    }
+    seen.add(attribute[1]);
+    attributes = attributes.slice(attribute[0].length);
+  }
+}
+
 function validateXmlDocument(xml) {
   const declaration = xml.match(/^\s*(<\?xml\s+[^?]*\?>)/i);
   const withoutDeclaration = declaration
     ? xml.replace(declaration[0], (match) => " ".repeat(match.length))
     : xml;
+  if (/<!DOCTYPE|<!ENTITY/i.test(withoutDeclaration)) throw new Error("DTD/entity declarations are not accepted for local inspection.");
   if (/<\?/.test(withoutDeclaration)) throw new Error("Unsupported processing instruction in configuration XML.");
   const tokens = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\/?[A-Za-z_][A-Za-z0-9_.:-]*(?:\s[^<>]*?)?\/?>|[^<]+|</g;
   const stack = [];
@@ -39,6 +65,9 @@ function validateXmlDocument(xml) {
     }
     if (!token.startsWith("<")) {
       if (stack.length === 0 && token.trim()) throw new Error("The configuration XML is malformed.");
+      if (/&(?!#(?:[0-9]+|x[0-9a-f]+);|amp;|lt;|gt;|quot;|apos;)/i.test(token)) {
+        throw new Error("The configuration XML contains an invalid entity reference.");
+      }
       continue;
     }
     if (token === "<") throw new Error("The configuration XML is malformed.");
@@ -46,6 +75,7 @@ function validateXmlDocument(xml) {
     const selfClosing = token.endsWith("/>");
     const name = token.match(/^<\/?([A-Za-z_][A-Za-z0-9_.:-]*)/)?.[1];
     if (!name) throw new Error("The configuration XML is malformed.");
+    validateTagSyntax(token, name, closing, selfClosing);
     if (closing) {
       if (selfClosing || stack.pop() !== name) throw new Error("The configuration XML has mismatched tags.");
       continue;
