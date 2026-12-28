@@ -62,7 +62,7 @@ function validateTagSyntax(token, name, closing, selfClosing) {
     }
     seen.add(attribute[1]);
     attributes = attributes.slice(attribute[0].length);
-    if (attributes.length && !/^\\s/.test(attributes)) {
+    if (attributes.length && !/^\s/.test(attributes)) {
       throw new Error("The configuration XML contains a malformed or unquoted attribute.");
     }
   }
