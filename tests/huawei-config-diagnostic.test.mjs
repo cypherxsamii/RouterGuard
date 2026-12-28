@@ -105,6 +105,20 @@ test("malformed, duplicate, unquoted and invalid-entity attributes fail closed",
   assert.throws(() => inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1"></ManagementServer bad></InternetGatewayDevice>'), /invalid closing tag/i);
 });
 
+test("invalid XML numeric character references and literal control characters are rejected", () => {
+  for (const reference of ["&#0;", "&#x1F;", "&#xD800;", "&#xFFFE;", "&#x110000;"]) {
+    assert.throws(
+      () => inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1" URL="' + reference + '"/></InternetGatewayDevice>'),
+      /invalid entity reference/i
+    );
+  }
+  const controlCharacter = String.fromCharCode(1);
+  assert.throws(
+    () => inspectHuaweiConfigText('<InternetGatewayDevice><ManagementServer EnableCWMP="1" URL="' + controlCharacter + '"/></InternetGatewayDevice>'),
+    /invalid entity reference/i
+  );
+});
+
 test("well-formed namespaced attributes and standard XML entities remain accepted", () => {
   const result = inspectHuaweiConfigText('<InternetGatewayDevice xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><ManagementServer EnableCWMP="1" PeriodicInformEnable="1" PeriodicInformInterval="600" URL="https://acs.example/a&amp;b"/></InternetGatewayDevice>');
   assert.equal(result.connectionReady, true);
