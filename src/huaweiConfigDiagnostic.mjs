@@ -76,7 +76,6 @@ function validateXmlDocument(xml) {
   if (hasXmlDeclaration) {
     const validDeclaration = declaration
       && /^version[ \t\r\n]*=[ \t\r\n]*(["'])1\.0\1(?:[ \t\r\n]+encoding[ \t\r\n]*=[ \t\r\n]*(["'])[Uu][Tt][Ff]-8\2)?(?:[ \t\r\n]+standalone[ \t\r\n]*=[ \t\r\n]*(["'])(?:yes|no)\3)?[ \t\r\n]*$/.test(declaration[2]);
-      && /^version\s*=\s*(["'])1\.0\1(?:\s+encoding\s*=\s*(["'])[Uu][Tt][Ff]-8\2)?(?:\s+standalone\s*=\s*(["'])(?:yes|no)\3)?\s*$/.test(declaration[2]);
     if (!validDeclaration) throw new Error("The configuration XML has a malformed or unsupported XML declaration.");
   }
   const withoutDeclaration = declaration
